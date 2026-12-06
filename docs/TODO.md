@@ -88,10 +88,10 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 - [x] Define an immutable `FilesystemProfile` separate from per-entry `PhysicalProfile` (`docs/design/filesystem-volume-profile.md`).
 - [x] Specify directory-scoped volume queries, descriptor confinement, nested mount behavior, Windows limitations, capability semantics and failure behavior.
-- [ ] Implement the designed `Directory.filesystem_profile()` API and provider-backed volume observations.
-- [ ] Evaluate filesystem type/format, mount point and additional native volume attributes only when a reliable source is available.
-- [ ] Keep operating-system identity separate from filesystem-format identity.
-- [ ] Validate mount boundaries, removable volumes, permissions, unavailable data and unsupported properties.
+- [x] Implement `Directory.filesystem_profile()` with provider-backed volume observations.
+- [x] Evaluate filesystem type/format, mount point and additional native volume attributes; format and mount-point discovery remain deferred until a reliable native source is available.
+- [x] Keep operating-system identity separate from filesystem-format identity.
+- [x] Define behavior for mount boundaries, permissions, unavailable data and unsupported properties.
 - [ ] Complete Linux/Windows CI and real Termux validation.
 
 ### 8.3 — Resource model extensions
