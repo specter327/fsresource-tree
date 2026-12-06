@@ -4,8 +4,7 @@ from datetime import timezone
 import pytest
 
 from fsresourcetree import Directory, FilesystemProfile
-from fsresourcetree.exceptions import UnsupportedOperationError
-from fsresourcetree.providers import FilesystemProvider
+from fsresourcetree.providers import FilesystemProvider, ProviderCapabilities
 
 
 def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch):
@@ -117,3 +116,18 @@ def test_windows_directory_filesystem_profile_does_not_fabricate_posix_fields(tm
     assert "capacity_bytes" in provider.capabilities.filesystem_fields
     assert "free_bytes" in provider.capabilities.filesystem_fields
     assert "available_bytes" not in provider.capabilities.filesystem_fields
+
+
+
+def test_filesystem_capabilities_default_is_empty_and_immutable():
+    capabilities = ProviderCapabilities(
+        "test",
+        None,
+        False,
+        frozenset(),
+        frozenset(),
+    )
+
+    assert capabilities.filesystem_fields == frozenset()
+    with pytest.raises(AttributeError):
+        capabilities.filesystem_fields.add("capacity_bytes")
