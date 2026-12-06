@@ -581,14 +581,38 @@ class FilesystemProvider:
             except BaseException:
                 pass
             raise ValueError("refusing to remove a symbolic link or reparse point")
-        if is_directory:
-            if not stat.S_ISDIR(isolated.st_mode):
-                raise NotADirectoryError(name)
-            os.rmdir(quarantine_name, dir_fd=parent_fd)
-        else:
-            if not stat.S_ISREG(isolated.st_mode):
-                raise IsADirectoryError(name)
-            os.unlink(quarantine_name, dir_fd=parent_fd)
+        if is_directory and not stat.S_ISDIR(isolated.st_mode):
+            self._rename_noreplace(
+                quarantine_name, name,
+                source_parent_fd=parent_fd,
+                destination_parent_fd=parent_fd,
+            )
+            raise NotADirectoryError(name)
+        if not is_directory and not stat.S_ISREG(isolated.st_mode):
+            self._rename_noreplace(
+                quarantine_name, name,
+                source_parent_fd=parent_fd,
+                destination_parent_fd=parent_fd,
+            )
+            raise IsADirectoryError(name)
+        try:
+            if is_directory:
+                os.rmdir(quarantine_name, dir_fd=parent_fd)
+            else:
+                os.unlink(quarantine_name, dir_fd=parent_fd)
+        except BaseException as removal_error:
+            try:
+                self._rename_noreplace(
+                    quarantine_name, name,
+                    source_parent_fd=parent_fd,
+                    destination_parent_fd=parent_fd,
+                )
+            except BaseException as restore_error:
+                raise OSError(
+                    f"identity-verified entry could not be removed or restored; "
+                    f"preserved as {quarantine_name!r}"
+                ) from restore_error
+            raise removal_error
         return True
 
     def delete(self, resource: Directory | File) -> bool:
@@ -635,63 +659,89 @@ class FilesystemProvider:
         return True
 
     def delete_tree(self, resource: Directory | File) -> bool:
-        """Preflight a modeled subtree, then remove it bottom-up.
+        """Delete a modeled subtree after identity-bound POSIX preflight.
 
-        Unknown physical entries cause a refusal before any modeled child is
-        removed. This avoids partial deletion when the model is incomplete.
+        Unknown physical children cause refusal before mutation. POSIX entries
+        are pinned with O_PATH descriptors, then quarantined and identity-checked
+        before unlink/rmdir. The operation is not an all-or-nothing transaction.
         """
         from ..core.directory import Directory
         from ..core.file import File
         from ..operations.walker import walk
 
         nodes = list(walk(resource, inverse=True))
-        identities: dict[tuple[str, ...], os.stat_result] = {}
-        for node in nodes:
-            relative = self.relative_path(node)
-            target = self._root / relative
-            if not relative.parts:
-                raise PermissionError("the provider root cannot be deleted")
-            if self.race_resistant:
-                try:
-                    info = self._stat_relative(relative)
-                except FileNotFoundError:
-                    continue
-                if self._is_reparse_point(info):
-                    raise ValueError("recursive deletion refuses symbolic links and reparse points")
-                identities[tuple(relative.parts)] = info
-                if isinstance(node, Directory):
-                    if not stat.S_ISDIR(info.st_mode):
-                        raise NotADirectoryError(target)
-                    expected = {
-                        self.relative_path(child).name
-                        for child in node.children
-                    }
-                    actual = self._listdir_relative(relative)
-                    if actual != expected:
-                        raise OSError(f"physical directory does not match modeled children: {target}")
-                elif isinstance(node, File) and not stat.S_ISREG(info.st_mode):
-                    raise IsADirectoryError(target)
-            else:
+        if not self.race_resistant:
+            for node in nodes:
+                relative = self.relative_path(node)
                 target = self.resolve(node)
+                if not relative.parts:
+                    raise PermissionError("the provider root cannot be deleted")
                 if not target.exists():
                     continue
                 if isinstance(node, Directory):
                     if not target.is_dir():
                         raise NotADirectoryError(target)
-                    expected = {
-                        self.relative_path(child).name
-                        for child in node.children
-                    }
+                    expected = {self.relative_path(child).name for child in node.children}
                     actual = {entry.name for entry in target.iterdir()}
                     if actual != expected:
                         raise OSError(f"physical directory does not match modeled children: {target}")
                 elif isinstance(node, File) and not target.is_file():
                     raise IsADirectoryError(target)
+            for node in nodes:
+                self.delete(node)
+            return True
 
-        if self.race_resistant:
+        pinned: dict[tuple[str, ...], os.stat_result] = {}
+        descriptors: list[int] = []
+        try:
+            # Preflight and pin each exact inode. O_PATH keeps an inode alive,
+            # preventing inode-number reuse while later entries are quarantined.
             for node in nodes:
                 relative = self.relative_path(node)
-                expected = identities.get(tuple(relative.parts))
+                if not relative.parts:
+                    raise PermissionError("the provider root cannot be deleted")
+                parent_fd, name = self._open_parent_fd(relative)
+                try:
+                    try:
+                        info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+                    except FileNotFoundError:
+                        continue
+                    if self._is_reparse_point(info):
+                        raise ValueError("recursive deletion refuses symbolic links and reparse points")
+                    if not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
+                        raise ValueError("recursive deletion refuses special filesystem entries")
+                    pin_fd = os.open(
+                        name,
+                        getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
+                        dir_fd=parent_fd,
+                    )
+                    pinned_info = os.fstat(pin_fd)
+                    if (pinned_info.st_dev, pinned_info.st_ino, stat.S_IFMT(pinned_info.st_mode)) != (
+                        info.st_dev, info.st_ino, stat.S_IFMT(info.st_mode)
+                    ):
+                        os.close(pin_fd)
+                        raise OSError(f"filesystem entry changed during deletion preflight: {self._root / relative}")
+                    descriptors.append(pin_fd)
+                    pinned[tuple(relative.parts)] = pinned_info
+                    if isinstance(node, Directory):
+                        if not stat.S_ISDIR(info.st_mode):
+                            raise NotADirectoryError(self._root / relative)
+                        expected = {self.relative_path(child).name for child in node.children}
+                        actual = set(os.listdir(pin_fd))
+                        if actual != expected:
+                            raise OSError(
+                                f"physical directory does not match modeled children: {self._root / relative}"
+                            )
+                    elif isinstance(node, File) and not stat.S_ISREG(info.st_mode):
+                        raise IsADirectoryError(self._root / relative)
+                finally:
+                    os.close(parent_fd)
+
+            # Bottom-up order is supplied by walk(..., inverse=True). Each
+            # entry is atomically isolated in its own parent before removal.
+            for node in nodes:
+                relative = self.relative_path(node)
+                expected = pinned.get(tuple(relative.parts))
                 if expected is None:
                     continue
                 parent_fd, name = self._open_parent_fd(relative)
@@ -705,10 +755,12 @@ class FilesystemProvider:
                 finally:
                     os.close(parent_fd)
             return True
-
-        for node in nodes:
-            self.delete(node)
-        return True
+        finally:
+            for descriptor in descriptors:
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
 
     def purge(self, directory: Directory) -> bool:
         """Remove a modeled directory tree without following links.
