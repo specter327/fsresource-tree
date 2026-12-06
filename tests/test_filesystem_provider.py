@@ -184,6 +184,7 @@ def test_posix_move_does_not_replace_destination_created_after_preflight(
     assert (root / "destination" / "source").read_text() == "concurrent-data"
 
 
+@pytest.mark.skipif(__import__("os").name != "posix", reason="descriptor-relative provider is POSIX-specific")
 def test_posix_provider_uses_a_pinned_directory_descriptor(tmp_path):
     root = tmp_path / "sandbox"
     root.mkdir()
