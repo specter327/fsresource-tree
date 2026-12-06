@@ -3,7 +3,7 @@
 **Status:** Initial volume statistics implemented and validated; Linux/Termux mount identification implemented in follow-up  
 **Scope:** Phase 8.2 of `docs/TODO.md`  
 **Compatibility target:** GNU/Linux, Termux and Windows  
-**Out of scope:** macOS support, mount-table parsing, filesystem-format detection, content I/O, polling changes
+**Out of scope:** macOS support, filesystem-specific feature flags, content I/O, polling changes
 
 ## 1. Purpose and separation
 
