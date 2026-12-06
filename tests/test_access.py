@@ -110,13 +110,13 @@ def test_readable_file_through_search_only_parent(tmp_path):
     target = nested / "known.txt"
     target.write_text("readable")
     target.chmod(0o644)
+    original_mode = stat.S_IMODE(nested.stat().st_mode)
     nested.chmod(0o111)
 
     root = Directory("root")
     search_only = Directory("search-only", parent=root)
     report = File("known", extension="txt", parent=search_only)
 
-    original_mode = stat.S_IMODE(nested.stat().st_mode)
     try:
         with FilesystemProvider(physical, resource_root=root) as provider:
             _require_access(provider)
