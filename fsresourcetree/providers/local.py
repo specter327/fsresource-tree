@@ -7,7 +7,10 @@ following them. Operations are intentionally scoped below the configured root.
 
 from __future__ import annotations
 
+import ctypes
+import errno
 import os
+import secrets
 import stat
 import sys
 import threading
@@ -46,6 +49,7 @@ class FilesystemProvider:
         self._monitor_lock = threading.RLock()
         self._active_monitors = set()
         self._monitor_closed = False
+        self._creation_identities: dict[tuple[str, ...], int] = {}
         candidate = Path(root).expanduser()
         try:
             root_info = candidate.lstat()
@@ -143,6 +147,12 @@ class FilesystemProvider:
                     "stop all directory filesystem monitors before closing their provider"
                 )
             self._monitor_closed = True
+            for descriptor in self._creation_identities.values():
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
+            self._creation_identities.clear()
             if self._root_fd is not None:
                 os.close(self._root_fd)
                 self._root_fd = None
@@ -513,6 +523,105 @@ class FilesystemProvider:
             raise TypeError("resource must be a Directory or File")
         return target
 
+    def _remove_identity_at(
+        self,
+        parent_fd: int,
+        name: str,
+        expected: os.stat_result,
+        *,
+        is_directory: bool,
+    ) -> bool:
+        """Remove an entry only after isolating and verifying its identity.
+
+        The quarantine name is created in the same pinned parent directory.
+        renameat2(RENAME_NOREPLACE) atomically moves whichever entry currently
+        occupies the public name. Its identity is then checked while isolated.
+        A mismatch is restored with no-replace semantics; if restoration
+        conflicts, the quarantined entry is deliberately preserved.
+        """
+        expected_identity = (expected.st_dev, expected.st_ino, stat.S_IFMT(expected.st_mode))
+        quarantine_name = f".fsresourcetree-quarantine-{secrets.token_hex(16)}"
+        self._rename_noreplace(
+            name,
+            quarantine_name,
+            source_parent_fd=parent_fd,
+            destination_parent_fd=parent_fd,
+        )
+        try:
+            isolated = os.stat(
+                quarantine_name, dir_fd=parent_fd, follow_symlinks=False
+            )
+        except BaseException:
+            # The entry has already been moved. Preserve it rather than
+            # attempting an unverified destructive cleanup.
+            raise
+        isolated_identity = (
+            isolated.st_dev, isolated.st_ino, stat.S_IFMT(isolated.st_mode)
+        )
+        if isolated_identity != expected_identity:
+            try:
+                self._rename_noreplace(
+                    quarantine_name,
+                    name,
+                    source_parent_fd=parent_fd,
+                    destination_parent_fd=parent_fd,
+                )
+            except BaseException as restore_error:
+                raise OSError(
+                    f"entry identity changed and quarantine recovery failed; "
+                    f"preserved entry as {quarantine_name!r}"
+                ) from restore_error
+            raise OSError(
+                f"entry identity changed before removal; replacement restored: {name}"
+            )
+
+        if self._is_reparse_point(isolated):
+            # This should be impossible when the expected identity was
+            # captured from an accepted regular file/directory, but fail
+            # closed if filesystem metadata is inconsistent.
+            try:
+                self._rename_noreplace(
+                    quarantine_name, name,
+                    source_parent_fd=parent_fd,
+                    destination_parent_fd=parent_fd,
+                )
+            except BaseException:
+                pass
+            raise ValueError("refusing to remove a symbolic link or reparse point")
+        if is_directory and not stat.S_ISDIR(isolated.st_mode):
+            self._rename_noreplace(
+                quarantine_name, name,
+                source_parent_fd=parent_fd,
+                destination_parent_fd=parent_fd,
+            )
+            raise NotADirectoryError(name)
+        if not is_directory and not stat.S_ISREG(isolated.st_mode):
+            self._rename_noreplace(
+                quarantine_name, name,
+                source_parent_fd=parent_fd,
+                destination_parent_fd=parent_fd,
+            )
+            raise IsADirectoryError(name)
+        try:
+            if is_directory:
+                os.rmdir(quarantine_name, dir_fd=parent_fd)
+            else:
+                os.unlink(quarantine_name, dir_fd=parent_fd)
+        except BaseException as removal_error:
+            try:
+                self._rename_noreplace(
+                    quarantine_name, name,
+                    source_parent_fd=parent_fd,
+                    destination_parent_fd=parent_fd,
+                )
+            except BaseException as restore_error:
+                raise OSError(
+                    f"identity-verified entry could not be removed or restored; "
+                    f"preserved as {quarantine_name!r}"
+                ) from restore_error
+            raise removal_error
+        return True
+
     def delete(self, resource: Directory | File) -> bool:
         from ..core.directory import Directory
         from ..core.file import File
@@ -527,22 +636,34 @@ class FilesystemProvider:
             parent_fd, name = self._open_parent_fd(relative)
             try:
                 try:
-                    info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+                    identity_fd = os.open(
+                        name,
+                        getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
+                        dir_fd=parent_fd,
+                    )
                 except FileNotFoundError:
                     return False
-                if self._is_reparse_point(info):
-                    raise ValueError("refusing to delete a symbolic link or reparse point")
-                if isinstance(resource, Directory):
-                    if not stat.S_ISDIR(info.st_mode):
-                        raise NotADirectoryError(target)
-                    os.rmdir(name, dir_fd=parent_fd)
-                elif isinstance(resource, File):
-                    if not stat.S_ISREG(info.st_mode):
-                        raise IsADirectoryError(target)
-                    os.unlink(name, dir_fd=parent_fd)
-                else:
-                    raise TypeError("resource must be a Directory or File")
-                return True
+                try:
+                    info = os.fstat(identity_fd)
+                    if self._is_reparse_point(info):
+                        raise ValueError("refusing to delete a symbolic link or reparse point")
+                    if isinstance(resource, Directory):
+                        if not stat.S_ISDIR(info.st_mode):
+                            raise NotADirectoryError(target)
+                        self._remove_identity_at(
+                            parent_fd, name, info, is_directory=True
+                        )
+                    elif isinstance(resource, File):
+                        if not stat.S_ISREG(info.st_mode):
+                            raise IsADirectoryError(target)
+                        self._remove_identity_at(
+                            parent_fd, name, info, is_directory=False
+                        )
+                    else:
+                        raise TypeError("resource must be a Directory or File")
+                    return True
+                finally:
+                    os.close(identity_fd)
             finally:
                 os.close(parent_fd)
 
@@ -557,60 +678,119 @@ class FilesystemProvider:
         return True
 
     def delete_tree(self, resource: Directory | File) -> bool:
-        """Preflight a modeled subtree, then remove it bottom-up.
+        """Delete a modeled subtree after identity-bound POSIX preflight.
 
-        Unknown physical entries cause a refusal before any modeled child is
-        removed. This avoids partial deletion when the model is incomplete.
+        Unknown physical children cause refusal before mutation. POSIX entries
+        are pinned with O_PATH descriptors, then quarantined and identity-checked
+        before unlink/rmdir. The operation is not an all-or-nothing transaction.
         """
         from ..core.directory import Directory
         from ..core.file import File
         from ..operations.walker import walk
 
         nodes = list(walk(resource, inverse=True))
-        for node in nodes:
-            relative = self.relative_path(node)
-            target = self._root / relative
-            if not relative.parts:
-                raise PermissionError("the provider root cannot be deleted")
-            if self.race_resistant:
-                try:
-                    info = self._stat_relative(relative)
-                except FileNotFoundError:
-                    continue
-                if self._is_reparse_point(info):
-                    raise ValueError("recursive deletion refuses symbolic links and reparse points")
-                if isinstance(node, Directory):
-                    if not stat.S_ISDIR(info.st_mode):
-                        raise NotADirectoryError(target)
-                    expected = {
-                        self.relative_path(child).name
-                        for child in node.children
-                    }
-                    actual = self._listdir_relative(relative)
-                    if actual != expected:
-                        raise OSError(f"physical directory does not match modeled children: {target}")
-                elif isinstance(node, File) and not stat.S_ISREG(info.st_mode):
-                    raise IsADirectoryError(target)
-            else:
+        if not self.race_resistant:
+            for node in nodes:
+                relative = self.relative_path(node)
                 target = self.resolve(node)
+                if not relative.parts:
+                    raise PermissionError("the provider root cannot be deleted")
                 if not target.exists():
                     continue
                 if isinstance(node, Directory):
                     if not target.is_dir():
                         raise NotADirectoryError(target)
-                    expected = {
-                        self.relative_path(child).name
-                        for child in node.children
-                    }
+                    expected = {self.relative_path(child).name for child in node.children}
                     actual = {entry.name for entry in target.iterdir()}
                     if actual != expected:
                         raise OSError(f"physical directory does not match modeled children: {target}")
                 elif isinstance(node, File) and not target.is_file():
                     raise IsADirectoryError(target)
+            for node in nodes:
+                self.delete(node)
+            return True
 
-        for node in nodes:
-            self.delete(node)
-        return True
+        pinned: dict[tuple[str, ...], os.stat_result] = {}
+        descriptors: list[int] = []
+        try:
+            # Preflight and pin each exact inode. O_PATH keeps an inode alive,
+            # preventing inode-number reuse while later entries are quarantined.
+            for node in nodes:
+                relative = self.relative_path(node)
+                if not relative.parts:
+                    raise PermissionError("the provider root cannot be deleted")
+                parent_fd, name = self._open_parent_fd(relative)
+                try:
+                    try:
+                        pin_fd = os.open(
+                            name,
+                            getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
+                            dir_fd=parent_fd,
+                        )
+                    except FileNotFoundError:
+                        continue
+                    pinned_info = os.fstat(pin_fd)
+                    if self._is_reparse_point(pinned_info):
+                        os.close(pin_fd)
+                        raise ValueError("recursive deletion refuses symbolic links and reparse points")
+                    if not (stat.S_ISDIR(pinned_info.st_mode) or stat.S_ISREG(pinned_info.st_mode)):
+                        os.close(pin_fd)
+                        raise ValueError("recursive deletion refuses special filesystem entries")
+                    descriptors.append(pin_fd)
+                    pinned[tuple(relative.parts)] = pinned_info
+                    if isinstance(node, Directory):
+                        if not stat.S_ISDIR(pinned_info.st_mode):
+                            raise NotADirectoryError(self._root / relative)
+                        expected = {self.relative_path(child).name for child in node.children}
+                        directory_fd = os.open(
+                            name,
+                            os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW,
+                            dir_fd=parent_fd,
+                        )
+                        try:
+                            directory_info = os.fstat(directory_fd)
+                            if (directory_info.st_dev, directory_info.st_ino) != (
+                                pinned_info.st_dev, pinned_info.st_ino
+                            ):
+                                raise OSError(
+                                    f"directory changed during deletion preflight: {self._root / relative}"
+                                )
+                            actual = set(os.listdir(directory_fd))
+                        finally:
+                            os.close(directory_fd)
+                        if actual != expected:
+                            raise OSError(
+                                f"physical directory does not match modeled children: {self._root / relative}"
+                            )
+                    elif isinstance(node, File) and not stat.S_ISREG(pinned_info.st_mode):
+                        raise IsADirectoryError(self._root / relative)
+                finally:
+                    os.close(parent_fd)
+
+            # Bottom-up order is supplied by walk(..., inverse=True). Each
+            # entry is atomically isolated in its own parent before removal.
+            for node in nodes:
+                relative = self.relative_path(node)
+                expected = pinned.get(tuple(relative.parts))
+                if expected is None:
+                    continue
+                parent_fd, name = self._open_parent_fd(relative)
+                try:
+                    self._remove_identity_at(
+                        parent_fd, name, expected,
+                        is_directory=isinstance(node, Directory),
+                    )
+                except FileNotFoundError:
+                    continue
+                finally:
+                    os.close(parent_fd)
+            return True
+        finally:
+            for descriptor in descriptors:
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
 
     def purge(self, directory: Directory) -> bool:
         """Remove a modeled directory tree without following links.
@@ -630,67 +810,81 @@ class FilesystemProvider:
             opened: list[int] = []
             try:
                 try:
-                    info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+                    target_fd = os.open(
+                        name,
+                        os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW,
+                        dir_fd=parent_fd,
+                    )
                 except FileNotFoundError:
                     return False
-                if self._is_reparse_point(info) or not stat.S_ISDIR(info.st_mode):
+                opened_target = os.fstat(target_fd)
+                if self._is_reparse_point(opened_target) or not stat.S_ISDIR(opened_target.st_mode):
                     raise NotADirectoryError(target)
-                target_fd = os.open(
-                    name,
-                    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW,
-                    dir_fd=parent_fd,
-                )
 
                 # Complete a no-follow preflight before removing anything.
-                entries: list[tuple[tuple[str, ...], bool]] = []
+                entries: list[tuple[tuple[str, ...], bool, os.stat_result]] = []
                 initial_fd = os.dup(target_fd)
                 opened.append(initial_fd)
                 stack: list[tuple[int, tuple[str, ...]]] = [(initial_fd, ())]
                 while stack:
                     current_fd, prefix = stack.pop()
                     for child_name in os.listdir(current_fd):
-                        child_info = os.stat(child_name, dir_fd=current_fd, follow_symlinks=False)
+                        try:
+                            pin_fd = os.open(
+                                child_name,
+                                getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
+                                dir_fd=current_fd,
+                            )
+                        except FileNotFoundError:
+                            continue
+                        child_info = os.fstat(pin_fd)
                         if self._is_reparse_point(child_info):
+                            os.close(pin_fd)
                             raise ValueError("purge refuses symbolic links and reparse points")
                         child_parts = prefix + (child_name,)
                         is_directory = stat.S_ISDIR(child_info.st_mode)
-                        entries.append((child_parts, is_directory))
+                        if not is_directory and not stat.S_ISREG(child_info.st_mode):
+                            os.close(pin_fd)
+                            raise ValueError("purge refuses special filesystem entries")
+                        opened.append(pin_fd)
                         if is_directory:
                             child_fd = os.open(
                                 child_name,
                                 os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW,
                                 dir_fd=current_fd,
                             )
+                            opened_info = os.fstat(child_fd)
+                            if (opened_info.st_dev, opened_info.st_ino, stat.S_IFMT(opened_info.st_mode)) != (
+                                child_info.st_dev, child_info.st_ino, stat.S_IFMT(child_info.st_mode)
+                            ):
+                                os.close(child_fd)
+                                raise OSError(f"purge directory changed during traversal: {child_name}")
                             opened.append(child_fd)
                             stack.append((child_fd, child_parts))
+                        entries.append((child_parts, is_directory, child_info))
 
-                for child_parts, is_directory in sorted(entries, key=lambda item: len(item[0]), reverse=True):
+                for child_parts, is_directory, child_info in sorted(
+                    entries, key=lambda item: len(item[0]), reverse=True
+                ):
                     child_parent_fd, child_name = self._open_parent_at(target_fd, child_parts)
                     try:
                         try:
-                            child_info = os.stat(child_name, dir_fd=child_parent_fd, follow_symlinks=False)
+                            self._remove_identity_at(
+                                child_parent_fd,
+                                child_name,
+                                child_info,
+                                is_directory=is_directory,
+                            )
                         except FileNotFoundError:
                             continue
-                        if self._is_reparse_point(child_info):
-                            raise ValueError("purge encountered a symbolic link or reparse point during removal")
-                        if is_directory:
-                            child_fd = os.open(
-                                child_name,
-                                os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW,
-                                dir_fd=child_parent_fd,
-                            )
-                            os.close(child_fd)
-                            os.rmdir(child_name, dir_fd=child_parent_fd)
-                        else:
-                            os.unlink(child_name, dir_fd=child_parent_fd)
                     finally:
                         os.close(child_parent_fd)
 
-                current_info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
-                pinned_info = os.fstat(target_fd)
-                if (current_info.st_dev, current_info.st_ino) != (pinned_info.st_dev, pinned_info.st_ino):
-                    raise OSError("purge target was replaced during removal")
-                os.rmdir(name, dir_fd=parent_fd)
+                # Isolate the selected purge root itself before removing it.
+                # Its descriptor remains pinned throughout traversal.
+                self._remove_identity_at(
+                    parent_fd, name, opened_target, is_directory=True
+                )
                 return True
             finally:
                 for descriptor in opened:
@@ -730,14 +924,147 @@ class FilesystemProvider:
         target = self._root / relative
         if self.race_resistant:
             parent_fd, name = self._open_parent_fd(relative)
+            temporary_name = f".fsresourcetree-create-{secrets.token_hex(16)}"
+            temporary_fd = None
             try:
-                os.mkdir(name, dir_fd=parent_fd)
+                # Create under a private unpredictable name, pin the new inode,
+                # then publish it with atomic no-replace semantics.
+                os.mkdir(temporary_name, dir_fd=parent_fd)
+                temporary_fd = os.open(
+                    temporary_name,
+                    getattr(os, "O_PATH", os.O_RDONLY)
+                    | getattr(os, "O_DIRECTORY", 0)
+                    | os.O_NOFOLLOW,
+                    dir_fd=parent_fd,
+                )
+                created_info = os.fstat(temporary_fd)
+                try:
+                    self._rename_noreplace(
+                        temporary_name, name,
+                        source_parent_fd=parent_fd,
+                        destination_parent_fd=parent_fd,
+                    )
+                except BaseException as creation_error:
+                    try:
+                        self._remove_identity_at(
+                            parent_fd, temporary_name, created_info,
+                            is_directory=True,
+                        )
+                    except BaseException as cleanup_error:
+                        raise OSError(
+                            f"directory creation failed; temporary entry preserved as {temporary_name!r}"
+                        ) from cleanup_error
+                    raise creation_error
+                self._creation_identities[tuple(relative.parts)] = temporary_fd
+                temporary_fd = None
             finally:
+                if temporary_fd is not None:
+                    os.close(temporary_fd)
                 os.close(parent_fd)
         else:
             self.resolve(resource)
             target.mkdir(exist_ok=False)
         return target
+
+    def delete_created(self, resource: Directory | File) -> bool:
+        """Rollback one entry only when its creation-time inode token matches.
+
+        This internal provider operation is intentionally unavailable on the
+        path-based backend. Missing tokens never fall back to name-based delete.
+        """
+        from ..core.directory import Directory
+
+        if not self.race_resistant or self._platform not in {"linux", "termux"}:
+            raise UnsupportedOperationError(
+                "identity-bound rollback is unavailable on this provider backend"
+            )
+        relative = self.relative_path(resource)
+        token_fd = self._creation_identities.pop(tuple(relative.parts), None)
+        if token_fd is None:
+            return False
+        expected = os.fstat(token_fd)
+        try:
+            parent_fd, name = self._open_parent_fd(relative)
+            try:
+                try:
+                    return self._remove_identity_at(
+                        parent_fd, name, expected,
+                        is_directory=isinstance(resource, Directory),
+                    )
+                except FileNotFoundError:
+                    return False
+            finally:
+                os.close(parent_fd)
+        finally:
+            os.close(token_fd)
+
+    def commit_created(self, resource: Directory | File) -> None:
+        """Release a creation identity after a successful higher-level operation."""
+        relative = self.relative_path(resource)
+        descriptor = self._creation_identities.pop(tuple(relative.parts), None)
+        if descriptor is not None:
+            os.close(descriptor)
+
+    @staticmethod
+    def _rename_noreplace(
+        source_name: str,
+        target_name: str,
+        *,
+        source_parent_fd: int,
+        destination_parent_fd: int,
+    ) -> None:
+        """Atomically rename one entry without replacing a destination.
+
+        Linux and Android expose renameat2(RENAME_NOREPLACE) through libc on
+        supported runtimes. If the primitive is unavailable, fail closed:
+        a preflight existence check followed by rename() is not equivalent.
+        """
+        if sys.platform not in {"linux"} and not os.environ.get("TERMUX_VERSION"):
+            raise UnsupportedOperationError(
+                "atomic no-replace rename is unavailable on this POSIX runtime"
+            )
+        try:
+            renameat2 = getattr(ctypes.CDLL(None, use_errno=True), "renameat2")
+        except AttributeError:
+            raise UnsupportedOperationError(
+                "runtime libc does not expose renameat2; refusing a non-atomic move"
+            ) from None
+
+        renameat2.argtypes = (
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_uint,
+        )
+        renameat2.restype = ctypes.c_int
+        result = renameat2(
+            source_parent_fd,
+            os.fsencode(source_name),
+            destination_parent_fd,
+            os.fsencode(target_name),
+            1,  # RENAME_NOREPLACE
+        )
+        if result == 0:
+            return
+
+        error_number = ctypes.get_errno()
+        unsupported = {
+            errno.ENOSYS,
+            errno.EINVAL,
+            getattr(errno, "EOPNOTSUPP", errno.ENOSYS),
+        }
+        if error_number in unsupported:
+            raise UnsupportedOperationError(
+                "filesystem/runtime does not support atomic no-replace rename"
+            )
+        if error_number == errno.EEXIST:
+            raise FileExistsError(
+                error_number,
+                os.strerror(error_number),
+                target_name,
+            )
+        raise OSError(error_number, os.strerror(error_number), target_name)
 
     def move(self, resource: Directory | File, destination: Directory, new_name: str) -> Path:
         """Move/rename one modeled entry without replacing an existing target."""
@@ -773,13 +1100,12 @@ class FilesystemProvider:
                     raise NotADirectoryError(self._root / old_relative)
                 if isinstance(resource, File) and not stat.S_ISREG(source_info.st_mode):
                     raise IsADirectoryError(self._root / old_relative)
-                try:
-                    os.stat(target_component, dir_fd=destination_parent_fd, follow_symlinks=False)
-                except FileNotFoundError:
-                    pass
-                else:
-                    raise FileExistsError(self._root / new_relative)
-                os.rename(source_name, target_component, src_dir_fd=source_parent_fd, dst_dir_fd=destination_parent_fd)
+                self._rename_noreplace(
+                    source_name,
+                    target_component,
+                    source_parent_fd=source_parent_fd,
+                    destination_parent_fd=destination_parent_fd,
+                )
             finally:
                 if destination_parent_fd is not None:
                     os.close(destination_parent_fd)
@@ -809,10 +1135,13 @@ class FilesystemProvider:
             source_parent_fd, source_name = self._open_parent_fd(source_relative)
             destination_parent_fd = None
             source_fd = target_fd = None
-            target_created = False
             try:
                 destination_parent_fd = self._open_directory_fd(destination_relative)
-                source_fd = os.open(source_name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=source_parent_fd)
+                source_fd = os.open(
+                    source_name,
+                    os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                    dir_fd=source_parent_fd,
+                )
                 source_info = os.fstat(source_fd)
                 if not stat.S_ISREG(source_info.st_mode):
                     raise ValueError("only regular files can be copied")
@@ -822,7 +1151,7 @@ class FilesystemProvider:
                     stat.S_IMODE(source_info.st_mode),
                     dir_fd=destination_parent_fd,
                 )
-                target_created = True
+                self._creation_identities[tuple(target_relative.parts)] = os.dup(target_fd)
                 while True:
                     chunk = os.read(source_fd, 1024 * 1024)
                     if not chunk:
@@ -835,11 +1164,9 @@ class FilesystemProvider:
                 if target_fd is not None:
                     os.close(target_fd)
                     target_fd = None
-                if target_created and destination_parent_fd is not None:
-                    try:
-                        os.unlink(target_component, dir_fd=destination_parent_fd)
-                    except FileNotFoundError:
-                        pass
+                # Do not unlink by name here. The destination may have been
+                # replaced after creation; unlinkat(name) could delete that
+                # unrelated entry. A failed copy may leave its partial file.
                 raise
             finally:
                 if target_fd is not None:
@@ -864,10 +1191,10 @@ class FilesystemProvider:
                     shutil.copyfileobj(reader, writer, length=1024 * 1024)
                 os.chmod(destination_path, stat.S_IMODE(info.st_mode))
             except BaseException:
-                try:
-                    destination_path.unlink()
-                except FileNotFoundError:
-                    pass
+                # Path-based cleanup is not identity-safe: another process may
+                # have replaced the destination while the writer was open.
+                # Preserve that entry rather than unlinking by name. A failed
+                # copy may leave a partial file on this backend.
                 raise
         return self._root / target_relative
 

@@ -164,16 +164,35 @@ def copy(
                 parent = node.parent
                 if not isinstance(parent, Directory):
                     raise TypeError("copied File must have a Directory parent")
-                physical_copy_file(original, parent, node.name)
+                # Register the modeled node before copying: the provider may
+                # create a partial destination and then raise. Rollback is
+                # allowed only through its creation-identity token.
                 created_nodes.append(node)
+                physical_copy_file(original, parent, node.name)
+        commit_created = getattr(provider, "commit_created", None)
+        if callable(commit_created):
+            for node in created_nodes:
+                commit_created(node)
         return clone
-    except BaseException:
-        try:
-            physical_delete = require_provider_operation(provider, "delete")
+    except BaseException as operation_error:
+        rollback_errors: list[BaseException] = []
+        delete_created = getattr(provider, "delete_created", None)
+        if not callable(delete_created):
+            rollback_errors.append(
+                RuntimeError("provider does not support identity-bound copy rollback")
+            )
+        else:
             for node in reversed(created_nodes):
-                physical_delete(node)
-        finally:
-            destination.remove_child(clone)
+                try:
+                    delete_created(node)
+                except BaseException as rollback_error:
+                    rollback_errors.append(rollback_error)
+        destination.remove_child(clone)
+        if rollback_errors:
+            details = "; ".join(str(error) for error in rollback_errors)
+            raise OSError(
+                f"copy failed and rollback was incomplete; destination entries were preserved: {details}"
+            ) from operation_error
         raise
 
 

@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider
@@ -158,4 +160,129 @@ def test_copy_rejects_directory_into_its_descendant(tmp_path):
         with pytest.raises(ValueError, match="descendants"):
             copy(source, nested, provider=provider)
     finally:
+        provider.close()
+
+
+
+@pytest.mark.skipif(os.name != "posix", reason="FIFO entries are POSIX-specific")
+def test_copy_file_rejects_fifo_without_blocking(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    (physical / "source").mkdir(parents=True)
+    (physical / "destination").mkdir()
+    os.mkfifo(physical / "source" / "pipe")
+
+    root = Directory("root")
+    source_dir = Directory("source", parent=root)
+    destination = Directory("destination", parent=root)
+    source = File("pipe", parent=source_dir)
+    provider = FilesystemProvider(physical, resource_root=root)
+    original_open = os.open
+    source_open_flags = []
+
+    def guarded_open(path, flags, *args, **kwargs):
+        if path == "pipe" and kwargs.get("dir_fd") is not None:
+            source_open_flags.append(flags)
+            assert flags & os.O_NONBLOCK, "FIFO source must be opened non-blocking"
+        return original_open(path, flags, *args, **kwargs)
+
+    try:
+        monkeypatch.setattr(os, "open", guarded_open)
+        with pytest.raises(ValueError, match="only regular files"):
+            provider.copy_file(source, destination, "copy")
+        assert source_open_flags
+        assert not (physical / "destination" / "copy").exists()
+    finally:
+        provider.close()
+
+
+
+@pytest.mark.skipif(os.name != "posix", reason="descriptor-relative copy race is POSIX-specific")
+def test_copy_failure_does_not_unlink_replacement_destination(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    (physical / "source").mkdir(parents=True)
+    (physical / "destination").mkdir()
+    (physical / "source" / "data.bin").write_bytes(b"source-data")
+
+    root = Directory("root")
+    source_dir = Directory("source", parent=root)
+    destination = Directory("destination", parent=root)
+    source = File("data", extension="bin", parent=source_dir)
+    provider = FilesystemProvider(physical, resource_root=root)
+    original_read = os.read
+    replacement = physical / "destination" / "copy.bin"
+
+    def replace_destination_then_fail(fd, size):
+        replacement.unlink()
+        replacement.write_bytes(b"concurrent-replacement")
+        raise OSError("injected copy failure")
+
+    try:
+        monkeypatch.setattr(os, "read", replace_destination_then_fail)
+        with pytest.raises(OSError, match="injected copy failure"):
+            provider.copy_file(source, destination, "copy")
+        assert replacement.read_bytes() == b"concurrent-replacement"
+    finally:
+        monkeypatch.setattr(os, "read", original_read)
+        provider.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Linux identity-bound rollback")
+def test_copy_rollback_preserves_replacement_destination(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    (physical / "source").mkdir(parents=True)
+    (physical / "destination").mkdir()
+    (physical / "source" / "data.bin").write_bytes(b"original")
+    root = Directory("root")
+    source = Directory("source", parent=root)
+    File("data", extension="bin", parent=source)
+    destination = Directory("destination", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+    if not provider.race_resistant:
+        pytest.skip("requires descriptor-relative provider")
+    target = physical / "destination" / "source" / "data.bin"
+    original_copy_file = provider.copy_file
+
+    def replace_after_copy(source_file, destination_dir, new_name):
+        result = original_copy_file(source_file, destination_dir, new_name)
+        target.unlink()
+        target.write_bytes(b"concurrent-replacement")
+        raise OSError("injected failure after destination replacement")
+
+    try:
+        monkeypatch.setattr(provider, "copy_file", replace_after_copy)
+        with pytest.raises(OSError, match="rollback was incomplete"):
+            copy(source, destination, provider=provider)
+        assert target.read_bytes() == b"concurrent-replacement"
+        assert destination.find("source") is None
+    finally:
+        provider.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Linux identity-bound rollback")
+def test_copy_rollback_removes_its_own_partial_destination(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    (physical / "source").mkdir(parents=True)
+    (physical / "destination").mkdir()
+    (physical / "source" / "data.bin").write_bytes(b"original")
+    root = Directory("root")
+    source = Directory("source", parent=root)
+    File("data", extension="bin", parent=source)
+    destination = Directory("destination", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+    if not provider.race_resistant:
+        pytest.skip("requires descriptor-relative provider")
+    original_read = os.read
+    target = physical / "destination" / "source" / "data.bin"
+
+    def fail_during_copy(fd, size):
+        raise OSError("injected read failure")
+
+    try:
+        monkeypatch.setattr(os, "read", fail_during_copy)
+        with pytest.raises(OSError, match="injected read failure"):
+            copy(source, destination, provider=provider)
+        assert not target.exists()
+        assert destination.find("source") is None
+    finally:
+        monkeypatch.setattr(os, "read", original_read)
         provider.close()

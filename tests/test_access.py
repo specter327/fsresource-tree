@@ -1,4 +1,5 @@
 import os
+import stat
 
 import pytest
 
@@ -109,17 +110,25 @@ def test_readable_file_through_search_only_parent(tmp_path):
     target = nested / "known.txt"
     target.write_text("readable")
     target.chmod(0o644)
-    nested.chmod(0o111)
+    original_mode = stat.S_IMODE(nested.stat().st_mode)
 
     root = Directory("root")
     search_only = Directory("search-only", parent=root)
     report = File("known", extension="txt", parent=search_only)
 
-    with FilesystemProvider(physical, resource_root=root) as provider:
-        _require_access(provider)
-        assert report.readable() is True
-        # File write access is independent of parent-directory write access.
-        assert report.writable() is True
+    try:
+        with FilesystemProvider(physical, resource_root=root) as provider:
+            _require_access(provider)
+            # Do not restrict traversal permissions until the runtime has
+            # confirmed that this access-check scenario is supported.
+            nested.chmod(0o111)
+            assert report.readable() is True
+            # File write access is independent of parent-directory write access.
+            assert report.writable() is True
+    finally:
+        # Restore traversal permissions so pytest can remove tmp_path on
+        # non-root POSIX runtimes, including Android/Termux.
+        nested.chmod(original_mode)
 
 
 def test_descriptor_provider_fails_closed_without_descriptor_relative_access(tmp_path, monkeypatch):
