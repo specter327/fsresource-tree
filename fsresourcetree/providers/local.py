@@ -871,7 +871,6 @@ class FilesystemProvider:
             source_parent_fd, source_name = self._open_parent_fd(source_relative)
             destination_parent_fd = None
             source_fd = target_fd = None
-            target_created = False
             try:
                 destination_parent_fd = self._open_directory_fd(destination_relative)
                 source_fd = os.open(
@@ -888,7 +887,6 @@ class FilesystemProvider:
                     stat.S_IMODE(source_info.st_mode),
                     dir_fd=destination_parent_fd,
                 )
-                target_created = True
                 while True:
                     chunk = os.read(source_fd, 1024 * 1024)
                     if not chunk:
@@ -901,11 +899,9 @@ class FilesystemProvider:
                 if target_fd is not None:
                     os.close(target_fd)
                     target_fd = None
-                if target_created and destination_parent_fd is not None:
-                    try:
-                        os.unlink(target_component, dir_fd=destination_parent_fd)
-                    except FileNotFoundError:
-                        pass
+                # Do not unlink by name here. The destination may have been
+                # replaced after creation; unlinkat(name) could delete that
+                # unrelated entry. A failed copy may leave its partial file.
                 raise
             finally:
                 if target_fd is not None:
@@ -930,10 +926,10 @@ class FilesystemProvider:
                     shutil.copyfileobj(reader, writer, length=1024 * 1024)
                 os.chmod(destination_path, stat.S_IMODE(info.st_mode))
             except BaseException:
-                try:
-                    destination_path.unlink()
-                except FileNotFoundError:
-                    pass
+                # Path-based cleanup is not identity-safe: another process may
+                # have replaced the destination while the writer was open.
+                # Preserve that entry rather than unlinking by name. A failed
+                # copy may leave a partial file on this backend.
                 raise
         return self._root / target_relative
 
