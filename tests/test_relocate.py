@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider
@@ -157,5 +159,37 @@ def test_copy_rejects_directory_into_its_descendant(tmp_path):
     try:
         with pytest.raises(ValueError, match="descendants"):
             copy(source, nested, provider=provider)
+    finally:
+        provider.close()
+
+
+
+@pytest.mark.skipif(os.name != "posix", reason="FIFO entries are POSIX-specific")
+def test_copy_file_rejects_fifo_without_blocking(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    (physical / "source").mkdir(parents=True)
+    (physical / "destination").mkdir()
+    os.mkfifo(physical / "source" / "pipe")
+
+    root = Directory("root")
+    source_dir = Directory("source", parent=root)
+    destination = Directory("destination", parent=root)
+    source = File("pipe", parent=source_dir)
+    provider = FilesystemProvider(physical, resource_root=root)
+    original_open = os.open
+    source_open_flags = []
+
+    def guarded_open(path, flags, *args, **kwargs):
+        if path == "pipe" and kwargs.get("dir_fd") is not None:
+            source_open_flags.append(flags)
+            assert flags & os.O_NONBLOCK, "FIFO source must be opened non-blocking"
+        return original_open(path, flags, *args, **kwargs)
+
+    try:
+        monkeypatch.setattr(os, "open", guarded_open)
+        with pytest.raises(ValueError, match="only regular files"):
+            provider.copy_file(source, destination, "copy")
+        assert source_open_flags
+        assert not (physical / "destination" / "copy").exists()
     finally:
         provider.close()
