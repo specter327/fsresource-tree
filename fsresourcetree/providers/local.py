@@ -7,6 +7,8 @@ following them. Operations are intentionally scoped below the configured root.
 
 from __future__ import annotations
 
+import ctypes
+import errno
 import os
 import stat
 import sys
@@ -739,6 +741,67 @@ class FilesystemProvider:
             target.mkdir(exist_ok=False)
         return target
 
+    @staticmethod
+    def _rename_noreplace(
+        source_name: str,
+        target_name: str,
+        *,
+        source_parent_fd: int,
+        destination_parent_fd: int,
+    ) -> None:
+        """Atomically rename one entry without replacing a destination.
+
+        Linux and Android expose renameat2(RENAME_NOREPLACE) through libc on
+        supported runtimes. If the primitive is unavailable, fail closed:
+        a preflight existence check followed by rename() is not equivalent.
+        """
+        if sys.platform not in {"linux"} and not os.environ.get("TERMUX_VERSION"):
+            raise UnsupportedOperationError(
+                "atomic no-replace rename is unavailable on this POSIX runtime"
+            )
+        try:
+            renameat2 = getattr(ctypes.CDLL(None, use_errno=True), "renameat2")
+        except AttributeError:
+            raise UnsupportedOperationError(
+                "runtime libc does not expose renameat2; refusing a non-atomic move"
+            ) from None
+
+        renameat2.argtypes = (
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_uint,
+        )
+        renameat2.restype = ctypes.c_int
+        result = renameat2(
+            source_parent_fd,
+            os.fsencode(source_name),
+            destination_parent_fd,
+            os.fsencode(target_name),
+            1,  # RENAME_NOREPLACE
+        )
+        if result == 0:
+            return
+
+        error_number = ctypes.get_errno()
+        unsupported = {
+            errno.ENOSYS,
+            errno.EINVAL,
+            getattr(errno, "EOPNOTSUPP", errno.ENOSYS),
+        }
+        if error_number in unsupported:
+            raise UnsupportedOperationError(
+                "filesystem/runtime does not support atomic no-replace rename"
+            )
+        if error_number == errno.EEXIST:
+            raise FileExistsError(
+                error_number,
+                os.strerror(error_number),
+                target_name,
+            )
+        raise OSError(error_number, os.strerror(error_number), target_name)
+
     def move(self, resource: Directory | File, destination: Directory, new_name: str) -> Path:
         """Move/rename one modeled entry without replacing an existing target."""
         from ..core.directory import Directory
@@ -773,13 +836,12 @@ class FilesystemProvider:
                     raise NotADirectoryError(self._root / old_relative)
                 if isinstance(resource, File) and not stat.S_ISREG(source_info.st_mode):
                     raise IsADirectoryError(self._root / old_relative)
-                try:
-                    os.stat(target_component, dir_fd=destination_parent_fd, follow_symlinks=False)
-                except FileNotFoundError:
-                    pass
-                else:
-                    raise FileExistsError(self._root / new_relative)
-                os.rename(source_name, target_component, src_dir_fd=source_parent_fd, dst_dir_fd=destination_parent_fd)
+                self._rename_noreplace(
+                    source_name,
+                    target_component,
+                    source_parent_fd=source_parent_fd,
+                    destination_parent_fd=destination_parent_fd,
+                )
             finally:
                 if destination_parent_fd is not None:
                     os.close(destination_parent_fd)
