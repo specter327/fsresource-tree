@@ -1,6 +1,6 @@
-from pathlib import Path
-import sys
 import stat
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
