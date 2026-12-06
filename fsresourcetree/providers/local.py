@@ -1282,9 +1282,9 @@ class FilesystemProvider:
             last_access_time=timestamp("st_atime"),
             last_modified_time=timestamp("st_mtime"),
             creation_time=(
-                timestamp("st_ctime")
-                if os.name == "nt"
-                else timestamp("st_birthtime")
+                timestamp("st_birthtime")
+                if getattr(info, "st_birthtime", None) is not None
+                else (timestamp("st_ctime") if os.name == "nt" else None)
             ),
             metadata_changed_time=(
                 timestamp("st_ctime") if os.name == "posix" else None
