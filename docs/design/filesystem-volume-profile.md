@@ -125,3 +125,16 @@ The POSIX implementation must obtain volume statistics from a descriptor opened 
 Volume statistics are observations, not reservations or guarantees. Free space can change immediately after observation and does not guarantee that a subsequent create/copy operation will succeed. The API must not be presented as an authorization or capacity-reservation mechanism.
 
 This increment adds a new immutable public type, a directory method and a provider capability group. It does not change existing method signatures or meanings, alter polling, or introduce file-content access.
+
+
+## 10. Implementation status
+
+The initial implementation now includes:
+
+- Immutable `FilesystemProfile` and deterministic serialization.
+- `Directory.filesystem_profile()` routed through the filesystem operation service.
+- Independent `ProviderCapabilities.filesystem_fields` declarations.
+- Descriptor-relative POSIX `fstatvfs()` and Windows `shutil.disk_usage()` mappings.
+- Provider, model, documentation and acceptance tests.
+
+Filesystem-format and mount-point discovery remain deferred. The full Linux/Windows CI matrix and real Termux validation are still required before this increment is considered complete.
