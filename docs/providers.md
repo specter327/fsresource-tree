@@ -10,7 +10,7 @@ Operation services depend on `FilesystemProviderProtocol`, a runtime-checkable s
 - `filesystem`: known filesystem format, or `None` when it cannot be identified reliably.
 - `race_resistant`: whether the configured implementation uses its descriptor-relative safety mode.
 - `operations`: supported physical operation names.
-- `metadata_fields`: metadata fields actually exposed by the provider.
+- `metadata_fields`: metadata fields actually exposed by the provider, including optional extended stat fields when the runtime reports them.
 
 Operating-system identity and filesystem format are separate. The loader does not infer ext4, NTFS, FAT or another format from the operating system.
 
@@ -40,6 +40,20 @@ provider = ProviderLoader.load("/srv/workspace", resource_root=root)
 # Stop all monitors before closing the provider.
 root.close_provider()
 ```
+
+## Physical metadata profile
+
+`PhysicalProfile` is an immutable point-in-time snapshot. In addition to logical `size`, the POSIX provider reports the following fields when the runtime exposes the corresponding stat attributes:
+
+| Field | Meaning |
+|---|---|
+| `allocated_size` | `st_blocks * 512` bytes; physical allocation accounting, which may differ from logical size |
+| `metadata_change_time` | UTC timestamp from `st_ctime`; metadata/status change time, not creation time |
+| `preferred_io_block_size` | `st_blksize`; an I/O hint, not the filesystem allocation unit |
+
+Each field is advertised independently in `ProviderCapabilities.metadata_fields` only when the POSIX stat result supports it. Unsupported values are `None`; zero remains a valid value. The current Windows provider does not synthesize these POSIX fields. Its existing native creation-time mapping is unchanged.
+
+Profiling remains metadata-only, does not open file contents, and retains the existing explicit cache-update behavior. All values are advisory observations at the recorded timestamp.
 
 ## Extension rules
 
