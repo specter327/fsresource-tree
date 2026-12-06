@@ -549,7 +549,7 @@ def test_delete_tree_preserves_same_type_replacement_during_removal(tmp_path, mo
     root.mkdir()
     model = Directory("root")
     folder = Directory("docs", parent=model)
-    item = File("report.txt", parent=folder)
+    item = File("report", extension="txt", parent=folder)
     provider = FilesystemProvider(root, resource_root=model)
     if not provider.race_resistant or sys.platform != "linux":
         pytest.skip("requires Linux renameat2 quarantine support")
@@ -611,5 +611,73 @@ def test_purge_preserves_same_type_replacement_during_removal(tmp_path, monkeypa
         with pytest.raises(OSError, match="identity changed"):
             provider.purge(folder)
         assert target.read_text(encoding="utf-8") == "replacement"
+    finally:
+        provider.close()
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="Linux quarantine semantics")
+def test_delete_preserves_same_type_replacement(tmp_path, monkeypatch):
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    model = Directory("root")
+    item = File("payload", parent=model)
+    provider = FilesystemProvider(root, resource_root=model)
+    if not provider.race_resistant or sys.platform != "linux":
+        pytest.skip("requires Linux renameat2 quarantine support")
+    try:
+        (root / "payload").write_text("original", encoding="utf-8")
+        original = provider._rename_noreplace
+
+        def replace_before_quarantine(source_name, target_name, *, source_parent_fd, destination_parent_fd):
+            if source_name == "payload":
+                (root / "payload").unlink()
+                (root / "payload").write_text("replacement", encoding="utf-8")
+            return original(
+                source_name, target_name,
+                source_parent_fd=source_parent_fd,
+                destination_parent_fd=destination_parent_fd,
+            )
+
+        monkeypatch.setattr(provider, "_rename_noreplace", replace_before_quarantine)
+        with pytest.raises(OSError, match="identity changed"):
+            provider.delete(item)
+        assert (root / "payload").read_text(encoding="utf-8") == "replacement"
+    finally:
+        provider.close()
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="Linux quarantine semantics")
+def test_delete_tree_preserves_replacement_directory_and_descendants(tmp_path, monkeypatch):
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    model = Directory("root")
+    folder = Directory("docs", parent=model)
+    item = File("old", parent=folder)
+    provider = FilesystemProvider(root, resource_root=model)
+    if not provider.race_resistant or sys.platform != "linux":
+        pytest.skip("requires Linux renameat2 quarantine support")
+    try:
+        create(folder, provider=provider, recursive_children=True)
+        target = root / "docs"
+        original = provider._rename_noreplace
+        replaced = False
+
+        def replace_before_quarantine(source_name, target_name, *, source_parent_fd, destination_parent_fd):
+            nonlocal replaced
+            if source_name == "docs" and not replaced:
+                target.rmdir()
+                target.mkdir()
+                (target / "new").write_text("replacement-child", encoding="utf-8")
+                replaced = True
+            return original(
+                source_name, target_name,
+                source_parent_fd=source_parent_fd,
+                destination_parent_fd=destination_parent_fd,
+            )
+
+        monkeypatch.setattr(provider, "_rename_noreplace", replace_before_quarantine)
+        with pytest.raises(OSError, match="identity changed"):
+            provider.delete_tree(folder)
+        assert (target / "new").read_text(encoding="utf-8") == "replacement-child"
     finally:
         provider.close()
