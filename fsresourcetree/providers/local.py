@@ -972,6 +972,8 @@ class FilesystemProvider:
         This internal provider operation is intentionally unavailable on the
         path-based backend. Missing tokens never fall back to name-based delete.
         """
+        from ..core.directory import Directory
+
         if not self.race_resistant or sys.platform != "linux":
             raise UnsupportedOperationError(
                 "identity-bound rollback is unavailable on this provider backend"
