@@ -10,7 +10,8 @@ Operation services depend on `FilesystemProviderProtocol`, a runtime-checkable s
 - `filesystem`: known filesystem format, or `None` when it cannot be identified reliably.
 - `race_resistant`: whether the configured implementation uses its descriptor-relative safety mode.
 - `operations`: supported physical operation names.
-- `metadata_fields`: metadata fields actually exposed by the provider, including optional extended stat fields when the runtime reports them.
+- `metadata_fields`: per-entry metadata fields actually exposed by the provider.
+- `filesystem_fields`: volume-level fields actually exposed by the provider. This capability group is independent of per-entry metadata.
 
 Operating-system identity and filesystem format are separate. The loader does not infer ext4, NTFS, FAT or another format from the operating system.
 
@@ -54,6 +55,37 @@ root.close_provider()
 Each field is advertised independently in `ProviderCapabilities.metadata_fields` only when the POSIX stat result supports it. Unsupported values are `None`; zero remains a valid value. The current Windows provider does not synthesize these POSIX fields. Its existing native creation-time mapping is unchanged.
 
 Profiling remains metadata-only, does not open file contents, and retains the existing explicit cache-update behavior. All values are advisory observations at the recorded timestamp.
+
+## Filesystem volume profile
+
+`Directory.filesystem_profile()` returns an immutable `FilesystemProfile` for the filesystem containing that directory. It is separate from `PhysicalProfile`, which describes one entry.
+
+GNU/Linux and Termux obtain volume statistics through `fstatvfs()` on a directory descriptor opened through the provider's confined, no-follow traversal. Capacity and free-space byte counts use `f_frsize`; preferred I/O block size is reported separately from `f_bsize`. Free blocks and blocks available to an unprivileged process remain distinct.
+
+Windows uses `shutil.disk_usage()` on the provider-validated directory path and reports only total capacity and free bytes. It does not fabricate POSIX block counts or a distinct available-space value.
+
+`ProviderCapabilities.filesystem_fields` independently advertises supported volume fields. Filesystem format and mount point remain unavailable until a reliable native discovery contract is implemented. Values are point-in-time observations, not reservations or guarantees.
+
+## Filesystem and volume profile
+
+A bound `Directory` exposes `filesystem_profile()`, returning an immutable `FilesystemProfile` for the filesystem containing that exact directory. It is distinct from `PhysicalProfile`, which describes one entry.
+
+| Field | Meaning |
+|---|---|
+| `capacity_bytes` | Total filesystem capacity |
+| `free_bytes` | Bytes reported free by the filesystem |
+| `available_bytes` | Bytes available to an unprivileged process when separately exposed |
+| `total_blocks`, `free_blocks`, `available_blocks` | Native filesystem block counts |
+| `fragment_size_bytes` | Fragment size used to convert native block counts to bytes |
+| `preferred_io_block_size_bytes` | Preferred I/O size; not an allocation-unit claim |
+| `device_id` | Device identity for the queried directory where available |
+| `filesystem_type`, `mount_point` | Reserved for a future reliable native discovery implementation; currently `None` |
+
+GNU/Linux and Termux use `fstatvfs()` on a directory descriptor opened through the provider's confined, no-follow traversal. Byte counts use `f_frsize`; `f_bsize` is kept separate as an I/O hint. This queries the filesystem containing the requested directory, including a nested mount point, and does not fall back to an absolute-path query.
+
+Windows uses the provider's validated directory path and `shutil.disk_usage()`. Only total capacity, free bytes and device identity are reported; POSIX block metadata and a separate unprivileged-available value are not fabricated.
+
+Volume fields are advertised independently in `ProviderCapabilities.filesystem_fields`. Unsupported values remain `None`; zero remains a valid observation. Statistics are point-in-time and do not reserve capacity or guarantee a later write.
 
 ## Extension rules
 

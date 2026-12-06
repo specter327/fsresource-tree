@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ..profile import PhysicalProfile
+from ..profile import FilesystemProfile, PhysicalProfile
 from ..exceptions import UnsupportedOperationError, UnsupportedPlatformError
 from .contract import ProviderCapabilities
 
@@ -121,10 +121,37 @@ class FilesystemProvider:
             metadata_fields.add("native_attributes")
         if hasattr(os.stat_result, "st_file_attributes"):
             metadata_fields.add("native_attributes")
+        filesystem_fields: set[str] = set()
+        if self.race_resistant and os.name == "posix" and hasattr(os, "fstatvfs"):
+            statvfs_result = getattr(os, "statvfs_result", None)
+            if statvfs_result is not None:
+                if hasattr(os.stat_result, "st_dev"):
+                    filesystem_fields.add("device_id")
+                if hasattr(statvfs_result, "f_blocks") and hasattr(statvfs_result, "f_frsize"):
+                    filesystem_fields.add("capacity_bytes")
+                if hasattr(statvfs_result, "f_bfree") and hasattr(statvfs_result, "f_frsize"):
+                    filesystem_fields.add("free_bytes")
+                if hasattr(statvfs_result, "f_bavail") and hasattr(statvfs_result, "f_frsize"):
+                    filesystem_fields.add("available_bytes")
+                for native_name, public_name in (
+                    ("f_blocks", "total_blocks"),
+                    ("f_bfree", "free_blocks"),
+                    ("f_bavail", "available_blocks"),
+                    ("f_frsize", "fragment_size_bytes"),
+                    ("f_bsize", "preferred_io_block_size_bytes"),
+                ):
+                    if hasattr(statvfs_result, native_name):
+                        filesystem_fields.add(public_name)
+        elif os.name == "nt":
+            filesystem_fields.update({"capacity_bytes", "free_bytes"})
+            if hasattr(os.stat_result, "st_dev"):
+                filesystem_fields.add("device_id")
         operations = {
             "create", "exists", "delete", "delete_tree", "purge",
             "profile", "move", "copy_file", "create_exclusive", "scan_entries",
         }
+        if filesystem_fields:
+            operations.add("filesystem_profile")
         if self._supports_access_checks:
             operations.add("access")
         return ProviderCapabilities(
@@ -133,6 +160,7 @@ class FilesystemProvider:
             race_resistant=self.race_resistant,
             operations=frozenset(operations),
             metadata_fields=frozenset(metadata_fields),
+            filesystem_fields=frozenset(filesystem_fields),
         )
 
     @property
@@ -1204,6 +1232,88 @@ class FilesystemProvider:
                 # copy may leave a partial file on this backend.
                 raise
         return self._root / target_relative
+
+    def filesystem_profile(self, directory: Directory) -> FilesystemProfile:
+        """Observe volume statistics for the filesystem containing a directory."""
+        from ..core.directory import Directory
+
+        if not isinstance(directory, Directory):
+            raise TypeError("directory must be a Directory")
+        relative = self.relative_path(directory)
+
+        if self.race_resistant:
+            if not hasattr(os, "fstatvfs"):
+                raise UnsupportedOperationError(
+                    "descriptor-relative filesystem statistics are unavailable"
+                )
+            directory_fd = self._open_directory_fd(relative)
+            try:
+                info = os.fstat(directory_fd)
+                if self._is_reparse_point(info) or not stat.S_ISDIR(info.st_mode):
+                    raise NotADirectoryError(self._root / relative)
+                volume = os.fstatvfs(directory_fd)
+            finally:
+                os.close(directory_fd)
+
+            def native_value(name: str):
+                value = getattr(volume, name, None)
+                if value is None:
+                    return None
+                if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                    raise ValueError(f"invalid filesystem statistic: {name}")
+                return value
+
+            fragment_size = native_value("f_frsize")
+            if fragment_size == 0:
+                raise ValueError("filesystem fragment size must be positive")
+            total_blocks = native_value("f_blocks")
+            free_blocks = native_value("f_bfree")
+            available_blocks = native_value("f_bavail")
+            return FilesystemProfile(
+                observed_at=datetime.now(timezone.utc),
+                capacity_bytes=(
+                    total_blocks * fragment_size
+                    if total_blocks is not None and fragment_size is not None else None
+                ),
+                free_bytes=(
+                    free_blocks * fragment_size
+                    if free_blocks is not None and fragment_size is not None else None
+                ),
+                available_bytes=(
+                    available_blocks * fragment_size
+                    if available_blocks is not None and fragment_size is not None else None
+                ),
+                total_blocks=total_blocks,
+                free_blocks=free_blocks,
+                available_blocks=available_blocks,
+                fragment_size_bytes=fragment_size,
+                preferred_io_block_size_bytes=native_value("f_bsize"),
+                device_id=getattr(info, "st_dev", None),
+            )
+
+        target = self.resolve(directory, allow_missing=False)
+        info = target.lstat()
+        if self._is_reparse_point(info) or not stat.S_ISDIR(info.st_mode):
+            raise NotADirectoryError(target)
+        if os.name == "nt":
+            import shutil
+
+            usage = shutil.disk_usage(target)
+            if (
+                isinstance(usage.total, bool) or not isinstance(usage.total, int)
+                or usage.total < 0 or isinstance(usage.free, bool)
+                or not isinstance(usage.free, int) or usage.free < 0
+            ):
+                raise ValueError("invalid filesystem disk-usage statistics")
+            return FilesystemProfile(
+                observed_at=datetime.now(timezone.utc),
+                capacity_bytes=usage.total,
+                free_bytes=usage.free,
+                device_id=getattr(info, "st_dev", None),
+            )
+        raise UnsupportedOperationError(
+            "filesystem statistics are unavailable on this provider runtime"
+        )
 
     def profile(self, resource: Directory | File) -> PhysicalProfile:
         """Observe physical metadata without opening or reading file contents.

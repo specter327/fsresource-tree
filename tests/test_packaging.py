@@ -28,6 +28,7 @@ def test_public_exports_are_importable():
         "FilesystemProviderProtocol",
         "ProviderCapabilities",
         "PhysicalProfile",
+        "FilesystemProfile",
         "FilesystemResourceType",
         "resource_from_path",
         "validate_path",

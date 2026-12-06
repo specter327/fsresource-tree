@@ -47,3 +47,27 @@ class PhysicalProfile:
             result[key] = value.isoformat() if value is not None else None
         result["native_attributes"] = dict(self.native_attributes)
         return result
+
+
+@dataclass(frozen=True, slots=True)
+class FilesystemProfile:
+    """Volume-level metadata observed for the filesystem containing a directory."""
+
+    observed_at: datetime
+    capacity_bytes: int | None = None
+    free_bytes: int | None = None
+    available_bytes: int | None = None
+    total_blocks: int | None = None
+    free_blocks: int | None = None
+    available_blocks: int | None = None
+    fragment_size_bytes: int | None = None
+    preferred_io_block_size_bytes: int | None = None
+    device_id: int | None = None
+    filesystem_type: str | None = None
+    mount_point: str | None = None
+
+    def to_dict(self) -> dict:
+        """Return a deterministic serialization-friendly snapshot."""
+        result = asdict(self)
+        result["observed_at"] = self.observed_at.isoformat()
+        return result
