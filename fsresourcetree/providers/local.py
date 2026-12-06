@@ -742,7 +742,22 @@ class FilesystemProvider:
                         if not stat.S_ISDIR(pinned_info.st_mode):
                             raise NotADirectoryError(self._root / relative)
                         expected = {self.relative_path(child).name for child in node.children}
-                        actual = set(os.listdir(pin_fd))
+                        directory_fd = os.open(
+                            name,
+                            os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW,
+                            dir_fd=parent_fd,
+                        )
+                        try:
+                            directory_info = os.fstat(directory_fd)
+                            if (directory_info.st_dev, directory_info.st_ino) != (
+                                pinned_info.st_dev, pinned_info.st_ino
+                            ):
+                                raise OSError(
+                                    f"directory changed during deletion preflight: {self._root / relative}"
+                                )
+                            actual = set(os.listdir(directory_fd))
+                        finally:
+                            os.close(directory_fd)
                         if actual != expected:
                             raise OSError(
                                 f"physical directory does not match modeled children: {self._root / relative}"
