@@ -49,7 +49,7 @@ class FilesystemProvider:
         self._monitor_lock = threading.RLock()
         self._active_monitors = set()
         self._monitor_closed = False
-        self._creation_identities: dict[tuple[str, ...], os.stat_result] = {}
+        self._creation_identities: dict[tuple[str, ...], int] = {}
         candidate = Path(root).expanduser()
         try:
             root_info = candidate.lstat()
@@ -147,6 +147,12 @@ class FilesystemProvider:
                     "stop all directory filesystem monitors before closing their provider"
                 )
             self._monitor_closed = True
+            for descriptor in self._creation_identities.values():
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
+            self._creation_identities.clear()
             if self._root_fd is not None:
                 os.close(self._root_fd)
                 self._root_fd = None
@@ -921,12 +927,25 @@ class FilesystemProvider:
                     dir_fd=parent_fd,
                 )
                 created_info = os.fstat(temporary_fd)
-                self._rename_noreplace(
-                    temporary_name, name,
-                    source_parent_fd=parent_fd,
-                    destination_parent_fd=parent_fd,
-                )
-                self._creation_identities[tuple(relative.parts)] = created_info
+                try:
+                    self._rename_noreplace(
+                        temporary_name, name,
+                        source_parent_fd=parent_fd,
+                        destination_parent_fd=parent_fd,
+                    )
+                except BaseException as creation_error:
+                    try:
+                        self._remove_identity_at(
+                            parent_fd, temporary_name, created_info,
+                            is_directory=True,
+                        )
+                    except BaseException as cleanup_error:
+                        raise OSError(
+                            f"directory creation failed; temporary entry preserved as {temporary_name!r}"
+                        ) from cleanup_error
+                    raise creation_error
+                self._creation_identities[tuple(relative.parts)] = temporary_fd
+                temporary_fd = None
             finally:
                 if temporary_fd is not None:
                     os.close(temporary_fd)
@@ -947,20 +966,31 @@ class FilesystemProvider:
                 "identity-bound rollback is unavailable on this provider backend"
             )
         relative = self.relative_path(resource)
-        token = self._creation_identities.pop(tuple(relative.parts), None)
-        if token is None:
+        token_fd = self._creation_identities.pop(tuple(relative.parts), None)
+        if token_fd is None:
             return False
-        parent_fd, name = self._open_parent_fd(relative)
+        expected = os.fstat(token_fd)
         try:
+            parent_fd, name = self._open_parent_fd(relative)
             try:
-                return self._remove_identity_at(
-                    parent_fd, name, token,
-                    is_directory=isinstance(resource, Directory),
-                )
-            except FileNotFoundError:
-                return False
+                try:
+                    return self._remove_identity_at(
+                        parent_fd, name, expected,
+                        is_directory=isinstance(resource, Directory),
+                    )
+                except FileNotFoundError:
+                    return False
+            finally:
+                os.close(parent_fd)
         finally:
-            os.close(parent_fd)
+            os.close(token_fd)
+
+    def commit_created(self, resource: Directory | File) -> None:
+        """Release a creation identity after a successful higher-level operation."""
+        relative = self.relative_path(resource)
+        descriptor = self._creation_identities.pop(tuple(relative.parts), None)
+        if descriptor is not None:
+            os.close(descriptor)
 
     @staticmethod
     def _rename_noreplace(
@@ -1108,7 +1138,7 @@ class FilesystemProvider:
                     stat.S_IMODE(source_info.st_mode),
                     dir_fd=destination_parent_fd,
                 )
-                self._creation_identities[tuple(target_relative.parts)] = os.fstat(target_fd)
+                self._creation_identities[tuple(target_relative.parts)] = os.dup(target_fd)
                 while True:
                     chunk = os.read(source_fd, 1024 * 1024)
                     if not chunk:
