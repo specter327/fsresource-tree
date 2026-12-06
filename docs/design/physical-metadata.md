@@ -1,6 +1,6 @@
 # Design — Extended physical metadata
 
-**Status:** Proposed contract; implementation not started  
+**Status:** Contract reviewed; implementation in progress  
 **Roadmap:** Phase 8.1  
 **Supported runtimes in scope:** GNU/Linux, Android/Termux and Windows
 
@@ -42,10 +42,10 @@ All exposed timestamps remain timezone-aware UTC `datetime` values. If the nativ
 Evaluate these optional fields:
 
 - `allocated_size: int | None`: allocated storage in bytes. On POSIX, derive from `st_blocks * 512` only when `st_blocks` is available and document the native unit. Do not substitute logical `st_size`.
-- `block_size: int | None`: preferred filesystem I/O block size from `st_blksize`, when available. This is a hint, not a guarantee about physical device sectors.
+- `block_size: int | None`: preferred filesystem I/O block size from `st_blksize`, when available on POSIX. This is a hint, not a guarantee about physical device sectors.
 - `block_count: int | None`: native allocated block count from `st_blocks`, with its unit explicitly documented (POSIX reports 512-byte units).
 
-Do not infer allocation from logical size. Do not expose a generic physical-sector size under the name `block_size`. If Windows or a filesystem does not provide a reliable value through the selected API, return `None`.
+Do not infer allocation from logical size. Do not expose a generic physical-sector size under the name `block_size`. The initial implementation exposes these three allocation fields only on POSIX when the corresponding stat attributes exist; Windows returns `None` unless a separately verified native source is added.
 
 Sparse/compressed/deduplicated storage can make allocated size differ from logical size. That difference alone is not a portable proof that a file is sparse or compressed.
 
