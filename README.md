@@ -29,6 +29,12 @@ The model and the real filesystem are separate sources of truth. A File or Direc
 
 `File.profile()` and `Directory.profile()` query provider-backed metadata and return an immutable `PhysicalProfile` snapshot. The default call does not mutate the resource; pass `update_cache=True` to store the snapshot as `resource.physical_profile`. A missing entry is represented by `exists=False`; permission and I/O failures remain exceptions. Every snapshot records its UTC observation time. A cached observation is never a guarantee that the physical entry has not changed since it was queried.
 
+## Filesystem volume profile
+
+A bound `Directory` can query the volume containing it with `directory.filesystem_profile()`. This returns an immutable `FilesystemProfile`, separate from the per-entry `PhysicalProfile`.
+
+GNU/Linux and Termux use descriptor-anchored `fstatvfs()` statistics. Windows reports total capacity and free bytes through the validated directory path. Unsupported volume fields remain `None` and are listed independently in `ProviderCapabilities.filesystem_fields`. Filesystem format and mount point are not inferred. Volume statistics are point-in-time observations, not capacity reservations.
+
 ## Effective access checks
 
 ```python
