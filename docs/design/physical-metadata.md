@@ -130,12 +130,12 @@ Where a normalized value is not available or not meaningful on a runtime, return
 
 ## 10. Implementation sequence
 
-1. Add semantic regression tests first, especially the POSIX `ctime` versus birth-time distinction.
-2. Add optional fields to `PhysicalProfile` and serialization.
-3. Populate fields in the local provider only from verified native stat attributes.
-4. Update provider metadata capabilities.
-5. Update README and architecture documentation with field meanings and platform availability.
-6. Run the full CI matrix and validate on Termux before considering the phase complete.
+1. [x] Add semantic regression tests first, especially the POSIX `ctime` versus birth-time distinction.
+2. [x] Add optional fields to `PhysicalProfile` and serialization.
+3. [x] Populate fields in the local provider only from verified native stat attributes.
+4. [x] Update provider metadata capabilities.
+5. [x] Update README and architecture documentation with field meanings and platform availability.
+6. [ ] Run the full CI matrix and validate on Termux before considering the phase complete.
 
 ## 11. Explicitly out of scope
 
