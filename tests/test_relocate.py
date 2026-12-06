@@ -193,3 +193,34 @@ def test_copy_file_rejects_fifo_without_blocking(tmp_path, monkeypatch):
         assert not (physical / "destination" / "copy").exists()
     finally:
         provider.close()
+
+
+
+@pytest.mark.skipif(os.name != "posix", reason="descriptor-relative copy race is POSIX-specific")
+def test_copy_failure_does_not_unlink_replacement_destination(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    (physical / "source").mkdir(parents=True)
+    (physical / "destination").mkdir()
+    (physical / "source" / "data.bin").write_bytes(b"source-data")
+
+    root = Directory("root")
+    source_dir = Directory("source", parent=root)
+    destination = Directory("destination", parent=root)
+    source = File("data", extension="bin", parent=source_dir)
+    provider = FilesystemProvider(physical, resource_root=root)
+    original_read = os.read
+    replacement = physical / "destination" / "copy.bin"
+
+    def replace_destination_then_fail(fd, size):
+        replacement.unlink()
+        replacement.write_bytes(b"concurrent-replacement")
+        raise OSError("injected copy failure")
+
+    try:
+        monkeypatch.setattr(os, "read", replace_destination_then_fail)
+        with pytest.raises(OSError, match="injected copy failure"):
+            provider.copy_file(source, destination, "copy")
+        assert replacement.read_bytes() == b"concurrent-replacement"
+    finally:
+        monkeypatch.setattr(os, "read", original_read)
+        provider.close()
