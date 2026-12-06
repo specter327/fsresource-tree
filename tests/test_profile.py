@@ -115,8 +115,11 @@ def test_extended_profile_metadata_uses_native_stat_semantics(tmp_path):
         native.st_ctime, timezone.utc
     ) if os.name == "posix" else observation.metadata_changed_time is None
     if os.name == "nt":
+        expected_creation = (
+            native.st_birthtime if hasattr(native, "st_birthtime") else native.st_ctime
+        )
         assert observation.creation_time == datetime.fromtimestamp(
-            native.st_ctime, timezone.utc
+            expected_creation, timezone.utc
         )
     else:
         assert observation.creation_time == (
