@@ -4,6 +4,7 @@ from datetime import timezone
 import pytest
 
 from fsresourcetree import Directory, FilesystemProfile
+from fsresourcetree.exceptions import UnsupportedOperationError
 from fsresourcetree.providers import FilesystemProvider, ProviderCapabilities
 
 
