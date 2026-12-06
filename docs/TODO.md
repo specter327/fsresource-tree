@@ -30,7 +30,7 @@ The Linux and Termux classes currently share POSIX descriptor-relative behavior.
 - [x] Make cache updates explicit through `update_cache=True`.
 - [x] Distinguish an absent entry from permission and I/O failures.
 - [x] Implement `readable()`, `writable()` and `executable()` plus resource methods and aliases.
-- [ ] Extend common metadata only where the provider can report it accurately; preserve native details rather than fabricating portability.
+- [x] Extend common metadata only where the provider can report it accurately; preserve native details rather than fabricating portability (Phase 8.1).
 
 Access checks describe the current process identity and are advisory point-in-time observations. They are not authorization guarantees for later operations.
 
@@ -79,11 +79,12 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 ### 8.1 — Extended physical metadata
 
 - [x] Define the initial contract, platform semantics, failure behavior and acceptance tests in [`docs/design/physical-metadata.md`](design/physical-metadata.md).
-- [ ] Review and extend `PhysicalProfile` with additional metadata only when it has a precise, platform-correct meaning.
-- [ ] Evaluate allocated size, block size/count, metadata-change time, birth/creation time, hidden/read-only/system/archive attributes, sparse/compressed/encrypted flags and native attributes.
-- [ ] Distinguish POSIX metadata-change time (`ctime`) from birth/creation time; never expose `ctime` as creation time.
-- [ ] Preserve native metadata where a portable interpretation is not reliable; represent unsupported or unavailable fields explicitly rather than fabricating values.
-- [ ] Define tests for field availability, timestamp semantics, cache behavior and platform differences.
+- [x] Review and extend `PhysicalProfile` with additional metadata only when it has a precise, platform-correct meaning.
+- [x] Evaluate allocated size, block size/count, metadata-change time, birth/creation time, hidden/read-only/system/archive attributes, sparse/compressed/encrypted flags and native attributes.
+- [x] Distinguish POSIX metadata-change time (`ctime`) from birth/creation time; never expose `ctime` as creation time.
+- [x] Preserve native metadata where a portable interpretation is not reliable; represent unsupported or unavailable fields explicitly rather than fabricating values.
+- [x] Define tests for field availability, timestamp semantics, cache behavior and platform differences.
+- [ ] Complete the automated GNU/Linux/Windows matrix and real-device Termux validation for the extended metadata fields.
 
 ### 8.2 — Filesystem and volume profile
 
