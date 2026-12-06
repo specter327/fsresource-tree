@@ -224,3 +224,35 @@ def test_copy_failure_does_not_unlink_replacement_destination(tmp_path, monkeypa
     finally:
         monkeypatch.setattr(os, "read", original_read)
         provider.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Linux identity-bound rollback")
+def test_copy_rollback_preserves_replacement_destination(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    (physical / "source").mkdir(parents=True)
+    (physical / "destination").mkdir()
+    (physical / "source" / "data.bin").write_bytes(b"original")
+    root = Directory("root")
+    source = Directory("source", parent=root)
+    File("data", extension="bin", parent=source)
+    destination = Directory("destination", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+    if not provider.race_resistant:
+        pytest.skip("requires descriptor-relative provider")
+    target = physical / "destination" / "source" / "data.bin"
+    original_copy_file = provider.copy_file
+
+    def replace_after_copy(source_file, destination_dir, new_name):
+        result = original_copy_file(source_file, destination_dir, new_name)
+        target.unlink()
+        target.write_bytes(b"concurrent-replacement")
+        raise OSError("injected failure after destination replacement")
+
+    try:
+        monkeypatch.setattr(provider, "copy_file", replace_after_copy)
+        with pytest.raises(OSError, match="rollback was incomplete"):
+            copy(source, destination, provider=provider)
+        assert target.read_bytes() == b"concurrent-replacement"
+        assert destination.find("source") is None
+    finally:
+        provider.close()
