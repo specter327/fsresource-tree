@@ -137,6 +137,14 @@ def test_extended_profile_metadata_uses_native_stat_semantics(tmp_path):
         getattr(native, "st_blksize", None) if os.name == "posix" else None
     )
     assert observation.block_size == expected_block_size
+    if os.name == "posix":
+        assert observation.hidden is None
+        assert observation.read_only is None
+        assert observation.system is None
+        assert observation.archive is None
+        assert observation.sparse is None
+        assert observation.compressed is None
+        assert observation.encrypted is None
 
 
 def test_profile_serializes_extended_timestamps_and_optional_fields():
