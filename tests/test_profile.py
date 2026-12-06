@@ -114,7 +114,11 @@ def test_extended_profile_metadata_uses_native_stat_semantics(tmp_path):
     assert observation.metadata_changed_time == datetime.fromtimestamp(
         native.st_ctime, timezone.utc
     ) if os.name == "posix" else observation.metadata_changed_time is None
-    if os.name == "posix":
+    if os.name == "nt":
+        assert observation.creation_time == datetime.fromtimestamp(
+            native.st_ctime, timezone.utc
+        )
+    else:
         assert observation.creation_time == (
             datetime.fromtimestamp(native.st_birthtime, timezone.utc)
             if hasattr(native, "st_birthtime")
@@ -203,10 +207,16 @@ def test_profile_preserves_windows_native_attributes_and_normalizes_known_bits(
     monkeypatch.setattr(provider, "resolve", lambda *args, **kwargs: NativePath())
 
     observation = resource.profile()
-
     assert dict(observation.native_attributes)["st_file_attributes"] == raw
+
     for field, bit in bits.items():
-        assert getattr(observation, field) is bool(raw & bit)
+        native.st_file_attributes = bit
+        isolated = resource.profile()
+        for candidate, candidate_bit in bits.items():
+            assert getattr(isolated, candidate) is (candidate == field), (
+                f"{candidate} must be derived only from FILE_ATTRIBUTE bit "
+                f"0x{candidate_bit:08x}"
+            )
 
 
 def test_profile_capabilities_only_advertise_native_extended_fields(tmp_path):
