@@ -51,9 +51,8 @@ class Directory(FilesystemResourceOperations, Container):
 
     def filesystem_profile(self):
         """Return volume statistics for the filesystem containing this directory."""
-        from ..providers import require_provider_operation
-        provider = self._require_provider()
-        return require_provider_operation(provider, "filesystem_profile")(self)
+        from ..operations.filesystem_profile import filesystem_profile
+        return filesystem_profile(self, provider=self._require_provider())
 
     def scan(
         self,
