@@ -1,6 +1,6 @@
 # Design: Extended physical metadata
 
-**Status:** Proposed; design review required before implementation  
+**Status:** First increment implemented; remaining metadata attributes deferred  
 **Scope:** Phase 8.1 of `docs/TODO.md`  
 **Compatibility target:** GNU/Linux, Termux and Windows  
 **Out of scope:** macOS support, polling changes, content I/O APIs, volume-level profiling
@@ -112,6 +112,6 @@ This increment uses only metadata returned by the provider's existing confined s
 
 The fields are point-in-time observations and do not establish authorization, allocation guarantees, future availability or filesystem immutability. The additive dataclass and serialization changes must be called out in release notes before release.
 
-## 10. Implementation boundary
+## 10. Implementation status and boundary
 
-This document is a proposal, not authorization to implement every deferred attribute. Implementation should be limited to the three first-increment fields above, their capability declarations, documentation and acceptance tests. Any expansion beyond that scope requires a separate design review.
+The three first-increment fields above are implemented in `PhysicalProfile` and the POSIX provider, with independent capability declarations, serialization support, documentation and acceptance tests. The Windows provider does not fabricate these POSIX-only fields. Deferred attributes remain out of scope and require a separate design review before implementation.
