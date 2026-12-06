@@ -108,9 +108,9 @@ class FilesystemProvider:
             metadata_fields.add("creation_time")
         if os.name == "posix" and hasattr(os.stat_result, "st_ctime"):
             metadata_fields.add("metadata_changed_time")
-        if hasattr(os.stat_result, "st_blocks"):
+        if os.name == "posix" and hasattr(os.stat_result, "st_blocks"):
             metadata_fields.update({"allocated_size", "block_count"})
-        if hasattr(os.stat_result, "st_blksize"):
+        if os.name == "posix" and hasattr(os.stat_result, "st_blksize"):
             metadata_fields.add("block_size")
         if hasattr(os.stat_result, "st_file_attributes"):
             metadata_fields.update({
@@ -1271,7 +1271,9 @@ class FilesystemProvider:
             if file_attributes is not None
             else {}
         )
-        block_count = getattr(info, "st_blocks", None)
+        block_count = (
+            getattr(info, "st_blocks", None) if os.name == "posix" else None
+        )
         return PhysicalProfile(
             exists=True,
             observed_at=datetime.now(timezone.utc),
@@ -1290,7 +1292,9 @@ class FilesystemProvider:
             allocated_size=(
                 int(block_count) * 512 if block_count is not None else None
             ),
-            block_size=getattr(info, "st_blksize", None),
+            block_size=(
+                getattr(info, "st_blksize", None) if os.name == "posix" else None
+            ),
             block_count=int(block_count) if block_count is not None else None,
             permissions=stat.S_IMODE(info.st_mode),
             owner_id=getattr(info, "st_uid", None),
