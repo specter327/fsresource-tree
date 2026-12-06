@@ -22,6 +22,7 @@ class ProviderCapabilities:
     race_resistant: bool
     operations: frozenset[str]
     metadata_fields: frozenset[str]
+    filesystem_fields: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if not isinstance(self.platform, str) or not self.platform:
@@ -30,6 +31,7 @@ class ProviderCapabilities:
             raise TypeError("filesystem must be a string or None")
         object.__setattr__(self, "operations", frozenset(self.operations))
         object.__setattr__(self, "metadata_fields", frozenset(self.metadata_fields))
+        object.__setattr__(self, "filesystem_fields", frozenset(self.filesystem_fields))
 
 
 @runtime_checkable
