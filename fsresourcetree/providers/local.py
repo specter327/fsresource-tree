@@ -974,7 +974,7 @@ class FilesystemProvider:
         """
         from ..core.directory import Directory
 
-        if not self.race_resistant or sys.platform != "linux":
+        if not self.race_resistant or self._platform not in {"linux", "termux"}:
             raise UnsupportedOperationError(
                 "identity-bound rollback is unavailable on this provider backend"
             )
