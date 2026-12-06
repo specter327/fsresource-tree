@@ -256,3 +256,33 @@ def test_copy_rollback_preserves_replacement_destination(tmp_path, monkeypatch):
         assert destination.find("source") is None
     finally:
         provider.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Linux identity-bound rollback")
+def test_copy_rollback_removes_its_own_partial_destination(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    (physical / "source").mkdir(parents=True)
+    (physical / "destination").mkdir()
+    (physical / "source" / "data.bin").write_bytes(b"original")
+    root = Directory("root")
+    source = Directory("source", parent=root)
+    File("data", extension="bin", parent=source)
+    destination = Directory("destination", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+    if not provider.race_resistant:
+        pytest.skip("requires descriptor-relative provider")
+    original_read = os.read
+    target = physical / "destination" / "source" / "data.bin"
+
+    def fail_during_copy(fd, size):
+        raise OSError("injected read failure")
+
+    try:
+        monkeypatch.setattr(os, "read", fail_during_copy)
+        with pytest.raises(OSError, match="injected read failure"):
+            copy(source, destination, provider=provider)
+        assert not target.exists()
+        assert destination.find("source") is None
+    finally:
+        monkeypatch.setattr(os, "read", original_read)
+        provider.close()
