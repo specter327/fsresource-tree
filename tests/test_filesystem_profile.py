@@ -18,7 +18,14 @@ def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch)
     model = Directory("root")
     directory = Directory("nested", parent=model)
     provider = FilesystemProvider(root, resource_root=model)
+    original_open_directory = provider._open_directory_fd
+    opened_directories = []
 
+    def tracked_open_directory(relative):
+        opened_directories.append(relative)
+        return original_open_directory(relative)
+
+    monkeypatch.setattr(provider, "_open_directory_fd", tracked_open_directory)
     expected = os.statvfs(nested)
     original_fstatvfs = os.fstatvfs
     observed_descriptors = []
@@ -47,6 +54,7 @@ def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch)
     assert observation.preferred_io_block_size_bytes == expected.f_bsize
     assert observation.device_id == nested.stat().st_dev
     assert len(observed_descriptors) == 1
+    assert opened_directories == [provider.relative_path(directory)]
     assert "capacity_bytes" in provider.capabilities.filesystem_fields
     assert "free_bytes" in provider.capabilities.filesystem_fields
     assert "available_bytes" in provider.capabilities.filesystem_fields
@@ -131,3 +139,22 @@ def test_filesystem_capabilities_default_is_empty_and_immutable():
     assert capabilities.filesystem_fields == frozenset()
     with pytest.raises(AttributeError):
         capabilities.filesystem_fields.add("capacity_bytes")
+
+
+
+def test_posix_provider_without_descriptor_mode_does_not_advertise_volume_queries(
+    tmp_path,
+):
+    if os.name != "posix":
+        pytest.skip("POSIX provider contract")
+
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    model = Directory("root")
+    provider = FilesystemProvider(root, resource_root=model)
+    provider._descriptor_mode = False
+
+    assert "filesystem_profile" not in provider.capabilities.operations
+    assert not provider.capabilities.filesystem_fields
+    with pytest.raises(UnsupportedOperationError):
+        model.filesystem_profile()
