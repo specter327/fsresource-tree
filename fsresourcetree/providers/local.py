@@ -636,26 +636,34 @@ class FilesystemProvider:
             parent_fd, name = self._open_parent_fd(relative)
             try:
                 try:
-                    info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+                    identity_fd = os.open(
+                        name,
+                        getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
+                        dir_fd=parent_fd,
+                    )
                 except FileNotFoundError:
                     return False
-                if self._is_reparse_point(info):
-                    raise ValueError("refusing to delete a symbolic link or reparse point")
-                if isinstance(resource, Directory):
-                    if not stat.S_ISDIR(info.st_mode):
-                        raise NotADirectoryError(target)
-                    self._remove_identity_at(
-                        parent_fd, name, info, is_directory=True
-                    )
-                elif isinstance(resource, File):
-                    if not stat.S_ISREG(info.st_mode):
-                        raise IsADirectoryError(target)
-                    self._remove_identity_at(
-                        parent_fd, name, info, is_directory=False
-                    )
-                else:
-                    raise TypeError("resource must be a Directory or File")
-                return True
+                try:
+                    info = os.fstat(identity_fd)
+                    if self._is_reparse_point(info):
+                        raise ValueError("refusing to delete a symbolic link or reparse point")
+                    if isinstance(resource, Directory):
+                        if not stat.S_ISDIR(info.st_mode):
+                            raise NotADirectoryError(target)
+                        self._remove_identity_at(
+                            parent_fd, name, info, is_directory=True
+                        )
+                    elif isinstance(resource, File):
+                        if not stat.S_ISREG(info.st_mode):
+                            raise IsADirectoryError(target)
+                        self._remove_identity_at(
+                            parent_fd, name, info, is_directory=False
+                        )
+                    else:
+                        raise TypeError("resource must be a Directory or File")
+                    return True
+                finally:
+                    os.close(identity_fd)
             finally:
                 os.close(parent_fd)
 
@@ -714,24 +722,20 @@ class FilesystemProvider:
                 parent_fd, name = self._open_parent_fd(relative)
                 try:
                     try:
-                        info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+                        pin_fd = os.open(
+                            name,
+                            getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
+                            dir_fd=parent_fd,
+                        )
                     except FileNotFoundError:
                         continue
-                    if self._is_reparse_point(info):
-                        raise ValueError("recursive deletion refuses symbolic links and reparse points")
-                    if not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
-                        raise ValueError("recursive deletion refuses special filesystem entries")
-                    pin_fd = os.open(
-                        name,
-                        getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
-                        dir_fd=parent_fd,
-                    )
                     pinned_info = os.fstat(pin_fd)
-                    if (pinned_info.st_dev, pinned_info.st_ino, stat.S_IFMT(pinned_info.st_mode)) != (
-                        info.st_dev, info.st_ino, stat.S_IFMT(info.st_mode)
-                    ):
+                    if self._is_reparse_point(pinned_info):
                         os.close(pin_fd)
-                        raise OSError(f"filesystem entry changed during deletion preflight: {self._root / relative}")
+                        raise ValueError("recursive deletion refuses symbolic links and reparse points")
+                    if not (stat.S_ISDIR(pinned_info.st_mode) or stat.S_ISREG(pinned_info.st_mode)):
+                        os.close(pin_fd)
+                        raise ValueError("recursive deletion refuses special filesystem entries")
                     descriptors.append(pin_fd)
                     pinned[tuple(relative.parts)] = pinned_info
                     if isinstance(node, Directory):
