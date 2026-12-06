@@ -105,3 +105,10 @@ Volume fields are advertised independently in `ProviderCapabilities.filesystem_f
 - Windows currently uses the shared path-based implementation and retains its documented TOCTOU limitations.
 - Native OS change-notification backends, macOS support and independent per-platform backends are not implemented.
 - The loader is runtime selection, not filesystem-format detection or a security sandbox.
+
+
+### Linux and Termux mount identification
+
+On runtimes where procfs exposes the required metadata, the provider correlates the queried directory descriptor's `mnt_id` from `/proc/self/fdinfo/<fd>` with the exact mount ID in `/proc/self/mountinfo`. It reports the kernel filesystem-type token and the mount point in the current process mount namespace. This is descriptor-correlated and distinguishes bind mounts that share a device.
+
+The discovery fields are optional: inaccessible procfs, malformed or ambiguous records, detached mounts and mount-table races leave `filesystem_type` and `mount_point` as `None` without suppressing the successful descriptor-relative `fstatvfs()` statistics. Their capability names are advertised only when the provider can resolve the configured root descriptor at capability inspection time. Windows does not advertise or implement these fields.

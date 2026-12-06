@@ -89,7 +89,7 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 - [x] Define an immutable `FilesystemProfile` separate from per-entry `PhysicalProfile` (`docs/design/filesystem-volume-profile.md`).
 - [x] Specify directory-scoped volume queries, descriptor confinement, nested mount behavior, Windows limitations, capability semantics and failure behavior.
 - [x] Implement `Directory.filesystem_profile()` with provider-backed volume observations.
-- [x] Evaluate filesystem type/format, mount point and additional native volume attributes; format and mount-point discovery remain deferred until a reliable native source is available.
+- [x] Implement Linux/Termux filesystem-type and mount-point discovery by correlating the queried directory descriptor's mount ID with procfs mountinfo; Windows discovery remains deferred.
 - [x] Keep operating-system identity separate from filesystem-format identity.
 - [x] Define behavior for mount boundaries, permissions, unavailable data and unsupported properties.
 - [ ] Complete Linux/Windows CI and real Termux validation.

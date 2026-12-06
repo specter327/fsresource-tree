@@ -10,6 +10,7 @@ from __future__ import annotations
 import ctypes
 import errno
 import os
+import re
 import secrets
 import stat
 import sys
@@ -25,6 +26,64 @@ from .contract import ProviderCapabilities
 if TYPE_CHECKING:
     from ..core.directory import Directory
     from ..core.file import File
+
+
+_MOUNTINFO_ESCAPES = {
+    "040": " ",
+    "011": chr(9),
+    "012": chr(10),
+    "134": chr(92),
+}
+
+
+def _parse_fdinfo_mount_id(content: str) -> int:
+    """Return the unique Linux mount ID from one procfs fdinfo document."""
+    matches = [
+        line.partition(":")[2].strip()
+        for line in content.splitlines()
+        if line.startswith("mnt_id:")
+    ]
+    if len(matches) != 1 or not matches[0].isdigit():
+        raise ValueError("fdinfo does not contain one valid mnt_id")
+    return int(matches[0])
+
+
+def _decode_mountinfo_path(value: str) -> str:
+    """Decode the four octal escapes defined for mountinfo path fields."""
+    def replace(match: re.Match[str]) -> str:
+        code = match.group(1)
+        if code not in _MOUNTINFO_ESCAPES:
+            raise ValueError("unsupported mountinfo path escape")
+        return _MOUNTINFO_ESCAPES[code]
+
+    return re.sub(r"\\([0-7]{3})", replace, value)
+
+
+def _parse_mountinfo(content: str, mount_id: int) -> tuple[str, str]:
+    """Return (filesystem type, mount point) for one exact mount ID."""
+    matches: list[tuple[str, str]] = []
+    for line in content.splitlines():
+        left, separator, right = line.partition(" - ")
+        if not separator:
+            continue
+        left_fields = left.split()
+        right_fields = right.split()
+        if len(left_fields) < 6 or len(right_fields) < 3:
+            continue
+        if not left_fields[0].isdigit():
+            continue
+        if int(left_fields[0]) != mount_id:
+            continue
+        matches.append((
+            right_fields[0],
+            _decode_mountinfo_path(left_fields[4]),
+        ))
+    if len(matches) != 1:
+        raise ValueError("mount ID is missing or ambiguous in mountinfo")
+    filesystem_type, mount_point = matches[0]
+    if not filesystem_type:
+        raise ValueError("mountinfo filesystem type is empty")
+    return filesystem_type, mount_point
 
 
 class FilesystemProvider:
@@ -142,6 +201,10 @@ class FilesystemProvider:
                 ):
                     if hasattr(statvfs_result, native_name):
                         filesystem_fields.add(public_name)
+                if self._root_fd is not None:
+                    mount_details = self._filesystem_mount_details(self._root_fd)
+                    if mount_details is not None:
+                        filesystem_fields.update({"filesystem_type", "mount_point"})
         elif os.name == "nt":
             filesystem_fields.update({"capacity_bytes", "free_bytes"})
             if hasattr(os.stat_result, "st_dev"):
@@ -1233,8 +1296,21 @@ class FilesystemProvider:
                 raise
         return self._root / target_relative
 
+    @staticmethod
+    def _filesystem_mount_details(directory_fd: int) -> tuple[str, str] | None:
+        """Resolve a directory descriptor to its mountinfo record, if available."""
+        try:
+            with open(f"/proc/self/fdinfo/{directory_fd}", encoding="utf-8") as stream:
+                mount_id = _parse_fdinfo_mount_id(stream.read())
+            with open("/proc/self/mountinfo", encoding="utf-8") as stream:
+                return _parse_mountinfo(stream.read(), mount_id)
+        except (OSError, UnicodeError, ValueError):
+            # Mount discovery is optional; procfs restrictions and topology
+            # races must not make a valid fstatvfs observation fail.
+            return None
+
     def filesystem_profile(self, directory: Directory) -> FilesystemProfile:
-        """Observe volume statistics for the filesystem containing a directory."""
+        """Observe volume statistics and optional mount identity for a directory."""
         from ..core.directory import Directory
 
         if not isinstance(directory, Directory):
@@ -1252,6 +1328,7 @@ class FilesystemProvider:
                 if self._is_reparse_point(info) or not stat.S_ISDIR(info.st_mode):
                     raise NotADirectoryError(self._root / relative)
                 volume = os.fstatvfs(directory_fd)
+                mount_details = self._filesystem_mount_details(directory_fd)
             finally:
                 os.close(directory_fd)
 
@@ -1289,6 +1366,8 @@ class FilesystemProvider:
                 fragment_size_bytes=fragment_size,
                 preferred_io_block_size_bytes=native_value("f_bsize"),
                 device_id=getattr(info, "st_dev", None),
+                filesystem_type=mount_details[0] if mount_details is not None else None,
+                mount_point=mount_details[1] if mount_details is not None else None,
             )
 
         target = self.resolve(directory, allow_missing=False)
