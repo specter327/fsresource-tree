@@ -808,7 +808,8 @@ class FilesystemProvider:
                             raise ValueError("purge refuses symbolic links and reparse points")
                         child_parts = prefix + (child_name,)
                         is_directory = stat.S_ISDIR(child_info.st_mode)
-                        entries.append((child_parts, is_directory, child_info))
+                        if not is_directory and not stat.S_ISREG(child_info.st_mode):
+                            raise ValueError("purge refuses special filesystem entries")
                         if is_directory:
                             child_fd = os.open(
                                 child_name,
@@ -816,11 +817,29 @@ class FilesystemProvider:
                                 dir_fd=current_fd,
                             )
                             opened_info = os.fstat(child_fd)
-                            if (opened_info.st_dev, opened_info.st_ino) != (child_info.st_dev, child_info.st_ino):
+                            if (opened_info.st_dev, opened_info.st_ino, stat.S_IFMT(opened_info.st_mode)) != (
+                                child_info.st_dev, child_info.st_ino, stat.S_IFMT(child_info.st_mode)
+                            ):
                                 os.close(child_fd)
                                 raise OSError(f"purge directory changed during traversal: {child_name}")
+                            child_info = opened_info
                             opened.append(child_fd)
                             stack.append((child_fd, child_parts))
+                        else:
+                            pin_fd = os.open(
+                                child_name,
+                                getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
+                                dir_fd=current_fd,
+                            )
+                            pinned_info = os.fstat(pin_fd)
+                            if (pinned_info.st_dev, pinned_info.st_ino, stat.S_IFMT(pinned_info.st_mode)) != (
+                                child_info.st_dev, child_info.st_ino, stat.S_IFMT(child_info.st_mode)
+                            ):
+                                os.close(pin_fd)
+                                raise OSError(f"purge file changed during traversal: {child_name}")
+                            child_info = pinned_info
+                            opened.append(pin_fd)
+                        entries.append((child_parts, is_directory, child_info))
 
                 for child_parts, is_directory, child_info in sorted(
                     entries, key=lambda item: len(item[0]), reverse=True
