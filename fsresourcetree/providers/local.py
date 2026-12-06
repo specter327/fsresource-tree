@@ -1257,9 +1257,16 @@ class FilesystemProvider:
 
             def native_value(name: str):
                 value = getattr(volume, name, None)
-                return int(value) if value is not None else None
+                if value is None:
+                    return None
+                value = int(value)
+                if value < 0:
+                    raise ValueError(f"filesystem statistic {name} cannot be negative")
+                return value
 
             fragment_size = native_value("f_frsize")
+            if fragment_size == 0:
+                raise ValueError("filesystem fragment size must be positive")
             total_blocks = native_value("f_blocks")
             free_blocks = native_value("f_bfree")
             available_blocks = native_value("f_bavail")
