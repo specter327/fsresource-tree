@@ -795,20 +795,16 @@ class FilesystemProvider:
             opened: list[int] = []
             try:
                 try:
-                    info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+                    target_fd = os.open(
+                        name,
+                        os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW,
+                        dir_fd=parent_fd,
+                    )
                 except FileNotFoundError:
                     return False
-                if self._is_reparse_point(info) or not stat.S_ISDIR(info.st_mode):
-                    raise NotADirectoryError(target)
-                target_identity = (info.st_dev, info.st_ino, stat.S_IFMT(info.st_mode))
-                target_fd = os.open(
-                    name,
-                    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW,
-                    dir_fd=parent_fd,
-                )
                 opened_target = os.fstat(target_fd)
-                if (opened_target.st_dev, opened_target.st_ino, stat.S_IFMT(opened_target.st_mode)) != target_identity:
-                    raise OSError("purge target changed while it was opened")
+                if self._is_reparse_point(opened_target) or not stat.S_ISDIR(opened_target.st_mode):
+                    raise NotADirectoryError(target)
 
                 # Complete a no-follow preflight before removing anything.
                 entries: list[tuple[tuple[str, ...], bool, os.stat_result]] = []
@@ -818,13 +814,24 @@ class FilesystemProvider:
                 while stack:
                     current_fd, prefix = stack.pop()
                     for child_name in os.listdir(current_fd):
-                        child_info = os.stat(child_name, dir_fd=current_fd, follow_symlinks=False)
+                        try:
+                            pin_fd = os.open(
+                                child_name,
+                                getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
+                                dir_fd=current_fd,
+                            )
+                        except FileNotFoundError:
+                            continue
+                        child_info = os.fstat(pin_fd)
                         if self._is_reparse_point(child_info):
+                            os.close(pin_fd)
                             raise ValueError("purge refuses symbolic links and reparse points")
                         child_parts = prefix + (child_name,)
                         is_directory = stat.S_ISDIR(child_info.st_mode)
                         if not is_directory and not stat.S_ISREG(child_info.st_mode):
+                            os.close(pin_fd)
                             raise ValueError("purge refuses special filesystem entries")
+                        opened.append(pin_fd)
                         if is_directory:
                             child_fd = os.open(
                                 child_name,
@@ -837,23 +844,8 @@ class FilesystemProvider:
                             ):
                                 os.close(child_fd)
                                 raise OSError(f"purge directory changed during traversal: {child_name}")
-                            child_info = opened_info
                             opened.append(child_fd)
                             stack.append((child_fd, child_parts))
-                        else:
-                            pin_fd = os.open(
-                                child_name,
-                                getattr(os, "O_PATH", os.O_RDONLY) | os.O_NOFOLLOW,
-                                dir_fd=current_fd,
-                            )
-                            pinned_info = os.fstat(pin_fd)
-                            if (pinned_info.st_dev, pinned_info.st_ino, stat.S_IFMT(pinned_info.st_mode)) != (
-                                child_info.st_dev, child_info.st_ino, stat.S_IFMT(child_info.st_mode)
-                            ):
-                                os.close(pin_fd)
-                                raise OSError(f"purge file changed during traversal: {child_name}")
-                            child_info = pinned_info
-                            opened.append(pin_fd)
                         entries.append((child_parts, is_directory, child_info))
 
                 for child_parts, is_directory, child_info in sorted(
