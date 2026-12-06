@@ -122,7 +122,7 @@ class FilesystemProvider:
         if hasattr(os.stat_result, "st_file_attributes"):
             metadata_fields.add("native_attributes")
         filesystem_fields: set[str] = set()
-        if os.name == "posix" and hasattr(os, "fstatvfs"):
+        if self.race_resistant and os.name == "posix" and hasattr(os, "fstatvfs"):
             statvfs_result = getattr(os, "statvfs_result", None)
             if statvfs_result is not None:
                 if hasattr(os.stat_result, "st_dev"):
