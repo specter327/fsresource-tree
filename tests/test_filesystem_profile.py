@@ -6,6 +6,7 @@ import pytest
 from fsresourcetree import Directory, FilesystemProfile
 from fsresourcetree.exceptions import UnsupportedOperationError
 from fsresourcetree.providers import FilesystemProvider, ProviderCapabilities
+from fsresourcetree.providers.local import _decode_mountinfo_path, _parse_fdinfo_mount_id, _parse_mountinfo
 
 
 def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch):
@@ -59,8 +60,11 @@ def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch)
     assert "capacity_bytes" in provider.capabilities.filesystem_fields
     assert "free_bytes" in provider.capabilities.filesystem_fields
     assert "available_bytes" in provider.capabilities.filesystem_fields
-    assert "filesystem_type" not in provider.capabilities.filesystem_fields
-    assert "mount_point" not in provider.capabilities.filesystem_fields
+    mount_fields = {"filesystem_type", "mount_point"}
+    advertised = provider.capabilities.filesystem_fields.intersection(mount_fields)
+    assert advertised in (frozenset(), frozenset(mount_fields))
+    assert (observation.filesystem_type is not None) == ("filesystem_type" in advertised)
+    assert (observation.mount_point is not None) == ("mount_point" in advertised)
 
 
 def test_filesystem_profile_is_serializable_and_immutable():
@@ -159,3 +163,39 @@ def test_posix_provider_without_descriptor_mode_does_not_advertise_volume_querie
     assert not provider.capabilities.filesystem_fields
     with pytest.raises(UnsupportedOperationError):
         model.filesystem_profile()
+
+
+def test_fdinfo_mount_id_requires_one_valid_identifier():
+    assert _parse_fdinfo_mount_id("pos: 0\nflags: 0100000\nmnt_id: 42\n") == 42
+    with pytest.raises(ValueError):
+        _parse_fdinfo_mount_id("mnt_id: 42\nmnt_id: 43\n")
+    with pytest.raises(ValueError):
+        _parse_fdinfo_mount_id("mnt_id: invalid\n")
+
+
+def test_mountinfo_matches_exact_mount_id_and_decodes_path_escapes():
+    mountinfo = (
+        "41 1 8:1 / /mnt/other rw - ext4 /dev/sda1 rw\n"
+        "42 1 8:1 / /mnt/a\\040b\\011c\\012d\\134e rw - "
+        "btrfs /dev/sda1 rw\n"
+    )
+    assert _parse_mountinfo(mountinfo, 42) == (
+        "btrfs",
+        "/mnt/a b\tc\nd\\e",
+    )
+    assert _parse_mountinfo(mountinfo, 41) == ("ext4", "/mnt/other")
+
+
+def test_mountinfo_missing_duplicate_or_malformed_identity_is_rejected():
+    record = "42 1 8:1 / /mnt/data rw - ext4 /dev/sda1 rw\n"
+    with pytest.raises(ValueError):
+        _parse_mountinfo(record, 99)
+    with pytest.raises(ValueError):
+        _parse_mountinfo(record + record, 42)
+    with pytest.raises(ValueError):
+        _parse_mountinfo("42 malformed\n", 42)
+
+
+def test_mountinfo_rejects_unknown_path_escape():
+    with pytest.raises(ValueError):
+        _decode_mountinfo_path("/mnt/bad\\777")
