@@ -169,6 +169,10 @@ def copy(
                 # allowed only through its creation-identity token.
                 created_nodes.append(node)
                 physical_copy_file(original, parent, node.name)
+        commit_created = getattr(provider, "commit_created", None)
+        if callable(commit_created):
+            for node in created_nodes:
+                commit_created(node)
         return clone
     except BaseException as operation_error:
         rollback_errors: list[BaseException] = []
