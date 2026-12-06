@@ -49,6 +49,7 @@ class FilesystemProvider:
         self._monitor_lock = threading.RLock()
         self._active_monitors = set()
         self._monitor_closed = False
+        self._creation_identities: dict[tuple[str, ...], os.stat_result] = {}
         candidate = Path(root).expanduser()
         try:
             root_info = candidate.lstat()
@@ -906,14 +907,60 @@ class FilesystemProvider:
         target = self._root / relative
         if self.race_resistant:
             parent_fd, name = self._open_parent_fd(relative)
+            temporary_name = f".fsresourcetree-create-{secrets.token_hex(16)}"
+            temporary_fd = None
             try:
-                os.mkdir(name, dir_fd=parent_fd)
+                # Create under a private unpredictable name, pin the new inode,
+                # then publish it with atomic no-replace semantics.
+                os.mkdir(temporary_name, dir_fd=parent_fd)
+                temporary_fd = os.open(
+                    temporary_name,
+                    getattr(os, "O_PATH", os.O_RDONLY)
+                    | getattr(os, "O_DIRECTORY", 0)
+                    | os.O_NOFOLLOW,
+                    dir_fd=parent_fd,
+                )
+                created_info = os.fstat(temporary_fd)
+                self._rename_noreplace(
+                    temporary_name, name,
+                    source_parent_fd=parent_fd,
+                    destination_parent_fd=parent_fd,
+                )
+                self._creation_identities[tuple(relative.parts)] = created_info
             finally:
+                if temporary_fd is not None:
+                    os.close(temporary_fd)
                 os.close(parent_fd)
         else:
             self.resolve(resource)
             target.mkdir(exist_ok=False)
         return target
+
+    def delete_created(self, resource: Directory | File) -> bool:
+        """Rollback one entry only when its creation-time inode token matches.
+
+        This internal provider operation is intentionally unavailable on the
+        path-based backend. Missing tokens never fall back to name-based delete.
+        """
+        if not self.race_resistant or sys.platform != "linux":
+            raise UnsupportedOperationError(
+                "identity-bound rollback is unavailable on this provider backend"
+            )
+        relative = self.relative_path(resource)
+        token = self._creation_identities.pop(tuple(relative.parts), None)
+        if token is None:
+            return False
+        parent_fd, name = self._open_parent_fd(relative)
+        try:
+            try:
+                return self._remove_identity_at(
+                    parent_fd, name, token,
+                    is_directory=isinstance(resource, Directory),
+                )
+            except FileNotFoundError:
+                return False
+        finally:
+            os.close(parent_fd)
 
     @staticmethod
     def _rename_noreplace(
@@ -1061,6 +1108,7 @@ class FilesystemProvider:
                     stat.S_IMODE(source_info.st_mode),
                     dir_fd=destination_parent_fd,
                 )
+                self._creation_identities[tuple(target_relative.parts)] = os.fstat(target_fd)
                 while True:
                     chunk = os.read(source_fd, 1024 * 1024)
                     if not chunk:
