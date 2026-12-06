@@ -29,7 +29,7 @@ Timestamp names must describe the native meaning, not merely reuse a similarly n
 | `last_access_time` | `st_atime` | last-access timestamp from the stat result |
 | `last_modified_time` | `st_mtime` | last-write timestamp from the stat result |
 | `creation_time` | `st_birthtime` only when genuinely exposed; otherwise `None` | creation timestamp (`st_ctime` in CPython's Windows stat semantics) |
-| `metadata_changed_time` (proposed) | `st_ctime` | `None` unless a distinct native metadata-change timestamp is available |
+| `metadata_changed_time` | `st_ctime` | `None` unless a distinct native metadata-change timestamp is available |
 
 **Never** use POSIX `st_ctime` as creation/birth time. It records inode status/metadata change time. Conversely, do not label Windows `st_ctime` as metadata-change time.
 
@@ -53,7 +53,7 @@ Sparse/compressed/deduplicated storage can make allocated size differ from logic
 
 The existing `native_attributes` representation remains the loss-preserving escape hatch for platform-specific integer attributes. Do not replace or reinterpret native values.
 
-Potential normalized boolean fields (each optional and independently capability-gated):
+Normalized optional boolean fields (each independently capability-gated):
 
 - `hidden`
 - `read_only`
@@ -99,6 +99,9 @@ Where a normalized value is not available or not meaningful on a runtime, return
 
 ### Shared contract
 - Frozen snapshot behavior and UTC timestamps.
+- POSIX `st_ctime` versus `st_birthtime` semantics, and Windows creation-time semantics.
+- Each Windows normalized attribute is checked against its individual native bit.
+- POSIX allocation fields are gated by the corresponding `stat_result` attributes.
 - Unsupported fields are `None` and are absent from provider capability declarations.
 - `to_dict()` serializes every timestamp consistently and preserves raw native attributes.
 - `profile(update_cache=False)` does not mutate the resource; `True` stores the exact returned snapshot.
