@@ -111,7 +111,6 @@ def test_readable_file_through_search_only_parent(tmp_path):
     target.write_text("readable")
     target.chmod(0o644)
     original_mode = stat.S_IMODE(nested.stat().st_mode)
-    nested.chmod(0o111)
 
     root = Directory("root")
     search_only = Directory("search-only", parent=root)
@@ -120,6 +119,9 @@ def test_readable_file_through_search_only_parent(tmp_path):
     try:
         with FilesystemProvider(physical, resource_root=root) as provider:
             _require_access(provider)
+            # Do not restrict traversal permissions until the runtime has
+            # confirmed that this access-check scenario is supported.
+            nested.chmod(0o111)
             assert report.readable() is True
             # File write access is independent of parent-directory write access.
             assert report.writable() is True
