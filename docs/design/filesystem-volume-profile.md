@@ -1,6 +1,6 @@
 # Design: Filesystem and volume profile
 
-**Status:** First implementation implemented; cross-platform CI and real Termux validation pending  
+**Status:** Initial volume statistics implemented and validated; Linux/Termux mount identification implemented in follow-up  
 **Scope:** Phase 8.2 of `docs/TODO.md`  
 **Compatibility target:** GNU/Linux, Termux and Windows  
 **Out of scope:** macOS support, mount-table parsing, filesystem-format detection, content I/O, polling changes
@@ -68,7 +68,7 @@ Check each native attribute independently. Do not substitute `f_bsize` for `f_fr
 
 Obtain `device_id` from the same directory's no-follow metadata observation where available. The query must remain anchored to the opened directory descriptor so a concurrent path replacement cannot redirect the observation.
 
-The initial implementation does not parse `/proc/mounts`, `/proc/self/mountinfo`, `/etc/mtab` or invoke external commands. Therefore `filesystem_type` and `mount_point` remain unavailable and are not advertised.
+The initial volume-statistics implementation did not identify mounts. A follow-up now correlates the queried directory descriptor's `mnt_id` from `/proc/self/fdinfo/` with the exact record in `/proc/self/mountinfo` on Linux and Termux when procfs permits it. Windows continues to leave these fields unavailable.
 
 ### 4.2 Windows
 
@@ -84,7 +84,7 @@ The initial implementation does not query volume GUIDs, drive labels, filesystem
 
 Capabilities are determined by the actual runtime/native result support, not merely by the operating-system family. Each field is advertised independently. A field can be supported while a particular observation returns `None`, for example if the OS query omits it for that volume.
 
-Do not advertise `filesystem_type` or `mount_point` in the initial implementation.
+Advertise `filesystem_type` and `mount_point` independently only when descriptor-to-mount-ID resolution is available at capability inspection time.
 
 ## 6. Failure behavior
 
@@ -138,3 +138,8 @@ The initial implementation now includes:
 - Provider, model, documentation and acceptance tests.
 
 Filesystem-format and mount-point discovery remain deferred. The full Linux/Windows CI matrix and real Termux validation are still required before this increment is considered complete.
+
+
+## 11. Mount identification follow-up
+
+Linux and Termux may populate `filesystem_type` and `mount_point` by resolving the already-open directory descriptor's mount ID through procfs. The implementation uses exact mount-ID matching, decodes the four mountinfo path escapes, rejects missing or duplicate matches, and treats procfs errors or topology races as unavailable optional metadata. The primary `fstatvfs()` observation remains authoritative and continues to succeed when mount discovery is unavailable. Windows remains unsupported for these two fields.
