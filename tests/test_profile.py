@@ -110,6 +110,7 @@ def test_posix_profile_reports_extended_stat_metadata(tmp_path):
 
     expected = physical.stat()
     observation = resource.profile()
+    assert observation.size == expected.st_size
 
     if hasattr(expected, "st_blocks"):
         assert observation.allocated_size == expected.st_blocks * 512
@@ -172,3 +173,26 @@ def test_missing_profile_has_no_extended_metadata(tmp_path):
     assert observation.allocated_size is None
     assert observation.metadata_change_time is None
     assert observation.preferred_io_block_size is None
+
+
+
+def test_windows_profile_does_not_fabricate_posix_extended_metadata(tmp_path):
+    if os.name != "nt":
+        pytest.skip("Windows-specific provider contract")
+
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    physical = root / "report.bin"
+    physical.write_bytes(b"metadata")
+    model = Directory("root")
+    resource = File("report.bin", parent=model)
+    provider = FilesystemProvider(root, resource_root=model)
+
+    observation = resource.profile()
+
+    assert observation.allocated_size is None
+    assert observation.metadata_change_time is None
+    assert observation.preferred_io_block_size is None
+    assert "allocated_size" not in provider.capabilities.metadata_fields
+    assert "metadata_change_time" not in provider.capabilities.metadata_fields
+    assert "preferred_io_block_size" not in provider.capabilities.metadata_fields
