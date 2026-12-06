@@ -28,10 +28,10 @@ Timestamp names must describe the native meaning, not merely reuse a similarly n
 |---|---|---|
 | `last_access_time` | `st_atime` | last-access timestamp from the stat result |
 | `last_modified_time` | `st_mtime` | last-write timestamp from the stat result |
-| `creation_time` | `st_birthtime` only when genuinely exposed; otherwise `None` | creation timestamp (`st_ctime` in CPython's Windows stat semantics) |
+| `creation_time` | `st_birthtime` only when genuinely exposed; otherwise `None` | `st_birthtime` when exposed (Python 3.12+); fall back to `st_ctime` on older Python runtimes |
 | `metadata_changed_time` | `st_ctime` | `None` unless a distinct native metadata-change timestamp is available |
 
-**Never** use POSIX `st_ctime` as creation/birth time. It records inode status/metadata change time. Conversely, do not label Windows `st_ctime` as metadata-change time.
+**Never** use POSIX `st_ctime` as creation/birth time. It records inode status/metadata change time. On Windows, prefer `st_birthtime` when Python exposes it (available since Python 3.12); use `st_ctime` only as the compatibility source on older Python runtimes. Do not label the currently exposed Windows `st_ctime` as metadata-change time.
 
 Keep the existing `creation_time` field to avoid an unnecessary public rename. Add `metadata_changed_time` as an optional field. Do not add a duplicate `birth_time` alias unless a concrete consumer requirement justifies it.
 
