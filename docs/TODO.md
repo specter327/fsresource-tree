@@ -7,9 +7,9 @@ This roadmap records the implementation that exists in the repository and separa
 - [x] Keep model-only construction, hierarchy management, traversal, search and serialization independent of implicit filesystem mutations.
 - [x] Keep physical file-content read/write/append/overwrite/stream/hash APIs outside the package boundary.
 - [x] Keep opaque provider-level filesystem copy as an explicit management operation that does not expose transferred bytes.
-- [ ] Complete the security review of destructive operations, race-sensitive behavior and partial-failure cleanup.
-- [ ] Validate GNU/Linux and Windows through the automated matrix, and validate Termux on a real Android/Termux runtime.
-- [ ] Document any platform-specific guarantee that cannot be tested in CI.
+- [x] Complete the security review of destructive operations, race-sensitive behavior and partial-failure cleanup (Issue [#26](https://github.com/specter327/fsresource-tree/issues/26), resolved by [PR #27](https://github.com/specter327/fsresource-tree/pull/27)).
+- [x] Validate GNU/Linux and Windows through the automated matrix, and validate Termux on a real Android/Termux runtime (Actions [run #340](https://github.com/specter327/fsresource-tree/actions/runs/47694040840); Termux: 203 passed, 18 skipped).
+- [x] Document platform-specific guarantees that cannot be tested in CI in `docs/security-mutation.md` and `docs/architecture.md`.
 
 ## Phase 2 — Provider contract and platform selection
 
@@ -30,7 +30,7 @@ The Linux and Termux classes currently share POSIX descriptor-relative behavior.
 - [x] Make cache updates explicit through `update_cache=True`.
 - [x] Distinguish an absent entry from permission and I/O failures.
 - [x] Implement `readable()`, `writable()` and `executable()` plus resource methods and aliases.
-- [ ] Extend common metadata only where the provider can report it accurately; preserve native details rather than fabricating portability.
+- [x] Extend common metadata only where the provider can report it accurately; preserve native details rather than fabricating portability (Phase 8.1).
 
 Access checks describe the current process identity and are advisory point-in-time observations. They are not authorization guarantees for later operations.
 
@@ -41,7 +41,7 @@ Access checks describe the current process identity and are advisory point-in-ti
 - [x] Preserve resource UIDs for move/rename and allocate fresh identities for copies.
 - [x] Keep modeled recursive deletion separate from explicit `purge()` of unmodeled physical descendants.
 - [x] Expose instance-level operations on `File` and `Directory`, with provider resolution from the bound root.
-- [ ] Finish the cross-platform security and partial-failure audit; do not imply transactional behavior where it is not provided.
+- [x] Finish the cross-platform security and partial-failure audit; document non-transactional behavior and platform-specific limitations (Issue [#26](https://github.com/specter327/fsresource-tree/issues/26)).
 
 Directory copy reproduces the modeled subtree only. Call `scan()` first when all physical descendants must be represented in the model. Cross-volume moves are not emulated.
 
@@ -78,11 +78,13 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.1 — Extended physical metadata
 
-- [ ] Review and extend `PhysicalProfile` with additional metadata only when it has a precise, platform-correct meaning.
-- [ ] Evaluate allocated size, block size/count, metadata-change time, birth/creation time, hidden/read-only/system/archive attributes, sparse/compressed/encrypted flags and native attributes.
-- [ ] Distinguish POSIX metadata-change time (`ctime`) from birth/creation time; never expose `ctime` as creation time.
-- [ ] Preserve native metadata where a portable interpretation is not reliable; represent unsupported or unavailable fields explicitly rather than fabricating values.
-- [ ] Define tests for field availability, timestamp semantics, cache behavior and platform differences.
+- [x] Define the initial contract, platform semantics, failure behavior and acceptance tests in [`docs/design/physical-metadata.md`](design/physical-metadata.md).
+- [x] Review and extend `PhysicalProfile` with additional metadata only when it has a precise, platform-correct meaning.
+- [x] Evaluate allocated size, block size/count, metadata-change time, birth/creation time, hidden/read-only/system/archive attributes, sparse/compressed/encrypted flags and native attributes.
+- [x] Distinguish POSIX metadata-change time (`ctime`) from birth/creation time; never expose `ctime` as creation time.
+- [x] Preserve native metadata where a portable interpretation is not reliable; represent unsupported or unavailable fields explicitly rather than fabricating values.
+- [x] Define tests for field availability, timestamp semantics, cache behavior and platform differences.
+- [ ] Complete the automated GNU/Linux/Windows matrix and real-device Termux validation for the extended metadata fields.
 
 ### 8.2 — Filesystem and volume profile
 

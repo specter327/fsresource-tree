@@ -186,10 +186,15 @@ Common metadata candidates include:
 - `last_access_time`
 - `last_modified_time`
 - `creation_time` where the platform exposes it
+- `metadata_changed_time` where a distinct native meaning exists
+- `allocated_size`, `block_count` and preferred I/O `block_size` where POSIX stat exposes them
 - `permissions`
 - `owner` and `group` where supported
 - `exists`
-- physical entry type and provider/filesystem-specific attributes
+- normalized Windows attributes (`hidden`, `read_only`, `system`, `archive`, `sparse`, `compressed`, `encrypted`) when native file attributes are available
+- loss-preserving provider/filesystem-specific `native_attributes`
+
+Timestamp semantics are platform-specific: POSIX `st_ctime` is metadata-change time and must never be reported as creation time; POSIX creation time is populated only from `st_birthtime` when available. Windows `st_birthtime` is the creation source when exposed (Python 3.12+); older Python runtimes fall back to `st_ctime`, which currently retains creation-time semantics but is deprecated. POSIX allocation size is `st_blocks * 512`; `block_count` retains the native 512-byte block count, while `block_size` is the preferred I/O block size rather than a physical-sector size. A leading dot is not a physical hidden attribute, and POSIX mode bits are not a portable read-only attribute. Unsupported or unavailable values are `None`, and provider capabilities list only fields the runtime can report.
 
 These values are observations, not immutable model identity. The model must distinguish cached values from freshly queried physical values.
 
@@ -231,7 +236,7 @@ The following describes code that exists now, not the target architecture above.
 - Provider lifecycle: a provider is explicitly configured with a physical root and logical Directory root; `resource_from_path()` uses the loader for top-level directories.
 - Public physical operations: `create()`, `exists()`, `delete()`, `copy()`, `move()` and `rename()`; provider also implements modeled recursive deletion and explicit `purge()`. Copy reproduces the modeled subtree only, assigns fresh UIDs and refuses existing targets; move/rename preserve UIDs. Cross-volume moves are not emulated.
 - In-memory operations: logical `path()`, `walk()`, `find()` and ancestor traversal.
-- Implemented: immutable `PhysicalProfile`, provider-backed `profile()` on File/Directory, UTC observation timestamps, explicit cache update, and distinct absent-versus-query-error behavior.
+- Implemented: immutable `PhysicalProfile`, provider-backed `profile()` on File/Directory, UTC observation timestamps, explicit cache update, and distinct absent-versus-query-error behavior. Extended fields include POSIX allocation metadata and metadata-change time, platform-correct creation time, and normalized Windows file attributes when native stat data exposes them. Unsupported values remain `None` and capabilities are runtime-gated.
 - Implemented: public physical directory scanning via `operations.scan()` with recursive discovery, exclusions, additive reconciliation, no-follow entry classification and configurable error handling.
 - Implemented: public copy/move/rename operations. The local provider uses descriptor-relative POSIX move with Linux/Android `renameat2(RENAME_NOREPLACE)` so an existing or concurrently created destination is never replaced; if libc or the filesystem lacks this primitive, the move fails explicitly with `UnsupportedOperationError` rather than falling back to a racy rename. Opaque regular-file copy is used where available; directory copy is model-driven and creates destination directories exclusively. The Windows branch remains path-based. These operations are not atomic transactions against hostile concurrent filesystem mutation.
 - Implemented conditionally: `readable()`, `writable()` and `executable()` provider-backed checks for the current process identity. POSIX providers advertise the `access` operation only when descriptor-relative, no-follow checks are available in the Python runtime; Windows retains its documented path-based host semantics. Unsupported runtimes omit the capability and fail explicitly rather than weakening root confinement. These are observations, not authorization guarantees.

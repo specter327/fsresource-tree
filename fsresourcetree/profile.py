@@ -29,6 +29,17 @@ class PhysicalProfile:
     inode: int | None = None
     link_count: int | None = None
     native_attributes: tuple[tuple[str, int], ...] = ()
+    metadata_changed_time: datetime | None = None
+    allocated_size: int | None = None
+    block_size: int | None = None
+    block_count: int | None = None
+    hidden: bool | None = None
+    read_only: bool | None = None
+    system: bool | None = None
+    archive: bool | None = None
+    sparse: bool | None = None
+    compressed: bool | None = None
+    encrypted: bool | None = None
 
     def to_dict(self) -> dict:
         """Return a serialization-friendly copy of the observation."""
@@ -38,6 +49,7 @@ class PhysicalProfile:
             "last_access_time",
             "last_modified_time",
             "creation_time",
+            "metadata_changed_time",
         ):
             value = result[key]
             result[key] = value.isoformat() if value is not None else None
