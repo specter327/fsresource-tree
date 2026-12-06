@@ -186,10 +186,15 @@ Common metadata candidates include:
 - `last_access_time`
 - `last_modified_time`
 - `creation_time` where the platform exposes it
+- `metadata_changed_time` where a distinct native meaning exists
+- `allocated_size`, `block_count` and preferred I/O `block_size` where POSIX stat exposes them
 - `permissions`
 - `owner` and `group` where supported
 - `exists`
-- physical entry type and provider/filesystem-specific attributes
+- normalized Windows attributes (`hidden`, `read_only`, `system`, `archive`, `sparse`, `compressed`, `encrypted`) when native file attributes are available
+- loss-preserving provider/filesystem-specific `native_attributes`
+
+Timestamp semantics are platform-specific: POSIX `st_ctime` is metadata-change time and must never be reported as creation time; POSIX creation time is populated only from `st_birthtime` when available. Windows `st_ctime` represents creation time, not metadata-change time. POSIX allocation size is `st_blocks * 512`; `block_count` retains the native 512-byte block count, while `block_size` is the preferred I/O block size rather than a physical-sector size. A leading dot is not a physical hidden attribute, and POSIX mode bits are not a portable read-only attribute. Unsupported or unavailable values are `None`, and provider capabilities list only fields the runtime can report.
 
 These values are observations, not immutable model identity. The model must distinguish cached values from freshly queried physical values.
 
