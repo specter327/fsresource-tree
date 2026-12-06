@@ -192,7 +192,12 @@ def test_profile_preserves_windows_native_attributes_and_normalizes_known_bits(
         st_nlink=1,
         st_file_attributes=raw,
     )
+    class NativePath:
+        def lstat(self):
+            return native
+
     monkeypatch.setattr(provider, "_stat_relative", lambda relative: native)
+    monkeypatch.setattr(provider, "resolve", lambda *args, **kwargs: NativePath())
 
     observation = resource.profile()
 
@@ -210,13 +215,26 @@ def test_profile_capabilities_only_advertise_native_extended_fields(tmp_path):
     provider = FilesystemProvider(root, resource_root=Directory("root"))
     fields = provider.capabilities.metadata_fields
 
-    assert ("block_count" in fields) is hasattr(os.stat_result, "st_blocks")
-    assert ("allocated_size" in fields) is hasattr(os.stat_result, "st_blocks")
-    assert ("block_size" in fields) is hasattr(os.stat_result, "st_blksize")
+    assert ("block_count" in fields) is (
+        os.name == "posix" and hasattr(os.stat_result, "st_blocks")
+    )
+    assert ("allocated_size" in fields) is (
+        os.name == "posix" and hasattr(os.stat_result, "st_blocks")
+    )
+    assert ("block_size" in fields) is (
+        os.name == "posix" and hasattr(os.stat_result, "st_blksize")
+    )
     assert ("metadata_changed_time" in fields) is (os.name == "posix")
     assert ("creation_time" in fields) is (
         hasattr(os.stat_result, "st_birthtime") or os.name == "nt"
     )
-    assert ("hidden" in fields) is hasattr(os.stat_result, "st_file_attributes")
-    assert ("read_only" in fields) is hasattr(os.stat_result, "st_file_attributes")
-    assert "metadata_changed_time" not in fields if os.name == "nt" else True
+    windows_attributes = hasattr(os.stat_result, "st_file_attributes")
+    assert ("hidden" in fields) is windows_attributes
+    assert ("read_only" in fields) is windows_attributes
+    assert ("system" in fields) is windows_attributes
+    assert ("archive" in fields) is windows_attributes
+    assert ("sparse" in fields) is windows_attributes
+    assert ("compressed" in fields) is windows_attributes
+    assert ("encrypted" in fields) is windows_attributes
+    if os.name == "nt":
+        assert "metadata_changed_time" not in fields
