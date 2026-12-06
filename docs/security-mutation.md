@@ -18,7 +18,7 @@ Never describe such a check as an identity-bound deletion.
 
 ## Linux/Android strategy: quarantine, verify, remove
 
-On Linux/Android filesystems that support `renameat2(RENAME_NOREPLACE)`, evaluate an internal quarantine protocol:
+On Linux/Android filesystems that support `renameat2(RENAME_NOREPLACE)`, the provider applies this internal quarantine protocol:
 
 1. Pin the containing directory with a descriptor and capture the candidate entry identity without following links.
 2. Move the candidate name atomically to a fresh, operation-owned quarantine name using `renameat2(RENAME_NOREPLACE)`. Never use a replacing rename.
@@ -27,7 +27,7 @@ On Linux/Android filesystems that support `renameat2(RENAME_NOREPLACE)`, evaluat
 5. If identity matches, remove only the quarantined entry. Directory removal must remain non-recursive at this step; descendants are processed independently under pinned parent descriptors.
 6. Any unsupported primitive, cross-device boundary, identity mismatch, or recovery conflict must fail explicitly. No path-based fallback may weaken the guarantee.
 
-The quarantine namespace must be operation-unique and protected from unrelated users. The implementation must account for mount points and filesystems that reject rename operations. It must not assume that a root-level quarantine directory is on the same filesystem as every descendant.
+The quarantine namespace is operation-unique and resides in the same parent directory as the entry, avoiding cross-volume moves. Filesystems that reject the primitive fail explicitly. The namespace is not a defense against a fully hostile same-privilege actor with the ability to observe and manipulate directory entries.
 
 The Linux/Android provider implements this protocol using `renameat2(RENAME_NOREPLACE)`. Quarantine names are random, same-directory names; the containing directory is held by descriptor. Creation-time and preflight descriptors pin inode identities so inode-number reuse cannot make a replacement appear identical. If a mismatch is found, restoration uses no-replace semantics. If restoration or final removal fails, the entry is preserved under its quarantine name or restored where possible, and the operation reports failure. This does not protect against a fully hostile same-privilege process that can observe and manipulate the quarantine namespace; that actor is outside the threat model.
 
@@ -80,4 +80,4 @@ The issue #26 deletion/rollback finding remains open until:
 - GNU/Linux and Windows CI pass; and
 - Termux runtime behavior is validated on an Android device.
 
-This design does not change public APIs, add content access, or alter filesystem monitoring/polling.
+The provider's `delete_created()` and `commit_created()` hooks are internal implementation details used by copy orchestration; they do not add public resource content APIs or alter filesystem monitoring/polling.
