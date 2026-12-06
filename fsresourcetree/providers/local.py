@@ -56,8 +56,8 @@ def _decode_mountinfo_path(value: str) -> str:
             raise ValueError("unsupported mountinfo path escape")
         return _MOUNTINFO_ESCAPES[code]
 
-    decoded = re.sub(r"\\\\([0-7]{3})", replace, value)
-    if re.search(r"\\\\[0-7]{3}", decoded):
+    decoded = re.sub(r"\\([0-7]{3})", replace, value)
+    if re.search(r"\\[0-7]{3}", decoded):
         raise ValueError("malformed mountinfo path escape")
     return decoded
 
