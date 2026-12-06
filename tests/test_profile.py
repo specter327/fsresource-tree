@@ -120,13 +120,16 @@ def test_extended_profile_metadata_uses_native_stat_semantics(tmp_path):
             if hasattr(native, "st_birthtime")
             else None
         )
-    if hasattr(native, "st_blocks"):
+    if os.name == "posix" and hasattr(native, "st_blocks"):
         assert observation.block_count == native.st_blocks
         assert observation.allocated_size == native.st_blocks * 512
     else:
         assert observation.block_count is None
         assert observation.allocated_size is None
-    assert observation.block_size == getattr(native, "st_blksize", None)
+    expected_block_size = (
+        getattr(native, "st_blksize", None) if os.name == "posix" else None
+    )
+    assert observation.block_size == expected_block_size
 
 
 def test_profile_serializes_extended_timestamps_and_optional_fields():
