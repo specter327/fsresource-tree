@@ -71,6 +71,87 @@ Directory copy reproduces the modeled subtree only. Call `scan()` first when all
 - [ ] Confirm the full CI matrix and end-to-end demonstration pass for the release candidate.
 - [ ] Publish a tagged release only after the checks above succeed.
 
+
+## Phase 8 — Functional expansion plan
+
+This phase is a proposed expansion backlog, not a statement that these capabilities already exist. It must be approached incrementally, with a documented contract, platform-capability analysis and tests for each feature before implementation. Phase 1 security and platform validation remain prerequisites; this phase must not be used to defer or obscure stabilization work.
+
+### 8.1 — Extended physical metadata
+
+- [ ] Review and extend `PhysicalProfile` with additional metadata only when it has a precise, platform-correct meaning.
+- [ ] Evaluate allocated size, block size/count, metadata-change time, birth/creation time, hidden/read-only/system/archive attributes, sparse/compressed/encrypted flags and native attributes.
+- [ ] Distinguish POSIX metadata-change time (`ctime`) from birth/creation time; never expose `ctime` as creation time.
+- [ ] Preserve native metadata where a portable interpretation is not reliable; represent unsupported or unavailable fields explicitly rather than fabricating values.
+- [ ] Define tests for field availability, timestamp semantics, cache behavior and platform differences.
+
+### 8.2 — Filesystem and volume profile
+
+- [ ] Design an immutable `FilesystemProfile` separate from per-entry `PhysicalProfile`.
+- [ ] Evaluate filesystem type/format, mount point, total capacity, available/free space, block size and relevant volume attributes.
+- [ ] Keep operating-system identity separate from filesystem-format identity.
+- [ ] Define behavior for mount boundaries, removable volumes, permissions, unavailable data and filesystems that do not expose a requested property.
+- [ ] Expose volume-level information only through explicit provider capabilities and test it on each supported runtime.
+
+### 8.3 — Resource model extensions
+
+- [ ] Evaluate explicit representations for hard links, named pipes, device entries, mount points and other relevant filesystem entry types.
+- [ ] Define hard-link identity and shared physical-object semantics before introducing a resource class; do not model multiple names for one inode as independent physical objects without representing that relationship.
+- [ ] Distinguish symbolic links, Windows reparse points and mount points without silently following targets.
+- [ ] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory`.
+- [ ] Add platform-specific contract and identity tests before enabling each type.
+
+### 8.4 — Discovery results and explicit reconciliation
+
+- [ ] Enrich `ScanResult` to distinguish newly discovered resources from reused resources and to report skipped entries and per-entry errors.
+- [ ] Evaluate examined-entry counts, counts by resource type, elapsed duration and whether the scan completed.
+- [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
+- [ ] Design a separate comparison operation that reports differences between the physical tree and the in-memory model without applying them.
+- [ ] Design any reconciliation/pruning operation as an explicit policy-driven mutation, with a preview/report mode, clearly documented deletion and detachment semantics, and tests for partial failure.
+- [ ] Never make scanning, comparison or ordinary traversal silently remove stale model resources or physical entries.
+
+### 8.5 — Inspection and in-memory queries
+
+- [ ] Evaluate a compositional `inspect()` API for obtaining a resource's current existence, type, metadata profile and access observations in one structured result.
+- [ ] Preserve explicit observation timestamps and distinguish unavailable data, unsupported capabilities and operational errors.
+- [ ] Keep access checks advisory and point-in-time; they must not be presented as authorization guarantees.
+- [ ] Extend in-memory search/filtering with explicit predicates for extension/format, size ranges, timestamps, permissions, ownership, native attributes, depth and name patterns.
+- [ ] Define AND/OR composition and validation for query predicates.
+- [ ] Keep model-only queries separate from operations that inspect the live filesystem; query execution must not introduce hidden physical mutations.
+
+### 8.6 — Tree and resource representations
+
+- [ ] Evaluate a configurable text-tree renderer.
+- [ ] Extend Mermaid rendering with explicit resource-type styling, symbolic-link representation, depth limits, filtering and safe label escaping.
+- [ ] Evaluate Graphviz/DOT and standalone HTML representations where they provide distinct value.
+- [ ] Define an enriched filesystem-specific JSON representation for filesystem metadata and relationships while preserving the generic `resourcetree` serialization contract.
+- [ ] Make rendering options explicit and deterministic; renderers must not trigger filesystem operations or imply cached observations are live state.
+
+### 8.7 — Additional explicit filesystem-management operations
+
+- [ ] Evaluate metadata operations such as `touch()`, permission changes, ownership changes and native-attribute updates.
+- [ ] Evaluate explicit symbolic-link and hard-link creation, with target validation and no-follow defaults.
+- [ ] Evaluate filesystem/volume queries such as same-file identity and filesystem statistics.
+- [ ] Keep operations provider-backed, capability-checked and explicit about side effects, partial failure and platform-specific semantics.
+- [ ] Do not equate POSIX mode bits with Windows ACLs; introduce separate contracts where semantics differ.
+- [ ] Do not add physical file-content read/write/append/overwrite/stream/hash APIs. Opaque provider-level copy remains the only permitted content-transfer operation.
+
+### 8.8 — Provider capability evolution
+
+- [ ] Revisit `ProviderCapabilities` as new metadata, volume, resource-type and management features are proposed.
+- [ ] Prefer coherent, extensible capability groups over an unstructured collection of boolean flags.
+- [ ] Describe guarantees and limitations at the operation/feature level, including atomicity, identity guarantees and native metadata availability.
+- [ ] Keep runtime platform, filesystem format and individual capability support as distinct concepts.
+- [ ] Require every new capability to have provider contract tests and platform-specific validation.
+
+### Expansion constraints
+
+- The existing polling monitor is retained as implemented. Its behavior, lifecycle, polling strategy and public API are outside this expansion phase and are not to be redesigned as part of this plan.
+- Native notification backends and polling enhancements are not included in this plan.
+- Existing public APIs and their semantics remain unchanged unless a separately reviewed design explicitly approves a change.
+- Each proposed feature must first have a design note defining its public contract, unsupported-platform behavior, failure semantics, security implications and acceptance tests.
+- New functionality must preserve the package's separation between the in-memory resource model and physical filesystem state.
+- No feature may weaken the security guarantees or non-negotiable constraints documented in this roadmap.
+
 ## Non-negotiable constraints
 
 - Never expose direct file-content read/write/append/overwrite/stream/hash APIs.
