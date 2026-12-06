@@ -739,7 +739,7 @@ class FilesystemProvider:
                     descriptors.append(pin_fd)
                     pinned[tuple(relative.parts)] = pinned_info
                     if isinstance(node, Directory):
-                        if not stat.S_ISDIR(info.st_mode):
+                        if not stat.S_ISDIR(pinned_info.st_mode):
                             raise NotADirectoryError(self._root / relative)
                         expected = {self.relative_path(child).name for child in node.children}
                         actual = set(os.listdir(pin_fd))
@@ -747,7 +747,7 @@ class FilesystemProvider:
                             raise OSError(
                                 f"physical directory does not match modeled children: {self._root / relative}"
                             )
-                    elif isinstance(node, File) and not stat.S_ISREG(info.st_mode):
+                    elif isinstance(node, File) and not stat.S_ISREG(pinned_info.st_mode):
                         raise IsADirectoryError(self._root / relative)
                 finally:
                     os.close(parent_fd)
