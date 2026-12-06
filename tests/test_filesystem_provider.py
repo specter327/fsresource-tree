@@ -1,4 +1,5 @@
 from pathlib import Path
+import sys
 import stat
 from types import SimpleNamespace
 
@@ -146,6 +147,43 @@ def test_provider_accepts_valid_posix_path_components(tmp_path, name):
 
 
 @pytest.mark.skipif(__import__("os").name != "posix", reason="descriptor-relative provider is POSIX-specific")
+def test_posix_move_does_not_replace_destination_created_after_preflight(
+    tmp_path, monkeypatch
+):
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    model = Directory("root")
+    source = File("source", parent=model)
+    destination = Directory("destination", parent=model)
+    provider = FilesystemProvider(root, resource_root=model)
+    if not provider.race_resistant or sys.platform != "linux":
+        pytest.skip("requires the Linux descriptor-relative provider")
+
+    (root / "source").write_text("source-data")
+    (root / "destination").mkdir()
+    original = provider._rename_noreplace
+
+    def create_destination_then_rename(
+        source_name, target_name, *, source_parent_fd, destination_parent_fd
+    ):
+        (root / "destination" / target_name).write_text("concurrent-data")
+        return original(
+            source_name,
+            target_name,
+            source_parent_fd=source_parent_fd,
+            destination_parent_fd=destination_parent_fd,
+        )
+
+    monkeypatch.setattr(
+        provider, "_rename_noreplace", create_destination_then_rename
+    )
+    with pytest.raises(FileExistsError):
+        provider.move(source, destination, "source")
+
+    assert (root / "source").read_text() == "source-data"
+    assert (root / "destination" / "source").read_text() == "concurrent-data"
+
+
 def test_posix_provider_uses_a_pinned_directory_descriptor(tmp_path):
     root = tmp_path / "sandbox"
     root.mkdir()
