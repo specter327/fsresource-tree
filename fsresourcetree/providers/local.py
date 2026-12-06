@@ -637,11 +637,15 @@ class FilesystemProvider:
                 if isinstance(resource, Directory):
                     if not stat.S_ISDIR(info.st_mode):
                         raise NotADirectoryError(target)
-                    os.rmdir(name, dir_fd=parent_fd)
+                    self._remove_identity_at(
+                        parent_fd, name, info, is_directory=True
+                    )
                 elif isinstance(resource, File):
                     if not stat.S_ISREG(info.st_mode):
                         raise IsADirectoryError(target)
-                    os.unlink(name, dir_fd=parent_fd)
+                    self._remove_identity_at(
+                        parent_fd, name, info, is_directory=False
+                    )
                 else:
                     raise TypeError("resource must be a Directory or File")
                 return True
