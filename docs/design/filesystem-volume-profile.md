@@ -1,6 +1,6 @@
 # Design: Filesystem and volume profile
 
-**Status:** Contract proposed; implementation pending  
+**Status:** First implementation implemented; cross-platform CI and real Termux validation pending  
 **Scope:** Phase 8.2 of `docs/TODO.md`  
 **Compatibility target:** GNU/Linux, Termux and Windows  
 **Out of scope:** macOS support, mount-table parsing, filesystem-format detection, content I/O, polling changes
@@ -114,7 +114,11 @@ Provide `FilesystemProfile.to_dict()` with deterministic keys. Serialize `observ
 10. Existing `PhysicalProfile`, provider operations, monitor behavior and generic resource serialization remain unchanged.
 11. Run the full Linux/Windows CI matrix and a real Termux suite.
 
-## 9. Security and compatibility review
+## 9. Implementation status
+
+The first implementation adds the immutable model, directory-scoped operation, provider capability group, descriptor-anchored POSIX query and Windows disk-usage query. It deliberately does not identify filesystem formats or mount points. Acceptance tests cover POSIX field mapping, descriptor-based querying, serialization, missing paths and Windows field boundaries. The full platform matrix and a real Termux run remain required before this increment is complete.
+
+## 10. Security and compatibility review
 
 The POSIX implementation must obtain volume statistics from a descriptor opened through the provider's existing no-follow, root-confined traversal. No absolute-path fallback is permitted for the race-resistant backend. Windows retains its explicitly documented path-based limitations.
 
