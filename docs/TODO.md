@@ -7,9 +7,9 @@ This roadmap records the implementation that exists in the repository and separa
 - [x] Keep model-only construction, hierarchy management, traversal, search and serialization independent of implicit filesystem mutations.
 - [x] Keep physical file-content read/write/append/overwrite/stream/hash APIs outside the package boundary.
 - [x] Keep opaque provider-level filesystem copy as an explicit management operation that does not expose transferred bytes.
-- [ ] Complete the security review of destructive operations, race-sensitive behavior and partial-failure cleanup.
-- [ ] Validate GNU/Linux and Windows through the automated matrix, and validate Termux on a real Android/Termux runtime.
-- [ ] Document any platform-specific guarantee that cannot be tested in CI.
+- [x] Complete the security review of destructive operations, race-sensitive behavior and partial-failure cleanup (Issue #26 / PR #27; merged to `main`).
+- [x] Validate GNU/Linux and Windows through the automated matrix, and validate Termux on a real Android/Termux runtime (CI matrix passed; Termux: 203 passed, 18 skipped).
+- [x] Document any platform-specific guarantee that cannot be tested in CI (`docs/security-mutation.md` and provider/architecture documentation).
 
 ## Phase 2 — Provider contract and platform selection
 
@@ -41,7 +41,7 @@ Access checks describe the current process identity and are advisory point-in-ti
 - [x] Preserve resource UIDs for move/rename and allocate fresh identities for copies.
 - [x] Keep modeled recursive deletion separate from explicit `purge()` of unmodeled physical descendants.
 - [x] Expose instance-level operations on `File` and `Directory`, with provider resolution from the bound root.
-- [ ] Finish the cross-platform security and partial-failure audit; do not imply transactional behavior where it is not provided.
+- [x] Finish the cross-platform security and partial-failure audit; do not imply transactional behavior where it is not provided (Issue #26 / PR #27).
 
 Directory copy reproduces the modeled subtree only. Call `scan()` first when all physical descendants must be represented in the model. Cross-volume moves are not emulated.
 
