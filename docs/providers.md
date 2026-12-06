@@ -10,7 +10,7 @@ Operation services depend on `FilesystemProviderProtocol`, a runtime-checkable s
 - `filesystem`: known filesystem format, or `None` when it cannot be identified reliably.
 - `race_resistant`: whether the configured implementation uses its descriptor-relative safety mode.
 - `operations`: supported physical operation names.
-- `metadata_fields`: metadata fields actually exposed by the provider.
+- `metadata_fields`: metadata fields actually exposed by the provider. This includes optional physical-profile fields only when the runtime exposes a native source: POSIX allocation and metadata-change fields, Windows normalized file attributes, and creation time with platform-correct semantics.
 
 Operating-system identity and filesystem format are separate. The loader does not infer ext4, NTFS, FAT or another format from the operating system.
 
