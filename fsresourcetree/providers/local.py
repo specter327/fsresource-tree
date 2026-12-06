@@ -874,7 +874,11 @@ class FilesystemProvider:
             target_created = False
             try:
                 destination_parent_fd = self._open_directory_fd(destination_relative)
-                source_fd = os.open(source_name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=source_parent_fd)
+                source_fd = os.open(
+                    source_name,
+                    os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                    dir_fd=source_parent_fd,
+                )
                 source_info = os.fstat(source_fd)
                 if not stat.S_ISREG(source_info.st_mode):
                     raise ValueError("only regular files can be copied")
