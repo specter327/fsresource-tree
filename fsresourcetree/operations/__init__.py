@@ -11,10 +11,11 @@ from .delete import delete
 from .exists import exists
 from .path import path
 from .profile import profile
+from .filesystem_profile import filesystem_profile
 from .relocate import copy, move, rename
 from .search import find
 from .scan import ScanResult, scan
 from .monitor import FilesystemChangeEvent, FilesystemChangeType, PollingMonitor
 from .walker import walk
 
-__all__ = ["ancestors", "executable", "copy", "create", "delete", "exists", "find", "move", "path", "profile", "readable", "rename", "scan", "ScanResult", "FilesystemChangeEvent", "FilesystemChangeType", "PollingMonitor", "walk", "writable"]
+__all__ = ["ancestors", "executable", "copy", "create", "delete", "exists", "find", "move", "path", "profile", "filesystem_profile", "readable", "rename", "scan", "ScanResult", "FilesystemChangeEvent", "FilesystemChangeType", "PollingMonitor", "walk", "writable"]
