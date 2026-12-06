@@ -106,6 +106,17 @@ class FilesystemProvider:
         }
         if hasattr(os.stat_result, "st_birthtime") or os.name == "nt":
             metadata_fields.add("creation_time")
+        if os.name == "posix" and hasattr(os.stat_result, "st_ctime"):
+            metadata_fields.add("metadata_changed_time")
+        if hasattr(os.stat_result, "st_blocks"):
+            metadata_fields.update({"allocated_size", "block_count"})
+        if hasattr(os.stat_result, "st_blksize"):
+            metadata_fields.add("block_size")
+        if hasattr(os.stat_result, "st_file_attributes"):
+            metadata_fields.update({
+                "hidden", "read_only", "system", "archive",
+                "sparse", "compressed", "encrypted",
+            })
         if hasattr(os.stat_result, "st_uid"):
             metadata_fields.add("owner_id")
         if hasattr(os.stat_result, "st_gid"):
@@ -1242,6 +1253,25 @@ class FilesystemProvider:
             for name in ("st_flags", "st_file_attributes")
             if getattr(info, name, None) is not None
         )
+        file_attributes = getattr(info, "st_file_attributes", None)
+        windows_attribute_bits = {
+            "read_only": 0x00000001,
+            "hidden": 0x00000002,
+            "system": 0x00000004,
+            "archive": 0x00000020,
+            "sparse": 0x00000200,
+            "compressed": 0x00000800,
+            "encrypted": 0x00004000,
+        }
+        normalized_attributes = (
+            {
+                name: bool(file_attributes & mask)
+                for name, mask in windows_attribute_bits.items()
+            }
+            if file_attributes is not None
+            else {}
+        )
+        block_count = getattr(info, "st_blocks", None)
         return PhysicalProfile(
             exists=True,
             observed_at=datetime.now(timezone.utc),
@@ -1249,8 +1279,19 @@ class FilesystemProvider:
             size=info.st_size,
             last_access_time=timestamp("st_atime"),
             last_modified_time=timestamp("st_mtime"),
-            creation_time=timestamp("st_birthtime")
-            or (timestamp("st_ctime") if os.name == "nt" else None),
+            creation_time=(
+                timestamp("st_ctime")
+                if os.name == "nt"
+                else timestamp("st_birthtime")
+            ),
+            metadata_changed_time=(
+                timestamp("st_ctime") if os.name == "posix" else None
+            ),
+            allocated_size=(
+                int(block_count) * 512 if block_count is not None else None
+            ),
+            block_size=getattr(info, "st_blksize", None),
+            block_count=int(block_count) if block_count is not None else None,
             permissions=stat.S_IMODE(info.st_mode),
             owner_id=getattr(info, "st_uid", None),
             group_id=getattr(info, "st_gid", None),
@@ -1258,6 +1299,7 @@ class FilesystemProvider:
             inode=info.st_ino,
             link_count=info.st_nlink,
             native_attributes=native,
+            **normalized_attributes,
         )
 
 
