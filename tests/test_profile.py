@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
 import os
+from datetime import datetime, timezone
 
 import pytest
 
@@ -95,7 +95,6 @@ def test_directory_profile_reports_directory_metadata(tmp_path):
     assert observation.permissions is not None
 
 
-
 def test_posix_profile_reports_extended_stat_metadata(tmp_path):
     if os.name != "posix":
         pytest.skip("extended stat metadata contract is POSIX-specific")
@@ -173,7 +172,6 @@ def test_missing_profile_has_no_extended_metadata(tmp_path):
     assert observation.allocated_size is None
     assert observation.metadata_change_time is None
     assert observation.preferred_io_block_size is None
-
 
 
 def test_windows_profile_does_not_fabricate_posix_extended_metadata(tmp_path):
