@@ -7,9 +7,9 @@ This roadmap records the implementation that exists in the repository and separa
 - [x] Keep model-only construction, hierarchy management, traversal, search and serialization independent of implicit filesystem mutations.
 - [x] Keep physical file-content read/write/append/overwrite/stream/hash APIs outside the package boundary.
 - [x] Keep opaque provider-level filesystem copy as an explicit management operation that does not expose transferred bytes.
-- [ ] Complete the security review of destructive operations, race-sensitive behavior and partial-failure cleanup.
-- [ ] Validate GNU/Linux and Windows through the automated matrix, and validate Termux on a real Android/Termux runtime.
-- [ ] Document any platform-specific guarantee that cannot be tested in CI.
+- [x] Complete the security review of destructive operations, race-sensitive behavior and partial-failure cleanup (Issue #26 / PR #27; merged to `main`).
+- [x] Validate GNU/Linux and Windows through the automated matrix, and validate Termux on a real Android/Termux runtime (CI matrix passed; Termux: 203 passed, 18 skipped).
+- [x] Document any platform-specific guarantee that cannot be tested in CI (`docs/security-mutation.md` and provider/architecture documentation).
 
 ## Phase 2 — Provider contract and platform selection
 
@@ -41,7 +41,7 @@ Access checks describe the current process identity and are advisory point-in-ti
 - [x] Preserve resource UIDs for move/rename and allocate fresh identities for copies.
 - [x] Keep modeled recursive deletion separate from explicit `purge()` of unmodeled physical descendants.
 - [x] Expose instance-level operations on `File` and `Directory`, with provider resolution from the bound root.
-- [ ] Finish the cross-platform security and partial-failure audit; do not imply transactional behavior where it is not provided.
+- [x] Finish the cross-platform security and partial-failure audit; do not imply transactional behavior where it is not provided (Issue #26 / PR #27).
 
 Directory copy reproduces the modeled subtree only. Call `scan()` first when all physical descendants must be represented in the model. Cross-volume moves are not emulated.
 
@@ -78,11 +78,11 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.1 — Extended physical metadata
 
-- [ ] Review and extend `PhysicalProfile` with additional metadata only when it has a precise, platform-correct meaning.
+- [x] Review and extend `PhysicalProfile` with additional metadata only when it has a precise, platform-correct meaning (first increment implemented; deferred attributes remain out of scope).
 - [ ] Evaluate allocated size, block size/count, metadata-change time, birth/creation time, hidden/read-only/system/archive attributes, sparse/compressed/encrypted flags and native attributes.
 - [ ] Distinguish POSIX metadata-change time (`ctime`) from birth/creation time; never expose `ctime` as creation time.
 - [ ] Preserve native metadata where a portable interpretation is not reliable; represent unsupported or unavailable fields explicitly rather than fabricating values.
-- [ ] Define tests for field availability, timestamp semantics, cache behavior and platform differences.
+- [x] Define tests for field availability, timestamp semantics, serialization and platform differences; cache behavior remains covered by the existing explicit-cache tests.
 
 ### 8.2 — Filesystem and volume profile
 

@@ -110,6 +110,13 @@ class FilesystemProvider:
             metadata_fields.add("owner_id")
         if hasattr(os.stat_result, "st_gid"):
             metadata_fields.add("group_id")
+        if os.name == "posix":
+            if hasattr(os.stat_result, "st_blocks"):
+                metadata_fields.add("allocated_size")
+            if hasattr(os.stat_result, "st_ctime"):
+                metadata_fields.add("metadata_change_time")
+            if hasattr(os.stat_result, "st_blksize"):
+                metadata_fields.add("preferred_io_block_size")
         if hasattr(os.stat_result, "st_flags"):
             metadata_fields.add("native_attributes")
         if hasattr(os.stat_result, "st_file_attributes"):
@@ -1258,6 +1265,12 @@ class FilesystemProvider:
             inode=info.st_ino,
             link_count=info.st_nlink,
             native_attributes=native,
+            allocated_size=(int(info.st_blocks) * 512)
+            if os.name == "posix" and hasattr(info, "st_blocks") else None,
+            metadata_change_time=timestamp("st_ctime")
+            if os.name == "posix" else None,
+            preferred_io_block_size=getattr(info, "st_blksize", None)
+            if os.name == "posix" else None,
         )
 
 
