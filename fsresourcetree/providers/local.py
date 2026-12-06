@@ -1259,9 +1259,8 @@ class FilesystemProvider:
                 value = getattr(volume, name, None)
                 if value is None:
                     return None
-                value = int(value)
-                if value < 0:
-                    raise ValueError(f"filesystem statistic {name} cannot be negative")
+                if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                    raise ValueError(f"invalid filesystem statistic: {name}")
                 return value
 
             fragment_size = native_value("f_frsize")
@@ -1300,6 +1299,12 @@ class FilesystemProvider:
             import shutil
 
             usage = shutil.disk_usage(target)
+            if (
+                isinstance(usage.total, bool) or not isinstance(usage.total, int)
+                or usage.total < 0 or isinstance(usage.free, bool)
+                or not isinstance(usage.free, int) or usage.free < 0
+            ):
+                raise ValueError("invalid filesystem disk-usage statistics")
             return FilesystemProfile(
                 observed_at=datetime.now(timezone.utc),
                 capacity_bytes=usage.total,
