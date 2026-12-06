@@ -50,9 +50,10 @@ class Directory(FilesystemResourceOperations, Container):
         return profile(self, provider=self._require_provider(), update_cache=update_cache)
 
     def filesystem_profile(self):
-        """Observe the filesystem volume containing this directory."""
-        from ..operations.filesystem_profile import filesystem_profile
-        return filesystem_profile(self, provider=self._require_provider())
+        """Return volume statistics for the filesystem containing this directory."""
+        from ..providers import require_provider_operation
+        provider = self._require_provider()
+        return require_provider_operation(provider, "filesystem_profile")(self)
 
     def scan(
         self,
