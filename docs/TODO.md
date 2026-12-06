@@ -92,7 +92,7 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 - [x] Implement Linux/Termux filesystem-type and mount-point discovery by correlating the queried directory descriptor's mount ID with procfs mountinfo; Windows discovery remains deferred.
 - [x] Keep operating-system identity separate from filesystem-format identity.
 - [x] Define behavior for mount boundaries, permissions, unavailable data and unsupported properties.
-- [ ] Complete Linux/Windows CI and real Termux validation.
+- [x] Complete Linux/Windows CI and real Termux validation (PR #31: six CI jobs passed; Termux: 215 passed, 20 skipped).
 
 ### 8.3 — Resource model extensions
 
