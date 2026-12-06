@@ -1,4 +1,5 @@
-from datetime import timezone
+from datetime import datetime, timezone
+import os
 
 import pytest
 
@@ -92,3 +93,82 @@ def test_directory_profile_reports_directory_metadata(tmp_path):
     assert observation.exists is True
     assert observation.entry_type == "directory"
     assert observation.permissions is not None
+
+
+
+def test_posix_profile_reports_extended_stat_metadata(tmp_path):
+    if os.name != "posix":
+        pytest.skip("extended stat metadata contract is POSIX-specific")
+
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    physical = root / "allocated.bin"
+    physical.write_bytes(b"metadata-only")
+    model = Directory("root")
+    resource = File("allocated.bin", parent=model)
+    provider = FilesystemProvider(root, resource_root=model)
+
+    expected = physical.stat()
+    observation = resource.profile()
+
+    if hasattr(expected, "st_blocks"):
+        assert observation.allocated_size == expected.st_blocks * 512
+        assert "allocated_size" in provider.capabilities.metadata_fields
+    else:
+        assert observation.allocated_size is None
+        assert "allocated_size" not in provider.capabilities.metadata_fields
+
+    if hasattr(expected, "st_ctime"):
+        assert observation.metadata_change_time == datetime.fromtimestamp(
+            expected.st_ctime, timezone.utc
+        )
+        assert observation.metadata_change_time.tzinfo == timezone.utc
+        assert "metadata_change_time" in provider.capabilities.metadata_fields
+        # POSIX ctime is metadata-change time, never birth/creation time.
+        assert observation.creation_time is None
+    else:
+        assert observation.metadata_change_time is None
+        assert "metadata_change_time" not in provider.capabilities.metadata_fields
+
+    if hasattr(expected, "st_blksize"):
+        assert observation.preferred_io_block_size == expected.st_blksize
+        assert "preferred_io_block_size" in provider.capabilities.metadata_fields
+    else:
+        assert observation.preferred_io_block_size is None
+        assert "preferred_io_block_size" not in provider.capabilities.metadata_fields
+
+
+def test_extended_profile_fields_are_serialized_without_changing_existing_fields():
+    observed = datetime(2026, 1, 2, 3, 4, tzinfo=timezone.utc)
+    observation = PhysicalProfile(
+        exists=True,
+        observed_at=observed,
+        size=100,
+        native_attributes=(("st_flags", 1),),
+        allocated_size=64,
+        metadata_change_time=observed,
+        preferred_io_block_size=4096,
+    )
+
+    serialized = observation.to_dict()
+
+    assert serialized["size"] == 100
+    assert serialized["native_attributes"] == {"st_flags": 1}
+    assert serialized["allocated_size"] == 64
+    assert serialized["metadata_change_time"] == observed.isoformat()
+    assert serialized["preferred_io_block_size"] == 4096
+
+
+def test_missing_profile_has_no_extended_metadata(tmp_path):
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    model = Directory("root")
+    resource = File("missing", parent=model)
+    provider = FilesystemProvider(root, resource_root=model)
+
+    observation = resource.profile()
+
+    assert observation.exists is False
+    assert observation.allocated_size is None
+    assert observation.metadata_change_time is None
+    assert observation.preferred_io_block_size is None
