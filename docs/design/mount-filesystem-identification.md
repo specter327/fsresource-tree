@@ -1,6 +1,6 @@
 # Design: Descriptor-anchored mount and filesystem identification
 
-**Status:** Design proposal; implementation not started  
+**Status:** Linux/Termux implementation added; platform validation pending  
 **Scope:** Phase 8.2 follow-up  
 **Initial compatibility target:** GNU/Linux and Termux  
 **Deferred:** Windows volume identification, macOS, filesystem-specific feature flags, content I/O, polling changes
