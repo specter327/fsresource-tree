@@ -55,6 +55,16 @@ Each field is advertised independently in `ProviderCapabilities.metadata_fields`
 
 Profiling remains metadata-only, does not open file contents, and retains the existing explicit cache-update behavior. All values are advisory observations at the recorded timestamp.
 
+## Filesystem volume profile
+
+`Directory.filesystem_profile()` returns an immutable `FilesystemProfile` for the filesystem containing that directory. It is separate from `PhysicalProfile`, which describes one entry.
+
+GNU/Linux and Termux obtain volume statistics through `fstatvfs()` on a directory descriptor opened through the provider's confined, no-follow traversal. Capacity and free-space byte counts use `f_frsize`; preferred I/O block size is reported separately from `f_bsize`. Free blocks and blocks available to an unprivileged process remain distinct.
+
+Windows uses `shutil.disk_usage()` on the provider-validated directory path and reports only total capacity and free bytes. It does not fabricate POSIX block counts or a distinct available-space value.
+
+`ProviderCapabilities.filesystem_fields` independently advertises supported volume fields. Filesystem format and mount point remain unavailable until a reliable native discovery contract is implemented. Values are point-in-time observations, not reservations or guarantees.
+
 ## Extension rules
 
 1. Keep generic model operations, traversal, search and reconciliation outside providers.
