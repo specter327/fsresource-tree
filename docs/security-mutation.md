@@ -2,7 +2,7 @@
 
 ## Status
 
-Design note for security audit issue #26. This document defines the implementation boundary for recursive deletion, purge and copy rollback. It does not claim that the current implementation already provides these guarantees.
+Implementation and design note for security audit issue #26. Linux/Android descriptor-relative `delete()`, `delete_tree()`, `purge()` and copy rollback now use the quarantine protocol described below. Windows remains path-based and does not provide identity-bound concurrent deletion or rollback.
 
 ## Threat model
 
@@ -16,7 +16,7 @@ A `stat(name)` followed by `unlink(name)` or `rmdir(name)` is not identity-safe.
 
 Never describe such a check as an identity-bound deletion.
 
-## Candidate POSIX strategy: quarantine, verify, remove
+## Linux/Android strategy: quarantine, verify, remove
 
 On Linux/Android filesystems that support `renameat2(RENAME_NOREPLACE)`, evaluate an internal quarantine protocol:
 
@@ -29,13 +29,13 @@ On Linux/Android filesystems that support `renameat2(RENAME_NOREPLACE)`, evaluat
 
 The quarantine namespace must be operation-unique and protected from unrelated users. The implementation must account for mount points and filesystems that reject rename operations. It must not assume that a root-level quarantine directory is on the same filesystem as every descendant.
 
-This protocol is a candidate, not yet an approved implementation. Its exact protection depends on directory permissions and the stated same-privilege threat-model exclusion. Tests must prove both preservation and recovery behavior under injected replacements.
+The Linux/Android provider implements this protocol using `renameat2(RENAME_NOREPLACE)`. Quarantine names are random, same-directory names; the containing directory is held by descriptor. Creation-time and preflight descriptors pin inode identities so inode-number reuse cannot make a replacement appear identical. If a mismatch is found, restoration uses no-replace semantics. If restoration or final removal fails, the entry is preserved under its quarantine name or restored where possible, and the operation reports failure. This does not protect against a fully hostile same-privilege process that can observe and manipulate the quarantine namespace; that actor is outside the threat model.
 
 ## Recursive modeled deletion
 
 - Preflight still verifies that the physical child-name set equals the modeled child-name set before mutation.
 - Preflight is validation only; it does not grant authority to delete those names later.
-- Each destructive step must bind to the identity observed for that step through the quarantine protocol.
+- Each destructive step binds to the pinned identity observed during preflight through the quarantine protocol.
 - If any child cannot be safely quarantined or verified, stop. Report partial progress; do not claim transactional rollback.
 - Unknown physical entries remain a refusal condition.
 
@@ -44,7 +44,7 @@ This protocol is a candidate, not yet an approved implementation. Its exact prot
 - Purge may include unmodeled descendants, but only because it is an explicit operation.
 - Traverse using pinned directory descriptors and no-follow metadata operations.
 - Record identity and type for every discovered entry.
-- Before removing an entry, use the quarantine protocol and verify the moved entry against the recorded identity.
+- Before removing an entry, pin its identity, use the quarantine protocol and verify the moved entry against the recorded identity.
 - If the tree changes after preflight, fail safely and preserve mismatched entries. Purge is not an atomic transaction.
 
 ## Copy rollback
@@ -57,7 +57,7 @@ This protocol is a candidate, not yet an approved implementation. Its exact prot
 
 ## Platform contract
 
-- Linux/Android: implement only after proving the required rename primitive and recovery behavior on supported filesystems. Unsupported filesystems fail closed for the identity-bound operation.
+- Linux/Android: identity-bound deletion and rollback use `renameat2(RENAME_NOREPLACE)`. If libc or the filesystem does not support it, the operation fails explicitly without a name-based fallback.
 - Other POSIX platforms: do not emulate with `stat` + `unlink`; report the stronger guarantee as unsupported until a suitable native primitive is designed and tested.
 - Windows: current path-based provider does not offer identity-bound concurrent deletion. Keep this limitation explicit; a future implementation requires handle-relative/native Windows APIs and dedicated tests.
 - No platform may silently downgrade an identity-bound operation to name-based deletion.
@@ -75,8 +75,7 @@ This protocol is a candidate, not yet an approved implementation. Its exact prot
 ## Acceptance
 
 The issue #26 deletion/rollback finding remains open until:
-- the quarantine design is implemented for a clearly defined platform/filesystem subset;
-- regression tests cover the races and recovery paths above;
+- regression tests cover file and directory replacement, quarantine recovery conflicts, unsupported primitives and rollback failure paths;
 - unsupported platforms fail explicitly without weaker fallback;
 - GNU/Linux and Windows CI pass; and
 - Termux runtime behavior is validated on an Android device.
