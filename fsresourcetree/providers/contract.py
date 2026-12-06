@@ -32,6 +32,7 @@ class ProviderCapabilities:
         object.__setattr__(self, "operations", frozenset(self.operations))
         object.__setattr__(self, "metadata_fields", frozenset(self.metadata_fields))
         object.__setattr__(self, "filesystem_fields", frozenset(self.filesystem_fields))
+        object.__setattr__(self, "filesystem_fields", frozenset(self.filesystem_fields))
 
 
 @runtime_checkable
