@@ -71,27 +71,3 @@ class FilesystemProfile:
         result = asdict(self)
         result["observed_at"] = self.observed_at.isoformat()
         return result
-
-
-@dataclass(frozen=True, slots=True)
-class FilesystemProfile:
-    """Immutable point-in-time observation of the volume containing a directory."""
-
-    observed_at: datetime
-    capacity_bytes: int | None = None
-    free_bytes: int | None = None
-    available_bytes: int | None = None
-    total_blocks: int | None = None
-    free_blocks: int | None = None
-    available_blocks: int | None = None
-    fragment_size_bytes: int | None = None
-    preferred_io_block_size_bytes: int | None = None
-    device_id: int | None = None
-    filesystem_type: str | None = None
-    mount_point: str | None = None
-
-    def to_dict(self) -> dict:
-        """Return a deterministic serialization-friendly copy."""
-        result = asdict(self)
-        result["observed_at"] = self.observed_at.isoformat()
-        return result
