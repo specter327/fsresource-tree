@@ -234,6 +234,6 @@ def test_shallow_scan_reports_immediate_mount_boundary_without_descending(
         assert result.mount_boundaries[0].directory is root.find("mount")
         assert result.mount_boundaries[0].parent_mount_id == 10
         assert result.mount_boundaries[0].child_mount_id == 20
-        assert root.find("mount/nested") is None
+        assert root.find("mount").children == ()
     finally:
         provider.close()
