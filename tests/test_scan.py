@@ -117,6 +117,8 @@ def test_scan_requires_existing_physical_directory(tmp_path):
 def test_scan_reports_descriptor_observed_mount_boundary_and_reuses_directory(
     tmp_path, monkeypatch,
 ):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
     physical = tmp_path / "root"
     mounted = physical / "mounted"
     mounted.mkdir(parents=True)
@@ -150,6 +152,8 @@ def test_scan_reports_descriptor_observed_mount_boundary_and_reuses_directory(
 
 
 def test_scan_does_not_report_boundary_when_mount_ids_are_equal(tmp_path, monkeypatch):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
     physical = tmp_path / "root"
     (physical / "ordinary").mkdir(parents=True)
     root = Directory("root")
@@ -163,6 +167,8 @@ def test_scan_does_not_report_boundary_when_mount_ids_are_equal(tmp_path, monkey
 
 
 def test_scan_omits_boundary_when_either_mount_id_is_unavailable(tmp_path, monkeypatch):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
     physical = tmp_path / "root"
     (physical / "child").mkdir(parents=True)
     root = Directory("root")
@@ -177,6 +183,8 @@ def test_scan_omits_boundary_when_either_mount_id_is_unavailable(tmp_path, monke
 
 
 def test_scan_exclusions_do_not_emit_mount_boundaries(tmp_path, monkeypatch):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
     physical = tmp_path / "root"
     (physical / "excluded").mkdir(parents=True)
     root = Directory("root")
@@ -216,6 +224,8 @@ def test_path_based_scan_observation_has_no_mount_identity(tmp_path, monkeypatch
 def test_shallow_scan_reports_immediate_mount_boundary_without_descending(
     tmp_path, monkeypatch,
 ):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
     physical = tmp_path / "root"
     (physical / "mount" / "nested").mkdir(parents=True)
     root = Directory("root")
