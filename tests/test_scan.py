@@ -144,7 +144,7 @@ def test_scan_reports_descriptor_observed_mount_boundary_and_reuses_directory(
         assert boundary.parent_mount_id == 101
         assert boundary.child_mount_id == 202
         assert root.find("mounted") is existing
-        assert isinstance(root.find("mounted/inside"), File)
+        assert isinstance(existing.find("inside"), File)
     finally:
         provider.close()
 
