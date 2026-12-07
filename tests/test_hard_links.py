@@ -156,3 +156,44 @@ def test_windows_provider_does_not_advertise_hard_link_identity(tmp_path):
             hard_link_groups((), provider=provider)
     finally:
         provider.close()
+
+
+
+def test_file_identity_rejects_fifo_without_opening_it(tmp_path):
+    if os.name != "posix" or not callable(getattr(os, "mkfifo", None)):
+        pytest.skip("POSIX FIFO creation is unavailable")
+
+    physical = tmp_path / "root"
+    physical.mkdir()
+    os.mkfifo(physical / "pipe")
+
+    root = Directory("root")
+    fifo = File("pipe", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+
+    try:
+        with pytest.raises(
+            UnsupportedOperationError,
+            match="only for regular files",
+        ):
+            provider.file_identity(fifo)
+    finally:
+        provider.close()
+
+
+def test_file_identity_preserves_directory_error_for_directory_entries(tmp_path):
+    if os.name != "posix":
+        pytest.skip("POSIX file identity contract")
+
+    physical = tmp_path / "root"
+    (physical / "directory").mkdir()
+
+    root = Directory("root")
+    directory_entry = File("directory", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+
+    try:
+        with pytest.raises(IsADirectoryError):
+            provider.file_identity(directory_entry)
+    finally:
+        provider.close()

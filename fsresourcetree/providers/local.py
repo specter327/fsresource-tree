@@ -1417,8 +1417,12 @@ class FilesystemProvider:
         info = self._stat_relative(relative)
         if self._is_reparse_point(info):
             raise ValueError("cannot identify a symbolic link or reparse point")
-        if not stat.S_ISREG(info.st_mode):
+        if stat.S_ISDIR(info.st_mode):
             raise IsADirectoryError(self._root / relative)
+        if not stat.S_ISREG(info.st_mode):
+            raise UnsupportedOperationError(
+                "physical identity is supported only for regular files"
+            )
         device_id = getattr(info, "st_dev", None)
         inode = getattr(info, "st_ino", None)
         if (
