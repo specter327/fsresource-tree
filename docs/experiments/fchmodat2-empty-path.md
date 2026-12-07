@@ -41,9 +41,9 @@ Android/Termux and Windows remain excluded. A skipped native test is not evidenc
 
 On Android/Termux, the focused module reported **6 skipped**. This is the expected platform exclusion and does not exercise the syscall.
 
-The full suite reported **282 passed, 30 skipped, 27 pytest cleanup warnings**, with no test failures. The warnings were `OSError: [Errno 39] Directory not empty` during pytest temporary-directory cleanup under Termux. They are recorded as environmental cleanup warnings; this result does not establish their root cause.
+The earlier experiment-branch full suite reported **282 passed, 30 skipped, 27 pytest cleanup warnings**, with no test failures. The latest dependent implementation PR #57 was separately validated by the user: the focused `tests/test_set_permissions.py` reported **20 skipped** (expected on Android), and the full suite reported **282 passed, 63 skipped, 0 failed**, with 27 pytest cleanup warnings (`OSError: [Errno 39] Directory not empty`) in temporary directories used by readable-file-through-search tests. The cleanup warnings remain unexplained and are not counted as test failures.
 
-GNU/Linux native validation completed successfully in GitHub Actions run #557 on Ubuntu x86_64 / Python 3.11–3.13. The dependent production implementation is being validated separately in PR #57.
+GNU/Linux native validation completed successfully in GitHub Actions run #557 on Ubuntu x86_64 / Python 3.11–3.13. The dependent production implementation in PR #57 also passed its own Ubuntu/Windows CI matrix; this does not replace independent user-run GNU/Linux validation.
 
 
 ## GNU/Linux CI validation
