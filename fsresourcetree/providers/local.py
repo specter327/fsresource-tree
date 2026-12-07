@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ..profile import FilesystemProfile, PhysicalProfile
+from ..profile import FilesystemProfile, PhysicalFileIdentity, PhysicalProfile
 from ..exceptions import UnsupportedOperationError, UnsupportedPlatformError
 from .contract import ProviderCapabilities
 
@@ -215,6 +215,10 @@ class FilesystemProvider:
         }
         if filesystem_fields:
             operations.add("filesystem_profile")
+        if self.race_resistant and os.name == "posix" and (
+            hasattr(os.stat_result, "st_dev") and hasattr(os.stat_result, "st_ino")
+        ):
+            operations.add("file_identity")
         if self._supports_access_checks:
             operations.add("access")
         return ProviderCapabilities(
@@ -1393,6 +1397,40 @@ class FilesystemProvider:
         raise UnsupportedOperationError(
             "filesystem statistics are unavailable on this provider runtime"
         )
+
+    def file_identity(self, resource: File) -> PhysicalFileIdentity:
+        """Observe a regular file's POSIX device/inode identity without opening it.
+
+        The lookup is descriptor-relative and does not follow symbolic links.
+        The returned pair is an observation only; it is not pinned after this
+        method returns and must not be cached as durable resource identity.
+        """
+        from ..core.file import File
+
+        if not isinstance(resource, File):
+            raise TypeError("file_identity requires a File resource")
+        if not self.race_resistant or os.name != "posix":
+            raise UnsupportedOperationError(
+                "descriptor-relative POSIX file identity is unavailable"
+            )
+        relative = self.relative_path(resource)
+        info = self._stat_relative(relative)
+        if self._is_reparse_point(info):
+            raise ValueError("cannot identify a symbolic link or reparse point")
+        if not stat.S_ISREG(info.st_mode):
+            raise IsADirectoryError(self._root / relative)
+        device_id = getattr(info, "st_dev", None)
+        inode = getattr(info, "st_ino", None)
+        if (
+            isinstance(device_id, bool) or not isinstance(device_id, int)
+            or isinstance(inode, bool) or not isinstance(inode, int)
+            or device_id < 0 or inode <= 0
+        ):
+            raise UnsupportedOperationError(
+                "the filesystem did not provide a stable POSIX file identity"
+            )
+        return PhysicalFileIdentity(device_id=device_id, inode=inode)
+
 
     def profile(self, resource: Directory | File) -> PhysicalProfile:
         """Observe physical metadata without opening or reading file contents.
