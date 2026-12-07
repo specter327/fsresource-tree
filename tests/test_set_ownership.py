@@ -211,6 +211,7 @@ def test_unsupported_mount_is_cached_only_for_that_mount(provider_and_root, monk
     first = File("first", parent=root)
     second = File("second", parent=root)
     mount_by_inode = {
+        os.stat(root_path).st_ino: 99,
         os.stat(root_path / "first").st_ino: 101,
         os.stat(root_path / "second").st_ino: 202,
     }
