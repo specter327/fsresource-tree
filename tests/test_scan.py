@@ -1,5 +1,6 @@
 import os
 import stat
+import subprocess
 from types import SimpleNamespace
 import pytest
 from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider
@@ -384,5 +385,68 @@ def test_windows_symbolic_link_tag_with_non_symlink_mode_fails_closed(
             str(provider.root / "entry"),
             "Windows reparse point tag unavailable",
         ),)
+    finally:
+        provider.close()
+
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows reparse-point integration test")
+def test_windows_junction_is_reported_as_mount_point_and_not_traversed(tmp_path):
+    physical = tmp_path / "root"
+    physical.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "must_not_be_discovered.txt").touch()
+    junction = physical / "junction"
+
+    completed = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(junction), str(outside)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        pytest.skip(f"Windows junction creation is unavailable: {completed.stderr}")
+
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    try:
+        info = junction.lstat()
+        assert info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        assert info.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+
+        result = scan(root, provider=provider, symlink_policy="accept")
+        assert result.discovered == ()
+        assert root.children == ()
+        assert result.skipped == ((
+            str(junction),
+            "Windows mount-point reparse point (tag=0xA0000003)",
+        ),)
+    finally:
+        provider.close()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows reparse-point integration test")
+def test_windows_symbolic_link_uses_native_tag_and_accept_policy(tmp_path):
+    physical = tmp_path / "root"
+    physical.mkdir()
+    target = tmp_path / "outside.txt"
+    target.touch()
+    link = physical / "linked.txt"
+    try:
+        os.symlink(str(target), str(link))
+    except OSError as error:
+        pytest.skip(f"Windows symbolic-link creation is unavailable: {error}")
+
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    try:
+        info = link.lstat()
+        assert info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        assert info.st_reparse_tag == stat.IO_REPARSE_TAG_SYMLINK
+
+        result = scan(root, provider=provider, symlink_policy="accept")
+        assert result.count == 1
+        assert result.discovered[0].target == os.readlink(link)
     finally:
         provider.close()
