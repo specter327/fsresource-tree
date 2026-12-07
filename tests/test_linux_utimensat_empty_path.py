@@ -17,8 +17,8 @@ import pytest
 
 
 pytestmark = pytest.mark.skipif(
-    sys.platform != "linux",
-    reason="requires Linux O_PATH descriptors",
+    sys.platform not in {"linux", "android"},
+    reason="requires Linux kernel O_PATH descriptors",
 )
 
 # Some Android/Bionic Python builds do not export O_PATH in os even though
