@@ -103,4 +103,4 @@ jobs:
       - name: Run privileged ownership mutation tests
         working-directory: fsresource-tree
         run: |
-          sudo python -m pytest -q tests/test_set_ownership.py -k "changes_uid or changes_uid_and_gid or final_name_replacement"
+          sudo "$(command -v python)" -m pytest -q tests/test_set_ownership.py -k "changes_uid or changes_uid_and_gid or final_name_replacement"
