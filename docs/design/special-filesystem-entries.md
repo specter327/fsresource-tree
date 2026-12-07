@@ -1,6 +1,6 @@
 # Design: Special filesystem entries and physical identity
 
-**Status:** Design proposal; implementation not started  
+**Status:** POSIX hard-link identity and observed grouping implemented; other resource extensions remain design-only  
 **Scope:** Phase 8.3 of docs/TODO.md  
 **Compatibility target:** GNU/Linux, Termux and Windows  
 **Out of scope:** Content I/O, following links, polling changes, implicit filesystem mutation
@@ -80,7 +80,7 @@ No descendant link-following behavior is introduced by this design.
 
 Keep the work incremental; each item requires its own tests and review:
 
-1. **Hard-link observation contract:** define a provider-level physical identity value and a query over already materialized regular-file resources. Start with POSIX (st_dev, st_ino); Windows remains unsupported. The query must report only observed aliases and must not claim complete volume-wide discovery.
+1. **Hard-link observation contract — implemented:** `PhysicalFileIdentity` represents a provider-scoped POSIX `(st_dev, st_ino)` observation. `hard_link_groups(resources, provider=...)` groups only the supplied, already materialized `File` resources. The provider uses descriptor-relative no-follow stat; Windows does not advertise `file_identity`. Each call obtains fresh observations; no persistent index or volume-wide inventory is maintained.
 2. **Mount-point scan classification:** use descriptor-anchored mount IDs on Linux/Termux to mark mount-boundary directories without changing default traversal. Define Windows reparse-tag handling separately.
 3. **Special terminal entries:** add only the individual FIFO/socket/device representations that have a clear use case and safe metadata contract. Keep all such entries non-openable and non-copyable by default.
 4. **Windows reparse-point taxonomy:** implement only after native tag and handle semantics are specified and covered by Windows tests.
@@ -92,7 +92,7 @@ Do not combine all four increments into one implementation or capability flag.
 - Two POSIX hard-link names materialize as distinct File resources with distinct UIDs and parent relationships.
 - Their supported physical identity observations match, while unrelated files do not group.
 - A hard-link query never claims that the scan found every link; native st_nlink remains a count, not a discovered-name count.
-- Replacing or recreating one pathname cannot silently retain a stale identity association.
+- Replacing or recreating one pathname is reflected by the next query because identities are re-observed; returned groups remain point-in-time snapshots and can become stale immediately after return.
 - Unsupported platforms do not fabricate identity or advertise the capability.
 - Mount-point detection uses pinned descriptors and mount IDs; it does not use path-prefix or st_dev inference.
 - Mount-point discovery failure remains optional and does not suppress successful ordinary directory scans.
