@@ -78,8 +78,8 @@ def test_resource_method_sets_directory_timestamps(provider_and_root):
     resource.set_times(access, modified)
 
     observed = physical.stat()
-    expected_access = int(access.timestamp()) * 1_000_000_000 + access.microsecond * 1_000
-    expected_modified = int(modified.timestamp()) * 1_000_000_000 + modified.microsecond * 1_000
+    expected_access = _ns(access)
+    expected_modified = _ns(modified)
     assert observed.st_atime_ns == expected_access
     assert observed.st_mtime_ns == expected_modified
 
