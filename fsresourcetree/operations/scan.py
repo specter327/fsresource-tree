@@ -2,6 +2,7 @@
 from __future__ import annotations
 import os
 import stat
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -61,12 +62,45 @@ class MountBoundary:
 
 
 @dataclass(frozen=True, slots=True)
+class ScanEntryError:
+    """Immutable diagnostic for an operational error encountered during scan."""
+
+    path: str
+    error_type: str
+    message: str
+
+    def __post_init__(self) -> None:
+        for field in ("path", "error_type", "message"):
+            if not isinstance(getattr(self, field), str):
+                raise TypeError(f"{field} must be a string")
+        if not self.path:
+            raise ValueError("path must not be empty")
+        if not self.error_type:
+            raise ValueError("error_type must not be empty")
+
+
+@dataclass(frozen=True, slots=True)
 class ScanResult:
     """Immutable summary of one physical directory scan."""
     directory: Directory
     discovered: tuple[Directory | File | SymbolicLink, ...]
     skipped: tuple[tuple[str, str], ...]
     mount_boundaries: tuple[MountBoundary, ...] = ()
+    reused: tuple[Directory | File | SymbolicLink, ...] = ()
+    errors: tuple[ScanEntryError, ...] = ()
+    examined_count: int = 0
+    completed: bool = True
+    elapsed_seconds: float = 0.0
+
+    def __post_init__(self) -> None:
+        if isinstance(self.examined_count, bool) or not isinstance(self.examined_count, int) or self.examined_count < 0:
+            raise ValueError("examined_count must be a non-negative integer")
+        if not isinstance(self.completed, bool):
+            raise TypeError("completed must be a bool")
+        if isinstance(self.elapsed_seconds, bool) or not isinstance(self.elapsed_seconds, (int, float)):
+            raise TypeError("elapsed_seconds must be a number")
+        if not __import__("math").isfinite(self.elapsed_seconds) or self.elapsed_seconds < 0:
+            raise ValueError("elapsed_seconds must be finite and non-negative")
 
     @property
     def count(self) -> int:
@@ -124,9 +158,14 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
     if not callable(resolve):
         raise TypeError("provider must expose resolve(resource) for diagnostics")
 
+    started_at = time.monotonic()
     discovered: list[Directory | File | SymbolicLink] = []
+    reused: list[Directory | File | SymbolicLink] = []
     skipped: list[tuple[str, str]] = []
+    errors: list[ScanEntryError] = []
     mount_boundaries: list[MountBoundary] = []
+    examined_count = 0
+    completed = True
     stack: list[Directory] = [directory]
 
     while stack:
@@ -140,11 +179,15 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
         except OSError as error:
             if on_error == "raise":
                 raise
-            skipped.append((str(current_model.path()), str(error)))
+            error_path = str(current_model.path())
+            skipped.append((error_path, str(error)))
+            errors.append(ScanEntryError(error_path, type(error).__name__, str(error)))
+            completed = False
             continue
 
         current_path = resolve(current_model, allow_missing=False)
         for entry in observation.entries:
+            examined_count += 1
             name = entry.name
             info = entry.info
             target = entry.symlink_target
@@ -171,6 +214,7 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                         if existing is not None:
                             if not isinstance(existing, SymbolicLink) or existing.target != normalized_target:
                                 raise TypeError(f"model/physical type conflict at {entry_path!r}")
+                            reused.append(existing)
                         else:
                             resource = SymbolicLink(
                                 name=name,
@@ -199,6 +243,7 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                     if not isinstance(existing, expected_type):
                         raise TypeError(f"model/physical type conflict at {entry_path!r}")
                     resource = existing
+                    reused.append(existing)
                 elif is_directory:
                     resource = Directory(name=name, parent=current_model)
                     discovered.append(resource)
@@ -234,13 +279,21 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                 if on_error == "raise":
                     raise
                 skipped.append((entry_path, str(error)))
+                errors.append(ScanEntryError(entry_path, type(error).__name__, str(error)))
+                completed = False
 
+    elapsed_seconds = max(0.0, time.monotonic() - started_at)
     return ScanResult(
         directory=directory,
         discovered=tuple(discovered),
         skipped=tuple(skipped),
         mount_boundaries=tuple(mount_boundaries),
+        reused=tuple(reused),
+        errors=tuple(errors),
+        examined_count=examined_count,
+        completed=completed,
+        elapsed_seconds=elapsed_seconds,
     )
 
 
-__all__ = ["MountBoundary", "ScanResult", "scan"]
+__all__ = ["MountBoundary", "ScanEntryError", "ScanResult", "scan"]
