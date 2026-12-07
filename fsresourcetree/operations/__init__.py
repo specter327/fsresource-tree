@@ -1,7 +1,7 @@
 """Operations over filesystem resource models.
 
-Traversal and logical path calculation are in-memory operations. Physical
-operations require an explicit FilesystemProvider.
+Traversal, queries and logical path calculation are in-memory operations.
+Physical operations require an explicit FilesystemProvider.
 """
 
 from .access import executable, readable, writable
@@ -22,6 +22,10 @@ from .compare import (
 )
 from .monitor import FilesystemChangeEvent, FilesystemChangeType, PollingMonitor
 from ..inspection import Observation, ResourceInspection, inspect_resource
+from ..query import (
+    AllOf, AnyOf, FieldPredicate, IndeterminateMatch, QueryExpression,
+    QueryResult, query_resources,
+)
 from .walker import walk
 
 __all__ = [
@@ -32,4 +36,6 @@ __all__ = [
     "ComparisonResult", "ComparisonTypeConflict", "PhysicalEntryObservation",
     "FilesystemChangeEvent", "FilesystemChangeType", "PollingMonitor",
     "walk", "writable", "Observation", "ResourceInspection", "inspect_resource",
+    "FieldPredicate", "AllOf", "AnyOf", "QueryExpression", "QueryResult",
+    "IndeterminateMatch", "query_resources",
 ]

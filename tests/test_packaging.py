@@ -28,7 +28,8 @@ def test_public_exports_are_importable():
         "ResourceAlreadyRegisteredError", "InvalidParentError",
         "UnsupportedOperationError", "ProviderNotConfiguredError",
         "UnsupportedPlatformError", "Observation", "ResourceInspection",
-        "inspect_resource",
+        "inspect_resource", "FieldPredicate", "AllOf", "AnyOf",
+        "QueryExpression", "QueryResult", "IndeterminateMatch", "query_resources",
     }
     assert set(fs.__all__) == expected
     for name in expected:
@@ -43,7 +44,7 @@ def test_runtime_subpackages_are_importable():
         "fsresourcetree.providers.contract", "fsresourcetree.providers.local",
         "fsresourcetree.providers.platforms", "fsresourcetree.providers.loader",
         "fsresourcetree.profile", "fsresourcetree.factory",
-        "fsresourcetree.renderers",
+        "fsresourcetree.renderers", "fsresourcetree.query",
     ):
         assert import_module(module) is not None
 

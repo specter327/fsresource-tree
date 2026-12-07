@@ -7,6 +7,8 @@ from .operations import (
     rename, scan, writable, ComparisonError, ComparisonResult,
     ComparisonTypeConflict, PhysicalEntryObservation, compare,
     Observation, ResourceInspection, inspect_resource,
+    AllOf, AnyOf, FieldPredicate, IndeterminateMatch, QueryExpression,
+    QueryResult, query_resources,
 )
 from resourcetree import Resource
 from .core.directory import Directory
@@ -44,5 +46,6 @@ __all__ = [
     "PollingMonitor", "renderers", "ResourceTreeError", "ResourceNotFoundError",
     "ResourceAlreadyRegisteredError", "InvalidParentError",
     "UnsupportedOperationError", "ProviderNotConfiguredError",
-    "UnsupportedPlatformError",
+    "UnsupportedPlatformError", "FieldPredicate", "AllOf", "AnyOf",
+    "QueryExpression", "QueryResult", "IndeterminateMatch", "query_resources",
 ]
