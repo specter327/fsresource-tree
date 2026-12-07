@@ -40,7 +40,7 @@ Replace the undocumented tuple-only result of `scan_entries` with immutable prov
 
 These are provider/scan transport records, not serialized resources. The POSIX provider obtains the parent mount ID from the directory descriptor already used for enumeration. For each ordinary directory entry, it obtains the child mount ID from the same no-follow child descriptor already opened to verify the entry's `(st_dev, st_ino)`. It must not reopen the path later to infer the mount identity.
 
-The mount ID parser is shared with the existing filesystem-profile implementation. Procfs lookup failures, malformed fdinfo, missing mount IDs, and mountinfo lookup failures yield `None` for the optional identity; they do not invalidate the entry's successful no-follow stat observation.
+The mount-ID parser is shared with the existing filesystem-profile implementation. Procfs fdinfo lookup failures, malformed fdinfo, or missing mount IDs yield `None` for the optional mount identity; mountinfo lookup or parsing failures suppress only filesystem type and mount-point correlation and do not erase a successfully observed mount ID. These optional metadata failures do not invalidate the entry's successful no-follow stat observation.
 
 Windows returns the same observation shape with mount IDs set to `None`. It must not infer mount identity from drive letters, `st_dev`, path prefixes, or reparse attributes.
 
