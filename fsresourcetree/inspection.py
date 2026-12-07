@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import os
 from typing import Generic, Literal, TypeVar
 
 from .core.directory import Directory
@@ -40,8 +41,8 @@ class Observation(Generic[T]):
             if self.value is not None:
                 raise ValueError("non-available observations cannot contain a value")
             if self.status == "error":
-                if not self.error_type:
-                    raise ValueError("error observations require error_type")
+                if not self.error_type or self.error_message is None:
+                    raise ValueError("error observations require error_type and error_message")
                 if self.observed_at is None:
                     raise ValueError("error observations require observed_at")
             elif self.error_type is not None or self.error_message is not None:
@@ -135,7 +136,6 @@ def inspect_resource(resource: Directory | File) -> ResourceInspection:
     )
 
     def access_observation(mode: int) -> Observation[bool]:
-        import os
         return _observe(
             lambda: require_provider_operation(provider, "access")(resource, mode),
             bool,
