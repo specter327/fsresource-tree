@@ -138,7 +138,9 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.7 — Additional explicit filesystem-management operations
 
-- [ ] Complete validation and review of the initial GNU/Linux-only `set_times()` implementation (`docs/set-times.md`): runtime/native ABI checks, descriptor-bound `O_PATH|O_NOFOLLOW` mutation, UTC integer-nanosecond conversion, mount-scoped filesystem rejection tracking, explicit unsupported behavior, cache invalidation and focused acceptance tests. `ENOSYS` disables the provider-wide capability; `EOPNOTSUPP`/`ENOTSUP` are cached only by known mount ID; ambiguous `EINVAL` is not cached. Android/Termux and Windows remain unsupported; no path-based fallback.
+Design proposal: `docs/design/posix-permissions-operation.md` defines the POSIX-only `set_permissions()` contract; implementation and native validation are tracked separately.
+
+- [x] Implement the initial GNU/Linux-only `set_times()` operation (`docs/set-times.md`): runtime/native ABI checks, descriptor-bound `O_PATH|O_NOFOLLOW` mutation, UTC integer-nanosecond conversion, mount-scoped filesystem rejection tracking, explicit unsupported behavior, cache invalidation and focused acceptance tests. `ENOSYS` disables the provider-wide capability; `EOPNOTSUPP`/`ENOTSUP` are cached only by known mount ID; ambiguous `EINVAL` is not cached. Android/Termux and Windows remain unsupported; no path-based fallback.
 
 - [ ] Evaluate metadata operations such as `touch()`, permission changes, ownership changes and native-attribute updates.
 - [ ] Evaluate explicit symbolic-link and hard-link creation, with target validation and no-follow defaults.
