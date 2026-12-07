@@ -266,3 +266,70 @@ def test_query_result_is_immutable_and_counts_definite_non_matches():
     assert result.not_matched_count == 1
     with pytest.raises(AttributeError):
         result.evaluated_count = 10
+
+
+def test_three_valued_truth_tables_for_all_of_and_any_of():
+    root = Directory("root")
+    cases = {
+        "tt": (1, 7),
+        "tf": (1, 8),
+        "tu": (1, None),
+        "ft": (2, 7),
+        "ff": (2, 8),
+        "fu": (2, None),
+        "ut": (None, 7),
+        "uf": (None, 8),
+        "uu": (None, None),
+    }
+    resources = {}
+    for name, (size, owner) in cases.items():
+        item = File(name, parent=root)
+        item._physical_profile = _profile(size=size, owner_id=owner)
+        resources[name] = item
+
+    size_is_one = FieldPredicate("size", "eq", 1)
+    owner_is_seven = FieldPredicate("owner_id", "eq", 7)
+    conjunction = query_resources(root, AllOf(size_is_one, owner_is_seven))
+    disjunction = query_resources(root, AnyOf(size_is_one, owner_is_seven))
+
+    def statuses(result):
+        found = {item.name: "true" for item in result.matched}
+        found.update({item.resource.name: "unknown" for item in result.indeterminate})
+        for name in resources:
+            found.setdefault(name, "false")
+        return found
+
+    assert {name: statuses(conjunction)[name] for name in cases} == {
+        "tt": "true", "tf": "false", "tu": "unknown",
+        "ft": "false", "ff": "false", "fu": "false",
+        "ut": "unknown", "uf": "false", "uu": "unknown",
+    }
+    assert {name: statuses(disjunction)[name] for name in cases} == {
+        "tt": "true", "tf": "true", "tu": "true",
+        "ft": "true", "ff": "false", "fu": "unknown",
+        "ut": "true", "uf": "unknown", "uu": "unknown",
+    }
+
+
+def test_query_compares_aware_timestamps_after_utc_normalization():
+    root = Directory("root")
+    earlier = File("earlier", parent=root)
+    later = File("later", parent=root)
+    earlier._physical_profile = _profile(
+        last_modified_time=datetime(2026, 1, 1, tzinfo=timezone.utc)
+    )
+    later._physical_profile = _profile(
+        last_modified_time=datetime(2026, 1, 3, tzinfo=timezone.utc)
+    )
+
+    result = query_resources(
+        root,
+        FieldPredicate(
+            "last_modified_time",
+            "gte",
+            datetime(2026, 1, 2, 1, tzinfo=timezone.utc),
+        ),
+    )
+
+    assert result.matched == (later,)
+    assert result.indeterminate == (IndeterminateMatch(root, ("last_modified_time",)),)
