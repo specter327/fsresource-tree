@@ -6,6 +6,7 @@ import os
 import stat
 import time
 from dataclasses import dataclass
+from pathlib import PurePath
 
 from ..core.directory import Directory
 from ..core.file import File
@@ -204,7 +205,7 @@ def compare(
     }
     for name in sorted(ambiguous_names):
         errors.append(ComparisonError(
-            str(directory.path() / name),
+            str(PurePath(directory_path) / name),
             "ModelAmbiguityError",
             f"multiple modeled children have the exact name {name!r}",
         ))
@@ -216,7 +217,7 @@ def compare(
     for entry in observation.entries:
         examined_count += 1
         name = entry.name
-        entry_path = str(directory.path() / name)
+        entry_path = str(PurePath(directory_path) / name)
         observed_names.add(name)
         info = entry.info
         try:
