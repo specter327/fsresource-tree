@@ -54,7 +54,7 @@ Add an immutable `MountBoundary` record with:
 - `parent_mount_id`: the observed parent mount ID;
 - `child_mount_id`: the observed child mount ID.
 
-Extend `ScanResult` with `mount_boundaries`, defaulting to an empty tuple. A boundary is reported only when both IDs are available and differ. The record is a point-in-time observation; it is not attached to resource metadata, serialized, cached, or treated as a durable identity.
+Extend `ScanResult` with `mount_boundaries`, defaulting to an empty tuple. A boundary is reported only when both IDs are available and differ. The record is a point-in-time observation; it is not attached to a resource, cached, or treated as a durable identity. Its mount IDs are namespace-scoped kernel observations, not resource UIDs. If serialized as part of a `FilesystemProfile`, the snapshot must retain its observation timestamp and document that the ID is meaningful only in the originating mount namespace and observation interval.
 
 The `Directory` model remains unchanged. A mount boundary does not create a new resource subclass and does not change parent/child hierarchy semantics.
 
@@ -92,7 +92,7 @@ The provider must retain its existing descriptor pinning, no-follow behavior, ro
 
 ## 7. Capability semantics
 
-`mount_id` belongs to `FilesystemProfile` and is advertised through `ProviderCapabilities.filesystem_fields` only when the provider can obtain it from an opened directory descriptor at runtime. On Linux/Termux, this requires the descriptor backend and readable, parseable procfs fdinfo. Capability discovery may be optimistic only if the existing capability contract already permits an individual observation to be unavailable; otherwise capability detection must perform a safe probe against the pinned root descriptor.
+`mount_id` belongs to `FilesystemProfile` and is advertised through `ProviderCapabilities.filesystem_fields` only when the provider can obtain it from an opened directory descriptor at runtime. On Linux/Termux, this requires the descriptor backend and readable, parseable `/proc/self/fdinfo/<fd>`. This capability is independent of `filesystem_type` and `mount_point`: those two fields additionally require a unique matching mountinfo record, while `mount_id` does not. Capability discovery must follow the existing provider contract: either perform a safe probe against the pinned root descriptor or document why runtime availability is an accepted per-observation limitation. Do not gate `mount_id` on successful mountinfo parsing.
 
 Windows does not advertise `mount_id`. Do not add a generic boolean such as `supports_mount_points`; the field-level capability and the scan relationship result are sufficient for this increment.
 
