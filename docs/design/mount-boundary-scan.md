@@ -46,6 +46,8 @@ Windows returns the same observation shape with mount IDs set to `None`. It must
 
 ### 3.2 Public relationship result
 
+Add an optional `mount_id` field to `FilesystemProfile`, populated from the same descriptor-anchored fdinfo observation and included in deterministic serialization. Add `mount_id` to `ProviderCapabilities.filesystem_fields` only where the provider can obtain it. The scan path reuses the same parser but reads IDs from the descriptors already held open during enumeration; it must not call `filesystem_profile()` later and reopen entries. This makes direct volume inspection and scan classification use one consistent mount-identity definition.
+
 Add an immutable `MountBoundary` record with:
 
 - `directory`: the discovered or reused child `Directory` resource at the boundary;
@@ -90,7 +92,7 @@ The provider must retain its existing descriptor pinning, no-follow behavior, ro
 
 ## 7. Capability semantics
 
-Add `mount_id` to `ProviderCapabilities.filesystem_fields` only when the provider can obtain it from an opened directory descriptor at runtime. On Linux/Termux, this requires the descriptor backend and readable, parseable procfs fdinfo. Capability discovery may be optimistic only if the existing capability contract already permits an individual observation to be unavailable; otherwise capability detection must perform a safe probe against the pinned root descriptor.
+`mount_id` belongs to `FilesystemProfile` and is advertised through `ProviderCapabilities.filesystem_fields` only when the provider can obtain it from an opened directory descriptor at runtime. On Linux/Termux, this requires the descriptor backend and readable, parseable procfs fdinfo. Capability discovery may be optimistic only if the existing capability contract already permits an individual observation to be unavailable; otherwise capability detection must perform a safe probe against the pinned root descriptor.
 
 Windows does not advertise `mount_id`. Do not add a generic boolean such as `supports_mount_points`; the field-level capability and the scan relationship result are sufficient for this increment.
 
