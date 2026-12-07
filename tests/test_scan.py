@@ -1,6 +1,7 @@
 import os
 import stat
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 import pytest
 from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider
@@ -472,6 +473,6 @@ def test_windows_symbolic_link_uses_native_tag_and_accept_policy(tmp_path):
 
         result = scan(root, provider=provider, symlink_policy="accept")
         assert result.count == 1
-        assert result.discovered[0].target == os.readlink(link)
+        assert Path(result.discovered[0].target) == target
     finally:
         provider.close()
