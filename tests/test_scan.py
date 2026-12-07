@@ -266,7 +266,9 @@ def test_scan_result_accounts_for_discovered_reused_and_stale_resources(tmp_path
         assert stale not in first.reused
         second = scan(root, provider=provider)
         assert second.discovered == ()
-        assert set(second.reused) == {known, root.find("new")}
+        assert len(second.reused) == 2
+        assert known in second.reused
+        assert root.find("new") in second.reused
         assert second.count == 0
         assert second.examined_count == 2
         assert second.completed is True
