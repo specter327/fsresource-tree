@@ -246,7 +246,7 @@ def test_open_descriptor_is_not_redirected_by_final_name_replacement(tmp_path):
 
 
 
-def test_diagnose_utimensat_path_vs_regular_fd_vs_o_path(tmp_path, capsys):
+def test_diagnose_utimensat_path_vs_regular_fd_vs_o_path(tmp_path):
     """Report which utimensat invocation form is supported on this runtime.
 
     Unlike the capability tests above, EINVAL is recorded rather than treated
