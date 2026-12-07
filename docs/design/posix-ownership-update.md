@@ -65,7 +65,7 @@ The operation is single-object only. Recursive ownership changes, bulk selection
 
 The candidate native primitive is libc `fchownat(dirfd, "", uid, gid, AT_EMPTY_PATH)`, operating on an `O_PATH | O_NOFOLLOW | O_CLOEXEC` descriptor for the exact final entry.
 
-The implementation investigation must establish the actual runtime, libc and kernel requirements for empty-path descriptor operation, including any privilege requirement associated with `AT_EMPTY_PATH`. A successful symbol lookup alone is not evidence that the operation is usable.
+The implementation investigation must establish the actual runtime, libc and kernel requirements for empty-path descriptor operation. The documented Linux ownership rules are distinct from descriptor lookup: changing the owner requires `CAP_CHOWN`; an unprivileged file owner may change the group only to a group of which that owner is a member. A successful symbol lookup alone is not evidence that the operation is usable.
 
 Required sequence:
 
@@ -102,7 +102,7 @@ The provider advertises `set_ownership` only when the descriptor-bound native pr
 - Missing entry and physical-type mismatch: preserve their specific error semantics.
 - Other native failures: propagate through the package's established provider error mapping without disguising them as success.
 
-The experiment must determine whether `AT_EMPTY_PATH` requires `CAP_DAC_READ_SEARCH` for this operation on supported kernels. If so, the provider may still expose the operation as a callable capability, but lack of that privilege must remain an explicit per-call permission error; do not advertise it as universally usable or probe privilege by performing a mutation.
+The provider capability describes availability of the descriptor-bound primitive, not the caller's authority. Changing a file's owner requires `CAP_CHOWN`; changing its group is allowed to the owner only when the target group is one of the owner's groups, unless the caller has `CAP_CHOWN`. These authorization failures must remain explicit per-call errors. Do not probe privilege by performing a mutation.
 
 ## 7. Platform scope
 
