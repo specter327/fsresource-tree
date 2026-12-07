@@ -8,7 +8,10 @@ from pathlib import Path
 from ..core.directory import Directory
 from ..core.file import File
 from ..core.symbolic_link import SymbolicLink
-from ..providers import (\n    DirectoryScanObservation, FilesystemProviderProtocol,\n    require_provider_operation,\n)
+from ..providers import (
+    DirectoryScanObservation, FilesystemProviderProtocol,
+    require_provider_operation,
+)
 
 
 def _normalize_symlink_target(target: str, *, windows: bool | None = None) -> str:
@@ -121,7 +124,9 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
         try:
             observation = enumerate_entries(current_model)
             if not isinstance(observation, DirectoryScanObservation):
-                raise TypeError(\n                    "provider scan_entries() must return DirectoryScanObservation"\n                )
+                raise TypeError(
+                    "provider scan_entries() must return DirectoryScanObservation"
+                )
         except OSError as error:
             if on_error == "raise":
                 raise
