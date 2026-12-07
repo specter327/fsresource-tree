@@ -1,0 +1,266 @@
+from datetime import datetime, timezone
+
+import pytest
+
+from fsresourcetree import Directory, File, PhysicalProfile, SymbolicLink
+from fsresourcetree.query import (
+    AllOf,
+    AnyOf,
+    FieldPredicate,
+    IndeterminateMatch,
+    QueryResult,
+    query_resources,
+)
+
+
+def _profile(**values):
+    return PhysicalProfile(
+        exists=True,
+        observed_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        **values,
+    )
+
+
+def test_query_returns_depth_first_preorder_and_includes_root():
+    root = Directory("root")
+    first = Directory("first", parent=root)
+    File("report", "pdf", parent=first)
+    second = Directory("second", parent=root)
+    File("notes", "txt", parent=second)
+
+    result = query_resources(root, FieldPredicate("depth", "gte", 0))
+
+    assert [resource.name for resource in result.matched] == [
+        "root", "first", "report", "second", "notes"
+    ]
+    assert result.evaluated_count == 5
+    assert result.not_matched_count == 0
+
+
+def test_query_supports_terminal_file_and_symbolic_link_roots():
+    file = File("report", "PDF")
+    link = SymbolicLink("shortcut", "target")
+
+    assert query_resources(file, FieldPredicate("filename", "eq", "report.PDF")).matched == (file,)
+    assert query_resources(link, FieldPredicate("resource_type", "eq", "symbolic_link")).matched == (link,)
+
+
+def test_query_supports_file_names_extensions_and_format_categories():
+    root = Directory("root")
+    pdf = File("Report", "PDF", parent=root)
+    text = File("notes", "txt", parent=root)
+    File("image", "unknown", parent=root)
+
+    result = query_resources(
+        root,
+        AnyOf(
+            FieldPredicate("extension", "eq", ".pdf"),
+            FieldPredicate("format", "eq", "text"),
+        ),
+    )
+
+    assert result.matched == (pdf, text)
+    assert len(result.indeterminate) == 1
+    assert result.indeterminate[0].fields == ("format", "extension") or result.indeterminate[0].fields == ("format",)
+
+
+def test_query_supports_string_glob_and_membership_operators():
+    root = Directory("root")
+    alpha = File("alpha-report", "txt", parent=root)
+    File("beta-report", "txt", parent=root)
+
+    result = query_resources(
+        root,
+        AllOf(
+            FieldPredicate("name", "glob", "*report"),
+            FieldPredicate("extension", "in", {".TXT", "md"}),
+        ),
+    )
+
+    assert result.matched == (alpha,)
+
+
+def test_query_supports_cached_numeric_and_timestamp_metadata():
+    root = Directory("root")
+    small = File("small", "bin", parent=root)
+    large = File("large", "bin", parent=root)
+    small._physical_profile = _profile(size=10, allocated_size=16)
+    large._physical_profile = _profile(size=2048, allocated_size=4096)
+
+    result = query_resources(
+        root,
+        AllOf(
+            FieldPredicate("size", "gte", 1024),
+            FieldPredicate("allocated_size", "gte", 2048),
+        ),
+    )
+
+    assert result.matched == (large,)
+    assert result.indeterminate == (IndeterminateMatch(root, ("allocated_size", "size")),)
+
+
+def test_query_supports_permissions_bits_ownership_and_native_attributes():
+    root = Directory("root")
+    item = File("script", "sh", parent=root)
+    item._physical_profile = _profile(
+        permissions=0o755,
+        owner_id=1000,
+        group_id=1001,
+        native_attributes=(("st_flags", 3),),
+    )
+
+    expression = AllOf(
+        FieldPredicate("permissions", "has_bits", 0o100),
+        FieldPredicate("owner_id", "eq", 1000),
+        FieldPredicate("native_attributes", "contains", ("st_flags", 3)),
+    )
+
+    assert query_resources(root, expression).matched == (item,)
+
+
+def test_missing_or_inapplicable_physical_values_are_unknown():
+    root = Directory("root")
+    file = File("plain", "txt", parent=root)
+    directory = Directory("folder", parent=root)
+
+    result = query_resources(root, FieldPredicate("size", "gt", 0))
+
+    assert result.matched == ()
+    assert result.evaluated_count == 3
+    assert result.indeterminate == (
+        IndeterminateMatch(root, ("size",)),
+        IndeterminateMatch(file, ("size",)),
+        IndeterminateMatch(directory, ("size",)),
+    )
+    assert result.not_matched_count == 0
+
+
+def test_three_valued_logic_discards_irrelevant_unknown_branches():
+    root = Directory("root")
+    file = File("small", "txt", parent=root)
+    file._physical_profile = _profile(size=1)
+
+    # FALSE AND UNKNOWN is FALSE; TRUE OR UNKNOWN is TRUE.
+    false_and_unknown = AllOf(
+        FieldPredicate("name", "eq", "not-root"),
+        FieldPredicate("size", "gt", 0),
+    )
+    true_or_unknown = AnyOf(
+        FieldPredicate("resource_type", "eq", "directory"),
+        FieldPredicate("size", "gt", 0),
+    )
+
+    assert query_resources(root, false_and_unknown).not_matched_count == 2
+    assert query_resources(root, true_or_unknown).matched == (root,)
+
+
+def test_unknown_fields_are_propagated_only_when_the_final_result_is_unknown():
+    root = Directory("root")
+    file = File("item", "txt", parent=root)
+
+    result = query_resources(
+        root,
+        AllOf(
+            FieldPredicate("size", "gt", 0),
+            AnyOf(
+                FieldPredicate("owner_id", "eq", 10),
+                FieldPredicate("group_id", "eq", 10),
+            ),
+        ),
+    )
+
+    assert result.indeterminate[0].fields == ("group_id", "owner_id", "size")
+    assert result.indeterminate[1].fields == ("group_id", "owner_id", "size")
+
+
+@pytest.mark.parametrize(
+    ("field", "operator", "value", "error"),
+    [
+        ("unknown", "eq", 1, ValueError),
+        ("size", "matches", 1, ValueError),
+        ("size", "contains", 1, ValueError),
+        ("name", "gte", "x", ValueError),
+        ("permissions", "has_bits", True, TypeError),
+        ("size", "eq", True, TypeError),
+        ("last_modified_time", "eq", datetime(2026, 1, 1), ValueError),
+        ("format", "eq", "application/pdf", ValueError),
+        ("native_attributes", "contains", ("", 1), TypeError),
+    ],
+)
+def test_predicate_rejects_invalid_field_operator_and_value(field, operator, value, error):
+    with pytest.raises(error):
+        FieldPredicate(field, operator, value)
+
+
+def test_logical_expressions_reject_empty_or_invalid_children():
+    with pytest.raises(ValueError):
+        AllOf()
+    with pytest.raises(ValueError):
+        AnyOf()
+    with pytest.raises(TypeError):
+        AllOf(object())
+
+
+def test_query_rejects_invalid_roots_and_expressions():
+    with pytest.raises(TypeError):
+        query_resources(object(), FieldPredicate("name", "eq", "x"))
+    with pytest.raises(TypeError):
+        query_resources(Directory("root"), object())
+
+
+def test_query_does_not_call_providers_or_inspection(monkeypatch):
+    root = Directory("root")
+    File("item", "txt", parent=root)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("query attempted a provider-backed operation")
+
+    monkeypatch.setattr(Directory, "_require_provider", forbidden)
+    monkeypatch.setattr(File, "_require_provider", forbidden)
+    monkeypatch.setattr(Directory, "profile", forbidden)
+    monkeypatch.setattr(File, "profile", forbidden)
+    monkeypatch.setattr(Directory, "inspect", forbidden)
+    monkeypatch.setattr(File, "inspect", forbidden)
+
+    result = query_resources(root, FieldPredicate("name", "eq", "item"))
+
+    assert len(result.matched) == 1
+
+
+def test_query_does_not_mutate_model_or_cached_profiles():
+    root = Directory("root")
+    item = File("item", "txt", parent=root)
+    profile = _profile(size=7)
+    item._physical_profile = profile
+    children_before = tuple(root.children)
+    parent_before = item.parent
+    metadata_before = dict(item.metadata)
+
+    query_resources(root, FieldPredicate("size", "eq", 7))
+
+    assert tuple(root.children) == children_before
+    assert item.parent is parent_before
+    assert item.metadata == metadata_before
+    assert item.physical_profile is profile
+
+
+def test_malformed_hierarchy_errors_propagate_without_partial_result():
+    root = Directory("root")
+    child = File("child", parent=root)
+    root._children.append(child)
+
+    with pytest.raises(ValueError, match="duplicate child"):
+        query_resources(root, FieldPredicate("name", "eq", "root"))
+
+
+def test_query_result_is_immutable_and_counts_definite_non_matches():
+    root = Directory("root")
+    File("other", parent=root)
+
+    result = query_resources(root, FieldPredicate("name", "eq", "root"))
+
+    assert isinstance(result, QueryResult)
+    assert result.matched == (root,)
+    assert result.not_matched_count == 1
+    with pytest.raises(AttributeError):
+        result.evaluated_count = 10
