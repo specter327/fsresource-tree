@@ -217,12 +217,11 @@ def compare(
         entry_path = str(directory.path() / name)
         observed_names.add(name)
         info = entry.info
-        attributes = getattr(info, "st_file_attributes", 0)
-        is_reparse = bool(attributes & reparse_flag)
-        raw_tag = getattr(info, "st_reparse_tag", None)
-        tag = raw_tag if isinstance(raw_tag, int) and not isinstance(raw_tag, bool) else None
-
         try:
+            attributes = getattr(info, "st_file_attributes", 0)
+            is_reparse = bool(attributes & reparse_flag)
+            raw_tag = getattr(info, "st_reparse_tag", None)
+            tag = raw_tag if isinstance(raw_tag, int) and not isinstance(raw_tag, bool) else None
             entry_type = _physical_type(info, reparse=is_reparse, tag=tag)
             physical = PhysicalEntryObservation(
                 path=entry_path,
