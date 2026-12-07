@@ -27,6 +27,12 @@ def provider_and_root(tmp_path):
         provider.close()
 
 
+def _ns(value):
+    normalized = value.astimezone(timezone.utc)
+    delta = normalized - datetime(1970, 1, 1, tzinfo=timezone.utc)
+    return (delta.days * 86400 + delta.seconds) * 1_000_000_000 + delta.microseconds * 1_000
+
+
 def _times():
     access = datetime(2024, 2, 3, 4, 5, 6, 123456, tzinfo=timezone(timedelta(hours=2)))
     modified = datetime(2025, 6, 7, 8, 9, 10, 654321, tzinfo=timezone.utc)
@@ -54,8 +60,8 @@ def test_set_times_updates_file_without_read_permission_and_invalidates_cache(
     set_times(resource, access, modified, provider=provider)
 
     observed = physical.stat()
-    expected_access = int(access.timestamp()) * 1_000_000_000 + access.microsecond * 1_000
-    expected_modified = int(modified.timestamp()) * 1_000_000_000 + modified.microsecond * 1_000
+    expected_access = _ns(access)
+    expected_modified = _ns(modified)
     assert observed.st_atime_ns == expected_access
     assert observed.st_mtime_ns == expected_modified
     assert resource.physical_profile is None
