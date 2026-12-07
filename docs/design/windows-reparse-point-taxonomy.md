@@ -94,7 +94,8 @@ Preserve existing `ScanResult.skipped` tuple semantics. Preserve the existing `"
 - Do not use a path prefix, drive letter, extension, or `st_dev` as a substitute for the native reparse tag.
 - Preserve provider-root checks and document that Windows remains path-based and subject to ancestor-path races.
 - POSIX symbolic-link handling and descriptor-anchored mount-boundary observations remain unchanged.
-- No content I/O, implicit mutation, polling changes, or new resource subclasses are introduced by this design.
+- The polling monitor continues treating skipped reparse entries as recoverable omissions; only its recognition of the new diagnostic reasons is extended, without changing polling strategy, lifecycle, or event semantics.
+- No content I/O, implicit mutation, polling redesign, or new resource subclasses are introduced by this design.
 
 ## 7. Acceptance tests
 
