@@ -142,7 +142,7 @@ def test_directory_scan_observation_records_are_immutable_and_validated():
         DirectoryEntryObservation, DirectoryScanObservation,
     )
 
-    info = Path("entry").lstat() if Path("entry").exists() else Path(".").stat()
+    info = Path(".").stat()
     entry = DirectoryEntryObservation(name="entry", info=info, mount_id=9)
     observation = DirectoryScanObservation(parent_mount_id=7, entries=[entry])
 
