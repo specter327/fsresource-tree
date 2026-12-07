@@ -16,7 +16,8 @@ from .providers import (
     LinuxProvider, TermuxProvider, WindowsProvider, ProviderLoader,
     detect_runtime_platform,
 )
-from .profile import FilesystemProfile, PhysicalProfile
+from .profile import FilesystemProfile, PhysicalFileIdentity, PhysicalProfile
+from .operations.hard_links import HardLinkGroup, hard_link_groups
 from .exceptions import (
     InvalidParentError,
     ResourceAlreadyRegisteredError,
@@ -44,6 +45,9 @@ __all__ = [
     "FilesystemProviderProtocol",
     "ProviderCapabilities",
     "PhysicalProfile",
+    "PhysicalFileIdentity",
+    "HardLinkGroup",
+    "hard_link_groups",
     "FilesystemProfile",
     "FilesystemResourceType",
     "resource_from_path",
