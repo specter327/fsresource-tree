@@ -1,6 +1,6 @@
 # Design: Windows reparse-point taxonomy
 
-**Status:** Implementation in progress; scanner classification is being added against the existing Python no-follow stat contract  
+**Status:** Implemented and validated; scanner classification uses the existing Python no-follow stat contract (Windows CI and Termux)  
 **Scope:** Phase 8.3 — distinguish symbolic links, Windows reparse points and mount points  
 **Compatibility target:** Windows first; GNU/Linux and Termux behavior must remain unchanged  
 **Related:** `docs/design/special-filesystem-entries.md`, `docs/design/mount-boundary-scan.md`
@@ -9,7 +9,7 @@
 
 Windows uses the reparse-point mechanism for several filesystem behaviors. The `FILE_ATTRIBUTE_REPARSE_POINT` attribute identifies that an entry is a reparse point, but it does not identify the behavior represented by that entry.
 
-The current scanner treats every reparse point as a generic "symbolic link or reparse point". This avoids following targets, but loses a meaningful distinction between:
+The previous scanner treated every reparse point as a generic "symbolic link or reparse point". This avoids following targets, but loses a meaningful distinction between:
 
 - Symbolic links (`IO_REPARSE_TAG_SYMLINK`).
 - Mount-point reparse points (`IO_REPARSE_TAG_MOUNT_POINT`), used by directory junctions and volume mount points.
@@ -115,6 +115,6 @@ Preserve existing `ScanResult.skipped` tuple semantics. Preserve the existing `"
 1. Use the `st_reparse_tag` already present in the Windows `lstat()` result; do not add a duplicate native acquisition layer or extend the provider observation record.
 2. Classify symbolic-link, mount-point, other, and unresolved reparse tags in `scan()`. Only the symbolic-link tag participates in the existing `symlink_policy`.
 3. Add platform-independent scanner contract tests using synthetic no-follow stat observations, then add Windows integration tests for real symbolic links and junctions.
-4. Run the full Windows CI matrix and the existing Linux/Termux suite. Do not mark the TODO complete until Windows behavior and unchanged POSIX behavior are verified.
+4. Validation completed: all six Ubuntu/Windows CI jobs passed on Python 3.11–3.13; Termux/Python 3.14 passed 239 tests with 26 skips and no failures. Termux emitted 27 pytest temporary-directory cleanup warnings associated with `test_readable_file_through_search_only_parent`; these are tracked separately for reproduction and diagnosis.
 
 The implementation must not alter resource subclasses, provider capabilities, POSIX scanning, recursion, exclusions, symlink-following defaults, provider mutation operations, content I/O, or polling.
