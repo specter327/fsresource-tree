@@ -51,6 +51,7 @@ Directory copy reproduces the modeled subtree only. Call `scan()` first when all
 - [x] Support recursive or shallow scans, name/callback exclusions and configurable error handling.
 - [x] Skip symbolic links, reparse points and unsupported special entries.
 - [x] Reuse matching resources and add newly discovered entries without silently pruning stale model children.
+- [x] Keep traversal, search and logical path operations in-memory.
 - [ ] Consider an explicit reconciliation/pruning operation only with separately documented destructive semantics.
 
 ## Phase 6 — Monitoring
