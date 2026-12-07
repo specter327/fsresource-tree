@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from fnmatch import fnmatchcase
-from math import isfinite
 from types import MappingProxyType
 from typing import TypeAlias
 
@@ -77,6 +76,10 @@ class FieldPredicate:
 
         if op == "has_bits" and field != "permissions":
             raise ValueError("has_bits is supported only for permissions")
+        if op in {"contains", "starts_with", "ends_with", "glob"} and field not in _STRING_FIELDS | {"native_attributes"}:
+            raise ValueError(f"{op} is supported only for string fields")
+        if op in {"lt", "lte", "gt", "gte"} and field not in _NUMERIC_FIELDS | _TIMESTAMP_FIELDS:
+            raise ValueError(f"{op} is supported only for numeric and timestamp fields")
         if field == "native_attributes":
             if op != "contains":
                 raise ValueError("native_attributes supports only exact contains matching")
@@ -85,7 +88,11 @@ class FieldPredicate:
                     or isinstance(value[1], bool) or not isinstance(value[1], int)):
                 raise TypeError("native_attributes contains value must be (key: str, value: int)")
             return
+        if field == "native_attributes" and op != "contains":
+            raise ValueError("native_attributes supports only exact contains matching")
         if op == "in":
+            if field == "native_attributes":
+                raise ValueError("native_attributes supports only exact contains matching")
             if isinstance(value, (str, bytes)) or not isinstance(value, (tuple, list, set, frozenset)):
                 raise TypeError("in requires a finite collection of field values")
             if not value:
@@ -222,7 +229,7 @@ def _field_value(resource: Resource, field: str, depth: int):
             return _UNKNOWN
         return _FORMATS.get(resource.extension.removeprefix(".").casefold(), _UNKNOWN)
 
-    profile = resource.physical_profile
+    profile = getattr(resource, "physical_profile", None)
     if not isinstance(profile, PhysicalProfile) or not profile.exists:
         return _UNKNOWN
     if field == "native_attributes":
