@@ -4,6 +4,7 @@ from .contract import FilesystemProviderProtocol, ProviderCapabilities, require_
 from .local import FilesystemProvider
 from .platforms import LinuxProvider, TermuxProvider, WindowsProvider, detect_runtime_platform
 from .loader import ProviderLoader
+from .scan import DirectoryEntryObservation, DirectoryScanObservation
 
 __all__ = [
     "FilesystemProvider",
@@ -15,4 +16,6 @@ __all__ = [
     "FilesystemProviderProtocol",
     "ProviderCapabilities",
     "require_provider_operation",
+    "DirectoryEntryObservation",
+    "DirectoryScanObservation",
 ]
