@@ -12,9 +12,9 @@ This is not an ACL editing API. On filesystems with POSIX ACLs, native chmod sem
 
 ## Platform scope
 
-The initial implementation is limited to GNU/Linux x86_64 with a 64-bit ABI, descriptor-relative provider root and an available `libc.syscall`. The Linux x86_64 syscall number for `fchmodat2` is allow-listed as 452. Other architectures, Android/Termux and Windows do not advertise the operation.
+The initial implementation is limited to GNU/Linux x86_64 with a 64-bit process ABI, descriptor-relative provider root and an available `libc.syscall`. The provider checks the process pointer width before advertising the capability; a 32-bit process on an x86_64 kernel remains unsupported. The Linux x86_64 syscall number for `fchmodat2` is allow-listed as 452. Other architectures, Android/Termux and Windows do not advertise the operation.
 
-The operation uses `fchmodat2(fd, empty-path, mode, AT_EMPTY_PATH)` on the same `O_PATH | O_NOFOLLOW` descriptor validated with `fstat()`. Directory resources additionally require `O_DIRECTORY`. The final object is never reopened by pathname.
+The operation uses `fchmodat2(fd, empty-path, mode, AT_EMPTY_PATH)` on the same `O_PATH | O_NOFOLLOW` descriptor validated with `fstat()`. Directory resources additionally require `O_DIRECTORY` when opening the final descriptor. The final object is never reopened by pathname.
 
 There is no fallback to `chmod(path)`, `fchmodat()`, `/proc/self/fd`, or an `O_RDONLY` descriptor with `fchmod()`. Missing native support raises `UnsupportedOperationError`.
 
