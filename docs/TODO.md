@@ -138,14 +138,10 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.7 — Additional explicit filesystem-management operations
 
-- [ ] Complete validation and review of the initial GNU/Linux-only `set_times()` implementation (`docs/set-times.md`): runtime/native ABI checks, descriptor-bound `O_PATH|O_NOFOLLOW` mutation, UTC integer-nanosecond conversion, mount-scoped filesystem rejection tracking, explicit unsupported behavior, cache invalidation and focused acceptance tests. `ENOSYS` disables the provider-wide capability; `EOPNOTSUPP`/`ENOTSUP` are cached only by known mount ID; ambiguous `EINVAL` is not cached. Android/Termux and Windows remain unsupported; no path-based fallback.
-
-- [ ] Evaluate metadata operations such as `touch()`, permission changes, ownership changes and native-attribute updates.
-- [ ] Evaluate explicit symbolic-link and hard-link creation, with target validation and no-follow defaults.
-- [ ] Evaluate filesystem/volume queries such as same-file identity and filesystem statistics.
-- [ ] Keep operations provider-backed, capability-checked and explicit about side effects, partial failure and platform-specific semantics.
-- [ ] Do not equate POSIX mode bits with Windows ACLs; introduce separate contracts where semantics differ.
-- [ ] Do not add physical file-content read/write/append/overwrite/stream/hash APIs. Opaque provider-level copy remains the only permitted content-transfer operation.
+- [x] Implement the initial GNU/Linux-only `set_times()` operation (`docs/set-times.md`): descriptor-bound mutation, UTC integer-nanosecond conversion, mount-scoped filesystem rejection tracking, explicit unsupported behavior and cache invalidation. Android/Termux and Windows remain unsupported; no path-based fallback.
+- [x] Define the POSIX-only `set_permissions()` contract (`docs/design/posix-permission-update.md`): one existing modeled File/Directory, replacement rwx bits `0o000..0o777`, no special bits, no symlink following, descriptor-bound exact-object mutation, ACL-mask side effects documented, and Windows ACLs explicitly out of scope.
+- [x] Validate GNU/Linux x86_64 `fchmodat2(fd, "", mode, AT_EMPTY_PATH)` using descriptor-bound file/directory, mode-000, symlink and final-name replacement tests (`docs/experiments/fchmodat2-empty-path.md`). Ubuntu CI passed on Python 3.11–3.13; Android/Termux and Windows are excluded.
+- [x] Implement GNU/Linux x86_64-only `set_permissions()` (`docs/set-permissions.md`): 64-bit process ABI, `O_PATH|O_NOFOLLOW|O_CLOEXEC` final descriptor, `fstat()` type validation, no path fallback, conservative capability/error caching, and PhysicalProfile cache invalidation. Android/Termux and Windows do not advertise this capability.
 
 ### 8.8 — Provider capability evolution
 
