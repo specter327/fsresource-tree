@@ -40,6 +40,7 @@ def test_public_exports_are_importable():
         "writable",
         "executable",
         "ScanResult",
+        "MountBoundary",
         "FilesystemChangeEvent",
         "FilesystemChangeType",
         "PollingMonitor",
