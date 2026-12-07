@@ -71,6 +71,38 @@ def test_set_ownership_changes_file_group_without_cap_chown(provider_and_root):
     assert resource.physical_profile is None
 
 
+def test_set_ownership_changes_uid_when_cap_chown_is_effective(provider_and_root):
+    if not _has_cap_chown():
+        pytest.skip("changing owner requires effective CAP_CHOWN")
+    _, root, root_path = provider_and_root
+    physical = root_path / "owner"
+    physical.touch()
+    resource = File("owner", parent=root)
+    requested_uid = 65534 if os.getuid() != 65534 else 65533
+
+    resource.set_ownership(requested_uid, None)
+
+    assert physical.stat().st_uid == requested_uid
+    assert physical.stat().st_gid == os.getgid()
+
+
+def test_set_ownership_changes_uid_and_gid_when_cap_chown_is_effective(provider_and_root):
+    if not _has_cap_chown():
+        pytest.skip("combined owner/group change requires effective CAP_CHOWN")
+    _, root, root_path = provider_and_root
+    physical = root_path / "combined"
+    physical.touch()
+    resource = File("combined", parent=root)
+    requested_uid = 65534 if os.getuid() != 65534 else 65533
+    requested_gid = 65534 if os.getgid() != 65534 else 65533
+
+    resource.set_ownership(requested_uid, requested_gid)
+
+    observed = physical.stat()
+    assert observed.st_uid == requested_uid
+    assert observed.st_gid == requested_gid
+
+
 def test_resource_method_changes_directory_group(provider_and_root):
     _, root, root_path = provider_and_root
     physical = root_path / "folder"
