@@ -166,6 +166,8 @@ class FilesystemProvider:
         self._set_times_disabled = False
         self._set_times_unsupported_mount_ids: set[int] = set()
         self._fchmodat2 = None
+        self._fchownat_libc = None
+        self._fchownat = None
         self._fchmodat2_number = 452
         if self._descriptor_mode:
             flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW
