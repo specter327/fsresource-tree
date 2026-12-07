@@ -203,6 +203,7 @@ def test_unsupported_mount_does_not_disable_other_mounts(provider_and_root, monk
     first = File("first", parent=root)
     second = File("second", parent=root)
     mount_by_inode = {
+        os.stat(root_path).st_ino: 100,
         os.stat(root_path / "first").st_ino: 101,
         os.stat(root_path / "second").st_ino: 202,
     }
