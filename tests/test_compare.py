@@ -170,7 +170,7 @@ def test_compare_skip_enumeration_error_suppresses_absence_conclusions(
         assert result.unobserved == ()
         assert result.type_conflicts == ()
         assert result.errors == (
-            ComparisonError(".", "PermissionError", "enumeration denied"),
+            ComparisonError(str(root.path()), "PermissionError", "enumeration denied"),
         )
         assert modeled.parent is root
     finally:
