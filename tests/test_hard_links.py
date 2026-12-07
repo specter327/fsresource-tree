@@ -187,6 +187,7 @@ def test_file_identity_preserves_directory_error_for_directory_entries(tmp_path)
         pytest.skip("POSIX file identity contract")
 
     physical = tmp_path / "root"
+    physical.mkdir()
     (physical / "directory").mkdir()
 
     root = Directory("root")
