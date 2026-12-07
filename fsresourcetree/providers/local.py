@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING
 from ..profile import FilesystemProfile, PhysicalFileIdentity, PhysicalProfile
 from ..exceptions import UnsupportedOperationError, UnsupportedPlatformError
 from .contract import ProviderCapabilities
+from .scan import DirectoryEntryObservation, DirectoryScanObservation
 
 if TYPE_CHECKING:
     from ..core.directory import Directory
@@ -202,6 +203,8 @@ class FilesystemProvider:
                     if hasattr(statvfs_result, native_name):
                         filesystem_fields.add(public_name)
                 if self._root_fd is not None:
+                    if self._filesystem_mount_id(self._root_fd) is not None:
+                        filesystem_fields.add("mount_id")
                     mount_details = self._filesystem_mount_details(self._root_fd)
                     if mount_details is not None:
                         filesystem_fields.update({"filesystem_type", "mount_point"})
@@ -355,28 +358,29 @@ class FilesystemProvider:
             raise ValueError("symbolic links and reparse points are not traversable")
         return True
 
-    def scan_entries(self, directory: Directory) -> tuple[tuple[str, os.stat_result, str | None], ...]:
-        """Enumerate one modeled directory through the provider boundary.
+    def scan_entries(self, directory: Directory) -> DirectoryScanObservation:
+        """Enumerate one directory and return descriptor-anchored mount IDs.
 
-        POSIX enumeration is anchored to a pinned directory descriptor. Child
-        directories are opened with O_NOFOLLOW and checked against the observed
-        inode before being accepted. Windows retains the provider's documented
-        path-based validation limitations.
+        POSIX parent and child IDs are read from the exact descriptors used
+        for enumeration and no-follow child identity verification. Windows
+        returns the same observation shape without mount identities.
         """
         from ..core.directory import Directory
 
         if not isinstance(directory, Directory):
             raise TypeError("directory must be a Directory")
         relative = self.relative_path(directory)
-        entries: list[tuple[str, os.stat_result, str | None]] = []
+        entries: list[DirectoryEntryObservation] = []
 
         if self.race_resistant:
             directory_fd = self._open_directory_fd(relative)
             try:
+                parent_mount_id = self._filesystem_mount_id(directory_fd)
                 for name in sorted(os.listdir(directory_fd), key=str.casefold):
                     self._segment(name)
                     info = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
                     target = None
+                    child_mount_id = None
                     if self._is_reparse_point(info):
                         if stat.S_ISLNK(info.st_mode):
                             target = os.readlink(name, dir_fd=directory_fd)
@@ -386,9 +390,6 @@ class FilesystemProvider:
                             ):
                                 raise OSError(f"filesystem entry changed during scan: {name}")
                     elif stat.S_ISDIR(info.st_mode):
-                        # O_PATH permits identity verification without requiring
-                        # read permission on the child directory. The directory will
-                        # be opened for enumeration only if recursion actually visits it.
                         identity_flags = getattr(os, "O_PATH", os.O_RDONLY)
                         child_fd = os.open(
                             name,
@@ -399,23 +400,32 @@ class FilesystemProvider:
                             opened = os.fstat(child_fd)
                             if (opened.st_dev, opened.st_ino) != (info.st_dev, info.st_ino):
                                 raise OSError(f"filesystem entry changed during scan: {name}")
+                            child_mount_id = self._filesystem_mount_id(child_fd)
                         finally:
                             os.close(child_fd)
-                    entries.append((name, info, target))
+                    entries.append(DirectoryEntryObservation(
+                        name=name,
+                        info=info,
+                        symlink_target=target,
+                        child_mount_id=child_mount_id,
+                    ))
             finally:
                 os.close(directory_fd)
-            return tuple(entries)
+            return DirectoryScanObservation(
+                parent_mount_id=parent_mount_id,
+                entries=tuple(entries),
+            )
 
-        # Windows currently uses path-based checks; this path is explicitly
-        # not represented as race-resistant by ProviderCapabilities.
         directory_path = self.resolve(directory, allow_missing=False)
         for name in sorted(os.listdir(directory_path), key=str.casefold):
             self._segment(name)
             path = directory_path / name
             info = path.lstat()
             target = os.readlink(path) if stat.S_ISLNK(info.st_mode) else None
-            entries.append((name, info, target))
-        return tuple(entries)
+            entries.append(DirectoryEntryObservation(
+                name=name, info=info, symlink_target=target,
+            ))
+        return DirectoryScanObservation(parent_mount_id=None, entries=tuple(entries))
 
     def _listdir_relative(self, relative: Path) -> set[str]:
         if self._root_fd is None:
@@ -1301,16 +1311,26 @@ class FilesystemProvider:
         return self._root / target_relative
 
     @staticmethod
-    def _filesystem_mount_details(directory_fd: int) -> tuple[str, str] | None:
-        """Resolve a directory descriptor to its mountinfo record, if available."""
+    def _filesystem_mount_id(directory_fd: int) -> int | None:
+        """Read the mount ID for an already-open descriptor, if procfs permits."""
         try:
             with open(f"/proc/self/fdinfo/{directory_fd}", encoding="utf-8") as stream:
-                mount_id = _parse_fdinfo_mount_id(stream.read())
+                return _parse_fdinfo_mount_id(stream.read())
+        except (OSError, UnicodeError, ValueError):
+            return None
+
+    @classmethod
+    def _filesystem_mount_details(cls, directory_fd: int) -> tuple[str, str] | None:
+        """Resolve a descriptor's mount ID to its mountinfo record, if available."""
+        mount_id = cls._filesystem_mount_id(directory_fd)
+        if mount_id is None:
+            return None
+        try:
             with open("/proc/self/mountinfo", encoding="utf-8") as stream:
                 return _parse_mountinfo(stream.read(), mount_id)
         except (OSError, UnicodeError, ValueError):
-            # Mount discovery is optional; procfs restrictions and topology
-            # races must not make a valid fstatvfs observation fail.
+            # Mountinfo topology failures must not suppress the independently
+            # observed mount ID or invalidate ordinary filesystem statistics.
             return None
 
     def filesystem_profile(self, directory: Directory) -> FilesystemProfile:
@@ -1332,6 +1352,7 @@ class FilesystemProvider:
                 if self._is_reparse_point(info) or not stat.S_ISDIR(info.st_mode):
                     raise NotADirectoryError(self._root / relative)
                 volume = os.fstatvfs(directory_fd)
+                mount_id = self._filesystem_mount_id(directory_fd)
                 mount_details = self._filesystem_mount_details(directory_fd)
             finally:
                 os.close(directory_fd)
@@ -1372,6 +1393,7 @@ class FilesystemProvider:
                 device_id=getattr(info, "st_dev", None),
                 filesystem_type=mount_details[0] if mount_details is not None else None,
                 mount_point=mount_details[1] if mount_details is not None else None,
+                mount_id=mount_id,
             )
 
         target = self.resolve(directory, allow_missing=False)

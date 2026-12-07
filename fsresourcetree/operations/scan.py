@@ -9,6 +9,7 @@ from ..core.directory import Directory
 from ..core.file import File
 from ..core.symbolic_link import SymbolicLink
 from ..providers import FilesystemProviderProtocol, require_provider_operation
+from ..providers.scan import DirectoryScanObservation
 
 
 def _normalize_symlink_target(target: str, *, windows: bool | None = None) -> str:
@@ -39,11 +40,37 @@ class _SymlinkPolicyError(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
+class MountBoundary:
+    """Point-in-time observation that a child directory crosses a mount."""
+
+    directory: Directory
+    parent_mount_id: int
+    child_mount_id: int
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.directory, Directory):
+            raise TypeError("directory must be a Directory")
+        for name in ("parent_mount_id", "child_mount_id"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{name} must be a non-negative integer")
+        if self.parent_mount_id == self.child_mount_id:
+            raise ValueError("mount boundary requires different mount IDs")
+
+
+@dataclass(frozen=True, slots=True)
 class ScanResult:
     """Immutable summary of one physical directory scan."""
     directory: Directory
     discovered: tuple[Directory | File | SymbolicLink, ...]
     skipped: tuple[tuple[str, str], ...]
+    mount_boundaries: tuple[MountBoundary, ...] = ()
+
+    def __post_init__(self) -> None:
+        boundaries = tuple(self.mount_boundaries)
+        if any(not isinstance(item, MountBoundary) for item in boundaries):
+            raise TypeError("mount_boundaries must contain MountBoundary values")
+        object.__setattr__(self, "mount_boundaries", boundaries)
 
     @property
     def count(self) -> int:
@@ -103,12 +130,17 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
 
     discovered: list[Directory | File | SymbolicLink] = []
     skipped: list[tuple[str, str]] = []
+    mount_boundaries: list[MountBoundary] = []
     stack: list[Directory] = [directory]
 
     while stack:
         current_model = stack.pop()
         try:
-            entries = enumerate_entries(current_model)
+            observation = enumerate_entries(current_model)
+            if not isinstance(observation, DirectoryScanObservation):
+                raise TypeError(
+                    "provider scan_entries() must return DirectoryScanObservation"
+                )
         except OSError as error:
             if on_error == "raise":
                 raise
@@ -116,7 +148,10 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
             continue
 
         current_path = resolve(current_model, allow_missing=False)
-        for name, info, target in entries:
+        for entry in observation.entries:
+            name = entry.name
+            info = entry.info
+            target = entry.symlink_target
             entry_path = str(current_path / name)
             try:
                 attributes = getattr(info, "st_file_attributes", 0)
@@ -184,6 +219,18 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                         )
                     discovered.append(resource)
 
+                if (
+                    is_directory
+                    and observation.parent_mount_id is not None
+                    and entry.child_mount_id is not None
+                    and observation.parent_mount_id != entry.child_mount_id
+                ):
+                    mount_boundaries.append(MountBoundary(
+                        directory=resource,
+                        parent_mount_id=observation.parent_mount_id,
+                        child_mount_id=entry.child_mount_id,
+                    ))
+
                 if is_directory and recursive:
                     stack.append(resource)
             except (OSError, ValueError, TypeError) as error:
@@ -197,7 +244,8 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
         directory=directory,
         discovered=tuple(discovered),
         skipped=tuple(skipped),
+        mount_boundaries=tuple(mount_boundaries),
     )
 
 
-__all__ = ["ScanResult", "scan"]
+__all__ = ["MountBoundary", "ScanResult", "scan"]
