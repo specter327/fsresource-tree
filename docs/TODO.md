@@ -30,7 +30,7 @@ The Linux and Termux classes currently share POSIX descriptor-relative behavior.
 - [x] Make cache updates explicit through `update_cache=True`.
 - [x] Distinguish an absent entry from permission and I/O failures.
 - [x] Implement `readable()`, `writable()` and `executable()` plus resource methods and aliases.
-- [ ] Extend common metadata only where the provider can report it accurately; preserve native details rather than fabricating portability.
+- [ ] Extend common metadata only where the provider can report it accurately; preserve native details rather than fabricating values.
 
 Access checks describe the current process identity and are advisory point-in-time observations. They are not authorization guarantees for later operations.
 
@@ -116,12 +116,15 @@ Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is 
 
 ### 8.5 — Inspection and in-memory queries
 
-- [ ] Evaluate a compositional `inspect()` API for obtaining a resource's current existence, type, metadata profile and access observations in one structured result.
-- [ ] Preserve explicit observation timestamps and distinguish unavailable data, unsupported capabilities and operational errors.
-- [ ] Keep access checks advisory and point-in-time; they must not be presented as authorization guarantees.
+Design proposal: `docs/design/resource-inspection.md` (stacked on PR #40); implementation and platform validation remain pending.
+
+- [x] Define the compositional `inspect()` contract for Directory and File resources, including existence, type, metadata and effective-access observations.
+- [x] Specify per-observation UTC timestamps and distinct available, unsupported, unavailable and operational-error states.
+- [x] Preserve the advisory, point-in-time semantics of access checks; they are not authorization guarantees.
+- [ ] Implement `Directory.inspect()` and `File.inspect()` with immutable structured results and no implicit cache update.
 - [ ] Extend in-memory search/filtering with explicit predicates for extension/format, size ranges, timestamps, permissions, ownership, native attributes, depth and name patterns.
 - [ ] Define AND/OR composition and validation for query predicates.
-- [ ] Keep model-only queries separate from operations that inspect the live filesystem; query execution must not introduce hidden physical mutations.
+- [x] Keep model-only queries separate from operations that inspect the live filesystem; query execution must not introduce hidden physical mutations.
 
 ### 8.6 — Tree and resource representations
 
