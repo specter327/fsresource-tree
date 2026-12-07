@@ -51,8 +51,8 @@ Prefer a precise `set_times()` contract over an overloaded `touch()` API.
 Proposed semantics:
 
 - Operate only on an existing modeled File or Directory.
-- Set access time and/or modification time explicitly; `None` means leave that field unchanged.
-- Accept timezone-aware datetimes and normalize to UTC at the API boundary.
+- Follow the dedicated `set_times()` design in `docs/design/set-times-operation.md` (PR #51): the initial API requires both access and modification timestamps. `None` is not an unchanged sentinel because `os.utime()` interprets it as the current time; partial updates are excluded to avoid read-modify-write races.
+- Accept timezone-aware datetimes and normalize to UTC at the API boundary; convert to integer nanoseconds without floating-point timestamp arithmetic.
 - Do not expose a creation-time setter: birth/creation time is not generally writable or portable.
 - Do not create missing files as a side effect. Physical creation remains the responsibility of `create()`.
 - Define nanosecond/precision loss as provider-specific observation, not as a guarantee that the exact input instant is preserved.
