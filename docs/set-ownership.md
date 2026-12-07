@@ -39,4 +39,15 @@ The resource's cached `PhysicalProfile` is invalidated after every native mutati
 
 The isolated native experiment is documented in `docs/experiments/fchownat-empty-path.md`. The implementation tests exercise the provider capability, file and directory group updates, validation, no-follow behavior, final-name replacement when `CAP_CHOWN` is available, mount-scoped rejection, runtime-level `ENOSYS`, permission failures, and cache invalidation.
 
-CI success does not imply that capability-gated privileged tests ran; skipped privileged cases must be reported separately. Android/Termux validation confirms only that the operation remains explicitly unsupported there.
+GitHub Actions run #594 completed all six Ubuntu/Windows jobs successfully:
+
+| Platform | Runtime | Result |
+|---|---|---:|
+| Ubuntu x86_64 | Python 3.11 | 359 passed, 15 skipped |
+| Ubuntu x86_64 | Python 3.12 | 359 passed, 15 skipped |
+| Ubuntu x86_64 | Python 3.13 | 359 passed, 15 skipped |
+| Windows | Python 3.11 | 262 passed, 112 skipped |
+| Windows | Python 3.12 | 262 passed, 112 skipped |
+| Windows | Python 3.13 | 262 passed, 112 skipped |
+
+CI success does not imply that capability-gated privileged tests ran; the UID-change, combined UID/GID, and final-name replacement tests skip when the runner lacks effective `CAP_CHOWN`. The Ubuntu baseline group-only operation passed. Android/Termux validation confirms only that the operation remains explicitly unsupported there.
