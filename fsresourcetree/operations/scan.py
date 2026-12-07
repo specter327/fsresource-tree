@@ -1,8 +1,8 @@
 """Physical directory discovery and model materialization."""
 from __future__ import annotations
+import math
 import os
 import stat
-import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
