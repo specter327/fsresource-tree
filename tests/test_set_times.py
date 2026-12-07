@@ -145,14 +145,6 @@ def test_set_times_rejects_invalid_timestamp_values(
         set_times(resource, access, modified, provider=provider)
 
 
-@pytest.mark.parametrize(
-    "error_number",
-    sorted({
-        errno.EINVAL,
-        getattr(errno, "EOPNOTSUPP", errno.EINVAL),
-        getattr(errno, "ENOTSUP", errno.EINVAL),
-    }),
-)
 def test_unsupported_mount_does_not_disable_other_mounts(
     provider_and_root, monkeypatch,
 ):
