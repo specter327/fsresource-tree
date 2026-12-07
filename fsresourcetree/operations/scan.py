@@ -2,6 +2,7 @@
 from __future__ import annotations
 import os
 import stat
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -99,7 +100,7 @@ class ScanResult:
             raise TypeError("completed must be a bool")
         if isinstance(self.elapsed_seconds, bool) or not isinstance(self.elapsed_seconds, (int, float)):
             raise TypeError("elapsed_seconds must be a number")
-        if not __import__("math").isfinite(self.elapsed_seconds) or self.elapsed_seconds < 0:
+        if not math.isfinite(self.elapsed_seconds) or self.elapsed_seconds < 0:
             raise ValueError("elapsed_seconds must be finite and non-negative")
 
     @property
