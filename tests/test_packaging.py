@@ -24,7 +24,7 @@ def test_public_exports_are_importable():
         "PhysicalEntryObservation", "readable", "writable", "executable",
         "ScanResult", "ScanEntryError", "MountBoundary", "FilesystemChangeEvent",
         "FilesystemChangeType", "PollingMonitor", "copy", "move", "rename",
-        "operations", "renderers", "set_times", "ResourceTreeError", "ResourceNotFoundError",
+        "operations", "renderers", "set_times", "set_permissions", "ResourceTreeError", "ResourceNotFoundError",
         "ResourceAlreadyRegisteredError", "InvalidParentError",
         "UnsupportedOperationError", "ProviderNotConfiguredError",
         "UnsupportedPlatformError", "Observation", "ResourceInspection",
