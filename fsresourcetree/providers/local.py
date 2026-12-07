@@ -16,6 +16,8 @@ import stat
 import sys
 import threading
 from datetime import datetime, timezone
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 
 class _Timespec(ctypes.Structure):
@@ -37,8 +39,6 @@ def _datetime_timespec(value: datetime) -> _Timespec:
     )
     seconds, remainder = divmod(nanoseconds, 1_000_000_000)
     return _Timespec(seconds, remainder)
-from pathlib import Path
-from typing import TYPE_CHECKING
 
 from ..profile import FilesystemProfile, PhysicalFileIdentity, PhysicalProfile
 from ..exceptions import UnsupportedOperationError, UnsupportedPlatformError
