@@ -160,6 +160,7 @@ class FilesystemProvider:
         self._libc = None
         self._utimensat = None
         self._set_times_disabled = False
+        self._set_times_unsupported_mount_ids: set[int] = set()
         if self._descriptor_mode:
             flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW
             descriptor = os.open(self._root, flags)
