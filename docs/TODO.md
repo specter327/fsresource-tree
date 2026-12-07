@@ -105,6 +105,8 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.4 — Discovery results and explicit reconciliation
 
+Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is documentation only; implementation remains blocked pending review.
+
 - [ ] Enrich `ScanResult` to distinguish newly discovered resources from reused resources and to report skipped entries and per-entry errors.
 - [ ] Evaluate examined-entry counts, counts by resource type, elapsed duration and whether the scan completed.
 - [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
