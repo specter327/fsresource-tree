@@ -331,10 +331,11 @@ def test_scan_records_directory_enumeration_errors_when_skipping(tmp_path, monke
         result = scan(root, provider=provider, on_error="skip")
         assert result.examined_count == 0
         assert result.completed is False
-        assert result.skipped == ((str(physical), "enumeration denied"),)
+        logical_path = str(root.path())
+        assert result.skipped == ((logical_path, "enumeration denied"),)
         assert result.errors == (
             ScanEntryError(
-                str(physical), "PermissionError", "enumeration denied"
+                logical_path, "PermissionError", "enumeration denied"
             ),
         )
     finally:
