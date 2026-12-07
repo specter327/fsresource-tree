@@ -142,7 +142,7 @@ def _physical_type(info, *, reparse: bool, tag: int | None) -> str:
 def compare(
     directory: Directory,
     *,
-    provider: FilesystemProviderProtocol,
+    provider: FilesystemProviderProtocol | None = None,
     on_error: str = "raise",
 ) -> ComparisonResult:
     """Compare one Directory's immediate physical entries with its model children.
@@ -154,6 +154,8 @@ def compare(
         raise TypeError("directory must be a Directory")
     if on_error not in {"raise", "skip"}:
         raise ValueError("on_error must be 'raise' or 'skip'")
+    if provider is None:
+        provider = directory._require_provider()
 
     exists = require_provider_operation(provider, "exists")
     enumerate_entries = require_provider_operation(provider, "scan_entries")
