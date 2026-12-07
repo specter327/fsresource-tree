@@ -18,12 +18,14 @@ def test_scan_reports_mount_boundary_from_parent_and_child_descriptors(
     root_path = tmp_path / "root"
     child_path = root_path / "mounted"
     child_path.mkdir(parents=True)
+    (child_path / "inside.txt").touch()
     root = Directory("root")
     child = Directory("mounted", parent=root)
     provider = FilesystemProvider(root_path, resource_root=root)
 
     root_inode = os.fstat(provider._root_fd).st_ino
     child_inode = child_path.stat().st_ino
+    assert root_path.stat().st_dev == child_path.stat().st_dev
 
     def mount_id_for_descriptor(descriptor):
         inode = os.fstat(descriptor).st_ino
@@ -35,12 +37,13 @@ def test_scan_reports_mount_boundary_from_parent_and_child_descriptors(
 
     monkeypatch.setattr(provider, "_filesystem_mount_id", mount_id_for_descriptor)
     try:
-        result = scan(root, provider=provider, recursive=False)
+        result = scan(root, provider=provider, recursive=True)
         assert result.mount_boundaries == (
             MountBoundary(child, parent_mount_id=101, child_mount_id=202),
         )
         assert result.mount_boundaries[0].directory is child
         assert root.find("mounted") is child
+        assert root.find("mounted", "inside") is not None
     finally:
         provider.close()
 
@@ -107,7 +110,7 @@ def test_scan_observation_records_are_immutable_and_validate_mount_ids(tmp_path)
         DirectoryEntryObservation("entry", info, child_mount_id=True)
 
 
-def test_mount_boundary_rejects_equal_mount_ids(tmp_path):
+def test_mount_boundary_rejects_equal_mount_ids():
     directory = Directory("mounted")
     with pytest.raises(ValueError, match="different mount IDs"):
         MountBoundary(directory, parent_mount_id=4, child_mount_id=4)
