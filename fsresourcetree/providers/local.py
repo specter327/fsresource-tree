@@ -1811,6 +1811,8 @@ class FilesystemProvider:
             and hasattr(os, "O_PATH")
             and hasattr(os, "O_NOFOLLOW")
             and ctypes.sizeof(ctypes.c_void_p) == 8
+            and ctypes.sizeof(ctypes.c_uint) == 4
+            and ctypes.sizeof(ctypes.c_int) == 4
             and getattr(os, "uname", lambda: None)() is not None
             and os.uname().machine.lower() in {"x86_64", "amd64"}
         ):
@@ -1840,6 +1842,8 @@ class FilesystemProvider:
             and not self._set_ownership_disabled
             and self._fchownat is not None
             and ctypes.sizeof(ctypes.c_void_p) == 8
+            and ctypes.sizeof(ctypes.c_uint) == 4
+            and ctypes.sizeof(ctypes.c_int) == 4
             and hasattr(os, "O_PATH")
             and self._root_fd is not None
         )
