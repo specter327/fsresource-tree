@@ -160,7 +160,7 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                     mount_tag = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
 
                     if tag == symlink_tag and is_symlink:
-                        reason = f"Windows symbolic-link reparse point (tag=0x{tag:08X})"
+                        reason = "symbolic link or reparse point"
                     elif tag == symlink_tag:
                         skipped.append((
                             entry_path,
