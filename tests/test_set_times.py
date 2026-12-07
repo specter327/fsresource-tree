@@ -164,9 +164,15 @@ def test_unsupported_mount_does_not_disable_other_mounts(
     first.profile(update_cache=True)
     access, modified = _times()
 
-    mount_ids = iter((101, 202, 101))
+    mount_by_inode = {
+        os.stat(root_path).st_ino: 99,
+        os.stat(root_path / "first").st_ino: 101,
+        os.stat(root_path / "second").st_ino: 202,
+    }
     monkeypatch.setattr(
-        provider, "_filesystem_mount_id", lambda descriptor: next(mount_ids)
+        provider,
+        "_filesystem_mount_id",
+        lambda descriptor: mount_by_inode[os.fstat(descriptor).st_ino],
     )
     native_calls = []
 
