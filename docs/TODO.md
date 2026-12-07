@@ -125,8 +125,8 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 - [x] Keep model-only queries separate from operations that inspect the live filesystem; query execution must not introduce hidden physical mutations.
 - [x] Define composable in-memory predicates for resource type, names, extension/format, cached physical size, timestamps, permissions, ownership, native attributes and relative depth (`docs/design/in-memory-resource-queries.md`, PR #43).
 - [x] Define AND/OR composition, three-valued handling of unavailable cached data, validation and deterministic result ordering (PR #43).
-- [x] Implement the immutable query API with provider-call isolation and regression tests (`feature/in-memory-resource-queries`; CI and Termux validation pending).
-- [ ] Validate the inspection API on GNU/Linux, Windows and real Termux; complete provider-contract and regression test matrices.
+- [x] Implement the immutable query API with provider-call isolation and regression tests (`feature/in-memory-resource-queries`). GitHub Actions: 6/6 Ubuntu/Windows jobs passed on Python 3.11–3.13; Termux/Python 3.14: 282 passed, 24 skipped, 0 failed.
+- [x] Validate the inspection API on GNU/Linux, Windows and real Termux; complete provider-contract and regression test matrices (PR #42 CI 6/6; Termux: 255 passed, 24 skipped).
 
 ### 8.6 — Tree and resource representations
 
