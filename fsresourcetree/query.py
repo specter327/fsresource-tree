@@ -88,8 +88,6 @@ class FieldPredicate:
                     or isinstance(value[1], bool) or not isinstance(value[1], int)):
                 raise TypeError("native_attributes contains value must be (key: str, value: int)")
             return
-        if field == "native_attributes" and op != "contains":
-            raise ValueError("native_attributes supports only exact contains matching")
         if op == "in":
             if field == "native_attributes":
                 raise ValueError("native_attributes supports only exact contains matching")
