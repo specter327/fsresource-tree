@@ -2,7 +2,7 @@
 
 **Status:** Native spike passes Ubuntu x86_64 CI; independent user-run GNU/Linux validation remains pending.
 **Scope:** Tests only. No public API, provider method, capability or production behavior is changed.
-**Related:** `docs/design/posix-permissions-operation.md`, Phase 8.7.
+**Related:** `docs/design/posix-permission-update.md`, Phase 8.7.
 
 ## Objective
 
@@ -26,16 +26,11 @@ The test invokes `syscall(2)` through the process libc. The initial ABI allow-li
 
 The native test skips when the architecture ABI is not allow-listed, `syscall(2)` is unavailable, or the runtime/kernel/filesystem rejects the required primitive. It does not fall back to `chmod(path)`, `fchmod()`, `/proc/self/fd`, or any other weaker mechanism.
 
-## Decision gate
+## Result and implementation boundary
 
-Do not implement `set_permissions()` until:
+The native acceptance tests passed on Ubuntu `x86_64` CI for Python 3.11, 3.12 and 3.13 (run #557). The implementation uses this validated ABI only: 64-bit process ABI, x86_64 syscall number 452, `fchmodat2` with `AT_EMPTY_PATH`, and no weaker fallback. Other architectures remain excluded until separately verified.
 
-1. The Linux CI jobs execute the native tests successfully on the supported architecture(s).
-2. The user validates the test module on the intended GNU/Linux runtime.
-3. The complete existing test suite remains green.
-4. The architecture allow-list and native ABI are explicitly accepted.
-
-Android/Termux and Windows remain excluded. A skipped native test is not evidence of support.
+The production implementation is tracked separately in PR #60. Independent user-run GNU/Linux validation remains outstanding; the Termux run below validates only the explicit unsupported-platform gate. Android/Termux and Windows remain excluded. A skipped native test is not evidence of support.
 
 ## Termux validation (user-run)
 
