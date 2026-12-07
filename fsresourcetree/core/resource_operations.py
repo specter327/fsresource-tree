@@ -76,6 +76,11 @@ class FilesystemResourceOperations:
         from ..operations.set_permissions import set_permissions
         return set_permissions(self, mode, provider=self._require_provider())
 
+    def set_ownership(self, uid: int | None, gid: int | None) -> None:
+        """Set this resource's numeric POSIX owner and/or group ID."""
+        from ..operations.set_ownership import set_ownership
+        return set_ownership(self, uid, gid, provider=self._require_provider())
+
     def create(self, *, recursive_children: bool = False) -> bool:
         from ..operations.create import create
         return create(self, provider=self._require_provider(), recursive_children=recursive_children)
