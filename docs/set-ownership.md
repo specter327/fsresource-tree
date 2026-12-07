@@ -39,15 +39,15 @@ The resource's cached `PhysicalProfile` is invalidated after every native mutati
 
 The isolated native experiment is documented in `docs/experiments/fchownat-empty-path.md`. The implementation tests exercise the provider capability, file and directory group updates, validation, no-follow behavior, final-name replacement when `CAP_CHOWN` is available, mount-scoped rejection, runtime-level `ENOSYS`, permission failures, and cache invalidation.
 
-GitHub Actions run #594 completed all six Ubuntu/Windows jobs successfully:
+GitHub Actions run [#602](https://github.com/specter327/fsresource-tree/actions/runs/47796227502) completed all seven jobs successfully:
 
 | Platform | Runtime | Result |
 |---|---|---:|
 | Ubuntu x86_64 | Python 3.11 | 360 passed, 15 skipped |
 | Ubuntu x86_64 | Python 3.12 | 360 passed, 15 skipped |
 | Ubuntu x86_64 | Python 3.13 | 360 passed, 15 skipped |
-| Windows | Python 3.11 | 262 passed, 112 skipped |
+| Windows | Python 3.11 | 262 passed, 113 skipped |
 | Windows | Python 3.12 | 262 passed, 112 skipped |
 | Windows | Python 3.13 | 262 passed, 112 skipped |
 
-A separate privileged Ubuntu job in GitHub Actions run [#600](https://github.com/specter327/fsresource-tree/actions/runs/47795921128) verified effective `CAP_CHOWN` and executed the three privileged cases (UID-only, combined UID/GID, and final-name replacement): **3 passed**. The regular Ubuntu matrix also passed the unprivileged current-group update. Android/Termux validation confirms only that the operation remains explicitly unsupported there.
+The privileged Ubuntu job in the same run verified effective `CAP_CHOWN` and executed the three privileged cases (UID-only, combined UID/GID, and final-name replacement): **3 passed**. The regular Ubuntu matrix also passed the unprivileged current-group update. The Termux test simulates the `TERMUX_VERSION` marker on Linux and verifies capability exclusion; real-device Termux execution remains a separate validation step.
