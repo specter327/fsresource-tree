@@ -1,7 +1,5 @@
 """Termux-specific capability contract for POSIX ownership mutation."""
 
-import os
-
 import pytest
 
 from fsresourcetree import Directory, UnsupportedOperationError
@@ -18,6 +16,6 @@ def test_termux_runtime_never_advertises_set_ownership(tmp_path, monkeypatch):
         assert provider.capabilities.platform == "termux"
         assert "set_ownership" not in provider.capabilities.operations
         with pytest.raises(UnsupportedOperationError):
-            root.set_ownership(None, os.getgid())
+            root.set_ownership(None, 0)
     finally:
         provider.close()
