@@ -77,7 +77,14 @@ If the platform/runtime cannot meet all four requirements, it must not advertise
 
 ### 5.3 Current platform assessment
 
-- **GNU/Linux and Termux:** The provider already pins a root directory descriptor and has descriptor-relative traversal helpers. This is useful but does not by itself prove that a final file/directory can be timestamped through the exact validated object. Implementation must identify and test a native handle-based primitive for regular files, child directories and the provider root. Do not assume that availability of os.utime, dir_fd or follow_symlinks alone satisfies the exact-object requirement.
+- **GNU/Linux and Termux — viable native candidate identified:** Linux `utimensat(2)` supports `AT_EMPTY_PATH` (since Linux 5.8). With an empty pathname, the call operates on the object referenced by `dirfd`, which may be an `O_PATH` descriptor. This provides a candidate that avoids opening file contents and avoids re-resolving the final path.
+  - Resolve parent directories from the provider's pinned root descriptor using the existing no-follow descriptor traversal (`_open_parent_fd(..., search_only=True)`).
+  - Open the final component relative to that parent with `O_PATH | O_NOFOLLOW | O_CLOEXEC`; for the provider root, duplicate the already-pinned root descriptor.
+  - Use `fstat()` on that descriptor to reject symbolic links/reparse points, special entries and a type inconsistent with the modeled File/Directory.
+  - Invoke libc `utimensat(fd, "", timespec_pair, AT_EMPTY_PATH)` on the same descriptor. Do not call `os.utime(fd)` for an `O_PATH` descriptor: Python's fd form maps to the descriptor-based timestamp API and is not the `AT_EMPTY_PATH` operation.
+  - Keep the descriptor open until the native call completes. Concurrent rename/replacement of the directory entry cannot redirect the operation to a replacement object because the call targets the opened object.
+  - This is a **candidate, not yet an implementation guarantee**. The runtime must verify the libc symbol/ABI, `AT_EMPTY_PATH` support, `O_PATH`, timestamp range and actual filesystem behavior. Linux kernels older than 5.8, Android libc/runtime combinations that cannot invoke the primitive, and filesystems that reject it must report unsupported operation; no path-based fallback.
+  - The provider's current root descriptor is already pinned. The final-component open must still validate the descriptor's `fstat()` type; if the descriptor refers to a symbolic link, reject it before the timestamp call.
 - **Windows:** The current provider uses path-based operations and does not expose a handle-based, root-confined timestamp mutation contract. Windows support remains unsupported until a separate handle-based design can guarantee reparse-point rejection, object identity and confined mutation.
 - **Other platforms/filesystems:** Unsupported unless the provider explicitly implements and tests the full contract.
 
@@ -134,7 +141,10 @@ The implementation increment must define the concrete exception/result represent
 ### Regression and platform validation
 - Existing create/delete/move/copy/profile/inspection/query/serialization behavior remains unchanged.
 - Existing polling monitor implementation, lifecycle, polling interval, event model and public API remain unchanged.
-- Linux and Windows CI must explicitly assert capability presence/absence based on implemented guarantees.
+- Linux CI must exercise the `O_PATH` + `utimensat(AT_EMPTY_PATH)` path, including files, nested directories, provider root, unreadable-but-owned files, symlink rejection and concurrent rename/replacement.
+- Linux CI must assert capability absence when `AT_EMPTY_PATH`, the libc entry point or required descriptor flags are unavailable; verify there is no path-based fallback.
+- Android/Termux must separately validate Bionic symbol/ABI availability, kernel support (including the pre-5.8 unsupported case where testable), and actual filesystem behavior on the user's device before advertising capability.
+- Windows CI must assert capability absence until a separate handle-based implementation meets the same contract.
 - Real Termux validation is required before advertising Linux/Termux support.
 
 ## 9. Non-goals
