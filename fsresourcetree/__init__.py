@@ -40,7 +40,7 @@ __all__ = [
     "FilesystemResourceType", "resource_from_path", "validate_path",
     "operations", "scan", "compare", "ComparisonResult", "ComparisonError",
     "ComparisonTypeConflict", "PhysicalEntryObservation", "readable", "writable",
-    "executable", "copy", "move", "rename", "set_times", "ScanResult", "ScanEntryError",
+    "executable", "copy", "move", "rename", "set_times", "set_permissions", "ScanResult", "ScanEntryError",
     "MountBoundary", "FilesystemChangeEvent", "FilesystemChangeType",
     "Observation", "ResourceInspection", "inspect_resource",
     "PollingMonitor", "renderers", "ResourceTreeError", "ResourceNotFoundError",
