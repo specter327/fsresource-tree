@@ -76,7 +76,7 @@ A mount-point reparse tag does not by itself prove whether the entry is a volume
 
 Do not add a registry of "recognized" tags in this increment. Only the symbolic-link and mount-point tags receive named classifications; every other successfully retrieved tag is reported as an opaque other reparse point, including tags that may be known to Windows or a third-party filter.
 
-Preserve existing `ScanResult.skipped` tuple semantics. Use stable reason strings such as `"Windows symbolic-link reparse point (tag=0xA000000C)"`, `"Windows mount-point reparse point (tag=0xA0000003)"`, `"Windows other reparse point (tag=0xXXXXXXXX)"`, and `"Windows reparse point tag unavailable"`. Do not add a new public diagnostic type or change the tuple shape in this increment.
+Preserve existing `ScanResult.skipped` tuple semantics. Preserve the existing `"symbolic link or reparse point"` reason for symbolic links because monitoring and existing callers rely on that exact diagnostic. Use distinct stable reasons for the new classifications: `"Windows mount-point reparse point (tag=0xA0000003)"`, `"Windows other reparse point (tag=0xXXXXXXXX)"`, and `"Windows reparse point tag unavailable"`. Do not change the `ScanResult.skipped` tuple shape. Do not add a new public diagnostic type or change the tuple shape in this increment.
 
 ## 5. Failure semantics
 
