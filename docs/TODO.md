@@ -92,12 +92,12 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 - [x] Implement Linux/Termux filesystem-type and mount-point discovery by correlating the queried directory descriptor's mount ID with procfs mountinfo; Windows discovery remains deferred.
 - [x] Keep operating-system identity separate from filesystem-format identity.
 - [x] Define behavior for mount boundaries, permissions, unavailable data and unsupported properties.
-- [ ] Complete Linux/Windows CI and real Termux validation.
+- [x] Complete Linux/Windows CI and real Termux validation (PR #31: six CI jobs passed; Termux: 215 passed, 20 skipped).
 
 ### 8.3 — Resource model extensions
 
 - [ ] Evaluate explicit representations for hard links, named pipes, device entries, mount points and other relevant filesystem entry types.
-- [ ] Define hard-link identity and shared physical-object semantics before introducing a resource class; do not model multiple names for one inode as independent physical objects without representing that relationship.
+- [x] Define POSIX hard-link identity and observed shared-object grouping without introducing a hard-link resource class; distinct names remain distinct File resources. Windows identity remains unsupported pending handle-based semantics.
 - [ ] Distinguish symbolic links, Windows reparse points and mount points without silently following targets.
 - [ ] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory`.
 - [ ] Add platform-specific contract and identity tests before enabling each type.
