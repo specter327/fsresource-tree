@@ -1,6 +1,6 @@
 # Design: Compositional resource inspection
 
-**Status:** Design drafted; implementation not started.  
+**Status:** Implemented in PR #42; CI and real Termux validation pending.  
 **Scope:** Phase 8.5 — one structured, read-only inspection of a modeled filesystem resource  
 **Dependencies:** PR #40 (read-only physical/model comparison)  
 **Related:** `docs/design/physical-metadata.md`, `docs/design/filesystem-volume-profile.md`, `docs/design/read-only-tree-comparison.md`, `docs/architecture.md`
