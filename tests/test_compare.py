@@ -29,7 +29,7 @@ def _provider(tmp_path):
 def test_compare_empty_directory_returns_empty_complete_result(tmp_path):
     physical, root, provider = _provider(tmp_path)
     try:
-        result = compare(root, provider=provider)
+        result = compare(root)
         assert isinstance(result, ComparisonResult)
         assert result.directory is root
         assert result.unmodeled == ()
