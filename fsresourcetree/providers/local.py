@@ -1725,7 +1725,9 @@ class FilesystemProvider:
             if not relative.parts:
                 descriptor = os.open(
                     ".",
-                    os.O_PATH | os.O_NOFOLLOW | getattr(os, "O_DIRECTORY", 0),
+                    os.O_PATH | os.O_NOFOLLOW
+                    | getattr(os, "O_DIRECTORY", 0)
+                    | getattr(os, "O_CLOEXEC", 0),
                     dir_fd=self._root_fd,
                 )
             else:
