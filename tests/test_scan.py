@@ -1,6 +1,6 @@
 import os
 import pytest
-from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider
+from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider, ScanEntryError
 from fsresourcetree.operations import scan
 
 def test_scan_materializes_nested_files_and_directories(tmp_path):
@@ -333,7 +333,7 @@ def test_scan_records_directory_enumeration_errors_when_skipping(tmp_path, monke
         assert result.completed is False
         assert result.skipped == ((str(physical), "enumeration denied"),)
         assert result.errors == (
-            __import__("fsresourcetree").ScanEntryError(
+            ScanEntryError(
                 str(physical), "PermissionError", "enumeration denied"
             ),
         )
