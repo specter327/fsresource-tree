@@ -1,6 +1,6 @@
 # Design: Discovery result accounting and explicit model comparison
 
-**Status:** Proposed; design review required before implementation.  
+**Status:** Implemented for scan-result accounting; read-only comparison and mutation design remain deferred.  
 **Scope:** Phase 8.4 — discovery results and explicit reconciliation  
 **Related:** `docs/design/mount-boundary-scan.md`, `docs/architecture.md`, `docs/TODO.md`
 
@@ -152,4 +152,4 @@ No reconciliation or pruning implementation is authorized by this design.
 5. Defer mutation/reconciliation design until the read-only comparison contract is reviewed.
 6. Run the complete Ubuntu/Windows CI matrix and real Termux test suite.
 
-Implementation must not begin until the result contract and compatibility rules have been reviewed.
+The scan-result accounting portion is implemented. Read-only comparison remains a separate future design; reconciliation/pruning remains unauthorized and deferred.
