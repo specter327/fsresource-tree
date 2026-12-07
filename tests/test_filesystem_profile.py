@@ -62,6 +62,7 @@ def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch)
     assert "available_bytes" in provider.capabilities.filesystem_fields
     mount_fields = {"filesystem_type", "mount_point"}
     advertised = provider.capabilities.filesystem_fields.intersection(mount_fields)
+    assert (observation.mount_id is not None) == ("mount_id" in provider.capabilities.filesystem_fields)
     assert advertised in (frozenset(), frozenset(mount_fields))
     assert (observation.filesystem_type is not None) == ("filesystem_type" in advertised)
     assert (observation.mount_point is not None) == ("mount_point" in advertised)
@@ -83,12 +84,14 @@ def test_filesystem_profile_is_serializable_and_immutable():
         fragment_size_bytes=100,
         preferred_io_block_size_bytes=4096,
         device_id=7,
+        mount_id=42,
     )
 
     serialized = profile.to_dict()
     assert serialized["observed_at"] == observed.isoformat()
     assert serialized["capacity_bytes"] == 1000
     assert serialized["available_bytes"] == 300
+    assert serialized["mount_id"] == 42
     assert serialized["filesystem_type"] is None
     with pytest.raises(FrozenInstanceError):
         profile.capacity_bytes = 2000
@@ -126,6 +129,7 @@ def test_windows_directory_filesystem_profile_does_not_fabricate_posix_fields(tm
     assert observation.available_blocks is None
     assert observation.fragment_size_bytes is None
     assert observation.preferred_io_block_size_bytes is None
+    assert observation.mount_id is None
     assert "capacity_bytes" in provider.capabilities.filesystem_fields
     assert "free_bytes" in provider.capabilities.filesystem_fields
     assert "available_bytes" not in provider.capabilities.filesystem_fields
