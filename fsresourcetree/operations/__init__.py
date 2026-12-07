@@ -32,7 +32,7 @@ from .walker import walk
 
 __all__ = [
     "ancestors", "executable", "copy", "create", "delete", "exists", "find",
-    "move", "path", "profile", "set_times", "hard_link_groups", "HardLinkGroup",
+    "move", "path", "profile", "set_times", "set_permissions", "hard_link_groups", "HardLinkGroup",
     "filesystem_profile", "readable", "rename", "scan", "ScanResult",
     "ScanEntryError", "MountBoundary", "compare", "ComparisonError",
     "ComparisonResult", "ComparisonTypeConflict", "PhysicalEntryObservation",
