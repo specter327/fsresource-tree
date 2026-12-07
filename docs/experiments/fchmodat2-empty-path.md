@@ -43,7 +43,7 @@ On Android/Termux, the focused module reported **6 skipped**. This is the expect
 
 The full suite reported **282 passed, 30 skipped, 27 pytest cleanup warnings**, with no test failures. The warnings were `OSError: [Errno 39] Directory not empty` during pytest temporary-directory cleanup under Termux. They are recorded as environmental cleanup warnings; this result does not establish their root cause.
 
-GNU/Linux native validation and CI execution remain pending.
+GNU/Linux native validation completed successfully in GitHub Actions run #557 on Ubuntu x86_64 / Python 3.11–3.13. The dependent production implementation is being validated separately in PR #57.
 
 
 ## GNU/Linux CI validation
