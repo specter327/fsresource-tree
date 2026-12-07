@@ -31,6 +31,7 @@ Introduce an immutable, slotted `FilesystemProfile` snapshot with these fields:
 | `device_id` | `int | None` | Device identity from the directory's metadata where available |
 | `filesystem_type` | `str | None` | Filesystem format only when a reliable native source is available |
 | `mount_point` | `str | None` | Mount point only when a reliable native source is available |
+| `mount_id` | `int | None` | Linux mount-namespace identifier observed from the directory descriptor; scoped to the originating namespace and observation time, never a resource UID |
 
 All optional fields remain `None` when unavailable. Zero is a valid observation. The snapshot is point-in-time and advisory.
 
@@ -84,7 +85,7 @@ The initial implementation does not query volume GUIDs, drive labels, filesystem
 
 Capabilities are determined by the actual runtime/native result support, not merely by the operating-system family. Each field is advertised independently. A field can be supported while a particular observation returns `None`, for example if the OS query omits it for that volume.
 
-Advertise `filesystem_type` and `mount_point` independently only when descriptor-to-mount-ID resolution is available at capability inspection time.
+Advertise `mount_id` when the provider can read it from the opened directory descriptor's procfs fdinfo. This capability is independent of mountinfo. Advertise `filesystem_type` and `mount_point` only when the mount ID can also be correlated with one unique mountinfo record. A mountinfo failure suppresses those two fields, not an already observed `mount_id`.
 
 ## 6. Failure behavior
 
@@ -142,4 +143,4 @@ Filesystem-format and mount-point discovery remain deferred. The full Linux/Wind
 
 ## 11. Mount identification follow-up
 
-Linux and Termux may populate `filesystem_type` and `mount_point` by resolving the already-open directory descriptor's mount ID through procfs. The implementation uses exact mount-ID matching, decodes the four mountinfo path escapes, rejects missing or duplicate matches, and treats procfs errors or topology races as unavailable optional metadata. The primary `fstatvfs()` observation remains authoritative and continues to succeed when mount discovery is unavailable. Windows remains unsupported for these two fields.
+Linux and Termux read `mount_id` directly from `/proc/self/fdinfo/<fd>` for the already-open directory descriptor. This field is independent of `/proc/self/mountinfo`: when that file is readable, the provider correlates the ID with exactly one mountinfo record to populate `filesystem_type` and `mount_point`, using exact ID matching and decoding the four mountinfo path escapes. Missing or malformed fdinfo suppresses `mount_id`; mountinfo lookup or topology failures suppress only filesystem type and mount point. The `mount_id` value is namespace-scoped and point-in-time, with `observed_at` recording the snapshot time; it is not a durable identifier. The primary `fstatvfs()` observation continues to succeed when optional procfs metadata is unavailable. Windows leaves all three fields unavailable.
