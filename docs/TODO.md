@@ -116,12 +116,13 @@ Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is 
 
 ### 8.5 — Inspection and in-memory queries
 
-Design proposal: `docs/design/resource-inspection.md` (stacked on PR #40); implementation and platform validation remain pending.
+Design and implementation: `docs/design/resource-inspection.md` (PR #41 design; PR #42 implementation). CI and real Termux validation pending.
 
 - [x] Define the compositional `inspect()` contract for Directory and File resources, including existence, type, metadata and effective-access observations.
 - [x] Specify per-observation UTC timestamps and distinct available, unsupported, unavailable and operational-error states.
 - [x] Preserve the advisory, point-in-time semantics of access checks; they are not authorization guarantees.
-- [ ] Implement `Directory.inspect()` and `File.inspect()` with immutable structured results and no implicit cache update.
+- [x] Implement `Directory.inspect()` and `File.inspect()` with immutable structured results and no implicit cache update (PR #42).
+- [ ] Validate the inspection API on GNU/Linux, Windows and real Termux; complete provider-contract and regression test matrices.
 - [ ] Extend in-memory search/filtering with explicit predicates for extension/format, size ranges, timestamps, permissions, ownership, native attributes, depth and name patterns.
 - [ ] Define AND/OR composition and validation for query predicates.
 - [x] Keep model-only queries separate from operations that inspect the live filesystem; query execution must not introduce hidden physical mutations.
