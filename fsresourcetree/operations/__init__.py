@@ -11,6 +11,7 @@ from .delete import delete
 from .exists import exists
 from .path import path
 from .profile import profile
+from .set_times import set_times
 from .hard_links import HardLinkGroup, hard_link_groups
 from .filesystem_profile import filesystem_profile
 from .relocate import copy, move, rename
@@ -30,7 +31,7 @@ from .walker import walk
 
 __all__ = [
     "ancestors", "executable", "copy", "create", "delete", "exists", "find",
-    "move", "path", "profile", "hard_link_groups", "HardLinkGroup",
+    "move", "path", "profile", "set_times", "hard_link_groups", "HardLinkGroup",
     "filesystem_profile", "readable", "rename", "scan", "ScanResult",
     "ScanEntryError", "MountBoundary", "compare", "ComparisonError",
     "ComparisonResult", "ComparisonTypeConflict", "PhysicalEntryObservation",
