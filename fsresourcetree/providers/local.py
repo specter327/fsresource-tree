@@ -366,6 +366,15 @@ class FilesystemProvider:
                     raise IsADirectoryError(self._root / relative)
                 raise ValueError("set_times supports only regular files and directories")
 
+            mount_id = self._filesystem_mount_id(descriptor)
+            if (
+                mount_id is not None
+                and mount_id in self._set_times_unsupported_mount_ids
+            ):
+                raise UnsupportedOperationError(
+                    "the resource mount does not support descriptor-bound set_times"
+                )
+
             times = (_Timespec * 2)(access, modification)
             try:
                 self._invoke_utimensat(descriptor, times)
@@ -376,21 +385,25 @@ class FilesystemProvider:
                 resource._physical_profile = None
                 if exc.errno == errno.ENOSYS:
                     # ENOSYS means the native syscall is unavailable in this
-                    # runtime/kernel, so the capability is globally absent.
+                    # runtime/kernel, independent of the target mount.
                     self._set_times_disabled = True
                     raise UnsupportedOperationError(
-                        "the active Linux runtime does not provide descriptor-bound set_times"
+                        "the Linux runtime does not provide descriptor-bound set_times"
                     ) from exc
-                if exc.errno in {
+                unsupported_errors = {
                     errno.EINVAL,
                     getattr(errno, "EOPNOTSUPP", errno.EINVAL),
                     getattr(errno, "ENOTSUP", errno.EINVAL),
-                }:
-                    # These errors can depend on the mounted filesystem or
-                    # the particular entry. Keep the provider-wide capability
-                    # available for resources on other filesystems.
+                }
+                if exc.errno in unsupported_errors:
+                    # These errors may be mount-specific. Cache a negative
+                    # result only when the opened descriptor has a known mount
+                    # identity; otherwise leave the provider capability intact
+                    # and avoid a potentially over-broad negative cache.
+                    if mount_id is not None:
+                        self._set_times_unsupported_mount_ids.add(mount_id)
                     raise UnsupportedOperationError(
-                        "the target filesystem or entry does not support descriptor-bound set_times"
+                        "the resource mount does not support descriptor-bound set_times"
                     ) from exc
                 raise
             resource._physical_profile = None
