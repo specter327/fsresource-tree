@@ -12,6 +12,7 @@ from .exists import exists
 from .path import path
 from .profile import profile
 from .set_times import set_times
+from .set_permissions import set_permissions
 from .hard_links import HardLinkGroup, hard_link_groups
 from .filesystem_profile import filesystem_profile
 from .relocate import copy, move, rename
