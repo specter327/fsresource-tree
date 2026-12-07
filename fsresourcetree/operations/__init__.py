@@ -21,6 +21,7 @@ from .compare import (
     PhysicalEntryObservation, compare,
 )
 from .monitor import FilesystemChangeEvent, FilesystemChangeType, PollingMonitor
+from ..inspection import Observation, ResourceInspection, inspect_resource
 from .walker import walk
 
 __all__ = [
@@ -30,5 +31,5 @@ __all__ = [
     "ScanEntryError", "MountBoundary", "compare", "ComparisonError",
     "ComparisonResult", "ComparisonTypeConflict", "PhysicalEntryObservation",
     "FilesystemChangeEvent", "FilesystemChangeType", "PollingMonitor",
-    "walk", "writable",
+    "walk", "writable", "Observation", "ResourceInspection", "inspect_resource",
 ]
