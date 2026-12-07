@@ -1,4 +1,7 @@
 import os
+import shutil
+import subprocess
+import sys
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -114,3 +117,41 @@ def test_mount_boundary_rejects_equal_mount_ids():
     directory = Directory("mounted")
     with pytest.raises(ValueError, match="different mount IDs"):
         MountBoundary(directory, parent_mount_id=4, child_mount_id=4)
+
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux bind-mount integration test")
+def test_linux_bind_mount_is_reported_even_when_device_id_is_unchanged(tmp_path):
+    mount = shutil.which("mount")
+    umount = shutil.which("umount")
+    if mount is None or umount is None:
+        pytest.skip("mount and umount utilities are unavailable")
+
+    root_path = tmp_path / "root"
+    source = root_path / "source"
+    target = root_path / "mounted"
+    source.mkdir(parents=True)
+    target.mkdir()
+    (source / "payload.txt").touch()
+
+    mounted = subprocess.run(
+        [mount, "--bind", str(source), str(target)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if mounted.returncode != 0:
+        pytest.skip(f"bind mounts are unavailable: {mounted.stderr.strip()}")
+
+    root = Directory("root")
+    provider = FilesystemProvider(root_path, resource_root=root)
+    try:
+        result = scan(root, provider=provider, recursive=False)
+        assert source.stat().st_dev == target.stat().st_dev
+        assert len(result.mount_boundaries) == 1
+        boundary = result.mount_boundaries[0]
+        assert boundary.directory is root.find("mounted")
+        assert boundary.parent_mount_id != boundary.child_mount_id
+    finally:
+        provider.close()
+        subprocess.run([umount, str(target)], check=True, capture_output=True)
