@@ -105,9 +105,9 @@ Preserve existing `ScanResult.skipped` tuple semantics. Use stable reason string
 5. An arbitrary other tag is reported as an opaque other reparse point, not a symbolic link.
 6. An unknown raw tag is preserved diagnostically and skipped without aborting the scan under the default behavior.
 7. A reparse flag with a missing, malformed, or inconsistent tag is reported as unresolved and is never materialized as an ordinary entry.
-9. No target is followed, and no entry outside the configured provider root is traversed under the documented path-based threat model; no race-free confinement claim is made.
-10. POSIX tests and behavior remain unchanged.
-11. Existing scan additive semantics, hierarchy invariants, serialization, and polling behavior remain unchanged.
+8. No target is followed, and no entry outside the configured provider root is traversed under the documented path-based threat model; no race-free confinement claim is made.
+9. POSIX tests and behavior remain unchanged.
+10. Existing scan additive semantics, hierarchy invariants, serialization, and polling behavior remain unchanged.
 
 ## 8. Implementation sequence and gate
 
