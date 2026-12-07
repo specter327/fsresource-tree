@@ -1,6 +1,6 @@
 # Design: Special filesystem entries and physical identity
 
-**Status:** POSIX hard-link identity and observed grouping implemented; other resource extensions remain design-only  
+**Status:** POSIX hard-link identity and observed grouping implemented; Windows reparse-tag scan classification implemented in PR #37 pending platform validation; other resource extensions remain design-only  
 **Scope:** Phase 8.3 of docs/TODO.md  
 **Compatibility target:** GNU/Linux, Termux and Windows  
 **Out of scope:** Content I/O, following links, polling changes, implicit filesystem mutation
@@ -56,7 +56,7 @@ Linux/Termux can identify a queried directory's mount using the descriptor-ancho
 
 The mount identity and mount-point path are namespace-scoped, point-in-time observations. Procfs restrictions and mount topology races make this metadata optional. Failure to identify a mount must not break ordinary directory discovery.
 
-Windows volume mount points and junctions are reparse-point variants. They require native reparse-tag/handle semantics; treating every reparse point as a symbolic link is incorrect. Windows mount-point classification remains unsupported until those semantics are implemented and tested.
+Windows volume mount points and junctions are reparse-point variants. Python exposes their native reparse tag through the no-follow `stat_result.st_reparse_tag` field; the scanner classification is implemented in PR #37 and remains subject to Windows CI validation. Treating every reparse point as a symbolic link is incorrect. The `IO_REPARSE_TAG_MOUNT_POINT` tag does not distinguish junctions from volume mount points.
 
 This design does not change the current scanner's traversal behavior. Any future option to stop, cross, or reject mount boundaries must be explicit and must preserve current behavior by default unless a separately reviewed compatibility change approves otherwise.
 
