@@ -391,19 +391,24 @@ class FilesystemProvider:
                         "the Linux runtime does not provide descriptor-bound set_times"
                     ) from exc
                 unsupported_errors = {
-                    errno.EINVAL,
                     getattr(errno, "EOPNOTSUPP", errno.EINVAL),
                     getattr(errno, "ENOTSUP", errno.EINVAL),
                 }
                 if exc.errno in unsupported_errors:
-                    # These errors may be mount-specific. Cache a negative
-                    # result only when the opened descriptor has a known mount
-                    # identity; otherwise leave the provider capability intact
-                    # and avoid a potentially over-broad negative cache.
+                    # These errors describe an unsupported operation on this
+                    # mount. Cache the negative result only when mount identity
+                    # is known; never poison the provider-wide capability.
                     if mount_id is not None:
                         self._set_times_unsupported_mount_ids.add(mount_id)
                     raise UnsupportedOperationError(
                         "the resource mount does not support descriptor-bound set_times"
+                    ) from exc
+                if exc.errno == errno.EINVAL:
+                    # EINVAL is ambiguous: it may reflect an invalid syscall
+                    # interface or an entry-specific condition. Do not infer a
+                    # mount-wide or provider-wide capability failure.
+                    raise UnsupportedOperationError(
+                        "descriptor-bound set_times was rejected for this resource; support remains undetermined"
                     ) from exc
                 raise
             resource._physical_profile = None
