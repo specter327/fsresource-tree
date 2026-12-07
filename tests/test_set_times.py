@@ -145,8 +145,16 @@ def test_set_times_rejects_invalid_timestamp_values(
         set_times(resource, access, modified, provider=provider)
 
 
-def test_unsupported_native_result_disables_capability_and_invalidates_cache(
-    provider_and_root, monkeypatch,
+@pytest.mark.parametrize(
+    "error_number",
+    sorted({
+        errno.EINVAL,
+        getattr(errno, "EOPNOTSUPP", errno.EINVAL),
+        getattr(errno, "ENOTSUP", errno.EINVAL),
+    }),
+)
+def test_filesystem_specific_rejection_does_not_disable_provider_capability(
+    provider_and_root, monkeypatch, error_number,
 ):
     provider, root, root_path = provider_and_root
     (root_path / "payload").touch()
@@ -155,10 +163,30 @@ def test_unsupported_native_result_disables_capability_and_invalidates_cache(
     access, modified = _times()
 
     def unsupported(descriptor, times):
-        raise OSError(errno.EINVAL, os.strerror(errno.EINVAL))
+        raise OSError(error_number, os.strerror(error_number))
 
     monkeypatch.setattr(provider, "_invoke_utimensat", unsupported)
-    with pytest.raises(UnsupportedOperationError, match="filesystem"):
+    with pytest.raises(UnsupportedOperationError, match="target filesystem or entry"):
+        resource.set_times(access, modified)
+
+    assert resource.physical_profile is None
+    assert "set_times" in provider.capabilities.operations
+
+
+def test_missing_native_syscall_disables_capability_and_invalidates_cache(
+    provider_and_root, monkeypatch,
+):
+    provider, root, root_path = provider_and_root
+    (root_path / "payload").touch()
+    resource = File("payload", parent=root)
+    resource.profile(update_cache=True)
+    access, modified = _times()
+
+    def unavailable(descriptor, times):
+        raise OSError(errno.ENOSYS, os.strerror(errno.ENOSYS))
+
+    monkeypatch.setattr(provider, "_invoke_utimensat", unavailable)
+    with pytest.raises(UnsupportedOperationError, match="runtime"):
         resource.set_times(access, modified)
 
     assert resource.physical_profile is None
