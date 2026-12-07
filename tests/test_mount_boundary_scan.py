@@ -144,8 +144,9 @@ def test_linux_bind_mount_is_reported_even_when_device_id_is_unchanged(tmp_path)
         pytest.skip(f"bind mounts are unavailable: {mounted.stderr.strip()}")
 
     root = Directory("root")
-    provider = FilesystemProvider(root_path, resource_root=root)
+    provider = None
     try:
+        provider = FilesystemProvider(root_path, resource_root=root)
         result = scan(root, provider=provider, recursive=False)
         assert source.stat().st_dev == target.stat().st_dev
         assert len(result.mount_boundaries) == 1
@@ -153,5 +154,6 @@ def test_linux_bind_mount_is_reported_even_when_device_id_is_unchanged(tmp_path)
         assert boundary.directory is root.find("mounted")
         assert boundary.parent_mount_id != boundary.child_mount_id
     finally:
-        provider.close()
+        if provider is not None:
+            provider.close()
         subprocess.run([umount, str(target)], check=True, capture_output=True)
