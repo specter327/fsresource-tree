@@ -1,6 +1,6 @@
 # Design: Special filesystem entries and physical identity
 
-**Status:** POSIX hard-link identity and observed grouping implemented; other resource extensions remain design-only  
+**Status:** POSIX hard-link identity and observed grouping, Linux/Termux mount-boundary observations, and Windows reparse-tag scan classification implemented and validated (PR #37); other resource extensions remain design-only  
 **Scope:** Phase 8.3 of docs/TODO.md  
 **Compatibility target:** GNU/Linux, Termux and Windows  
 **Out of scope:** Content I/O, following links, polling changes, implicit filesystem mutation
@@ -56,7 +56,7 @@ Linux/Termux can identify a queried directory's mount using the descriptor-ancho
 
 The mount identity and mount-point path are namespace-scoped, point-in-time observations. Procfs restrictions and mount topology races make this metadata optional. Failure to identify a mount must not break ordinary directory discovery.
 
-Windows volume mount points and junctions are reparse-point variants. They require native reparse-tag/handle semantics; treating every reparse point as a symbolic link is incorrect. Windows mount-point classification remains unsupported until those semantics are implemented and tested.
+Windows volume mount points and junctions are reparse-point variants. Python exposes their native reparse tag through the no-follow `stat_result.st_reparse_tag` field; scanner classification is implemented and validated in PR #37. Treating every reparse point as a symbolic link is incorrect. The `IO_REPARSE_TAG_MOUNT_POINT` tag does not distinguish junctions from volume mount points.
 
 This design does not change the current scanner's traversal behavior. Any future option to stop, cross, or reject mount boundaries must be explicit and must preserve current behavior by default unless a separately reviewed compatibility change approves otherwise.
 
@@ -83,7 +83,7 @@ Keep the work incremental; each item requires its own tests and review:
 1. **Hard-link observation contract — implemented:** `PhysicalFileIdentity` represents a provider-scoped POSIX `(st_dev, st_ino)` observation. `hard_link_groups(resources, provider=...)` groups only the supplied, already materialized `File` resources. The provider uses descriptor-relative no-follow stat; Windows does not advertise `file_identity`. Each call obtains fresh observations; no persistent index or volume-wide inventory is maintained.
 2. **Mount-point scan classification:** use descriptor-anchored mount IDs on Linux/Termux to mark mount-boundary directories without changing default traversal. Define Windows reparse-tag handling separately.
 3. **Special terminal entries:** add only the individual FIFO/socket/device representations that have a clear use case and safe metadata contract. Keep all such entries non-openable and non-copyable by default.
-4. **Windows reparse-point taxonomy:** implement only after native tag and handle semantics are specified and covered by Windows tests.
+4. **Windows reparse-point taxonomy — implemented:** classify from Python's no-follow `st_reparse_tag`; only the symbolic-link tag uses `symlink_policy`, while mount-point and unknown tags remain skipped. Windows integration tests and the full CI matrix pass.
 
 Do not combine all four increments into one implementation or capability flag.
 

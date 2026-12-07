@@ -154,11 +154,50 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                 reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
                 is_symlink = stat.S_ISLNK(info.st_mode)
                 is_reparse_point = bool(attributes & reparse_flag)
-                if is_symlink or is_reparse_point:
+                if is_reparse_point:
+                    tag = getattr(info, "st_reparse_tag", None)
+                    symlink_tag = getattr(stat, "IO_REPARSE_TAG_SYMLINK", 0xA000000C)
+                    mount_tag = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
+
+                    if tag == symlink_tag and is_symlink:
+                        reason = "symbolic link or reparse point"
+                    elif tag == symlink_tag:
+                        skipped.append((
+                            entry_path,
+                            "Windows reparse point tag unavailable",
+                        ))
+                        continue
+                    elif tag == mount_tag:
+                        skipped.append((
+                            entry_path,
+                            f"Windows mount-point reparse point (tag=0x{tag:08X})",
+                        ))
+                        continue
+                    elif (
+                        isinstance(tag, int)
+                        and not isinstance(tag, bool)
+                        and 0 <= tag <= 0xFFFFFFFF
+                    ):
+                        skipped.append((
+                            entry_path,
+                            f"Windows other reparse point (tag=0x{tag:08X})",
+                        ))
+                        continue
+                    else:
+                        skipped.append((
+                            entry_path,
+                            "Windows reparse point tag unavailable",
+                        ))
+                        continue
+                elif is_symlink:
                     reason = "symbolic link or reparse point"
+                else:
+                    reason = None
+
+                if is_symlink and reason is not None:
                     if symlink_policy == "raise":
                         raise _SymlinkPolicyError(f"{reason}: {entry_path}")
-                    if symlink_policy == "accept" and is_symlink:
+                    if symlink_policy == "accept":
                         if name in excluded_names or (
                             exclude is not None and exclude(name, False)
                         ):
@@ -179,6 +218,9 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                             )
                             discovered.append(resource)
                         continue
+                    skipped.append((entry_path, reason))
+                    continue
+                if reason is not None:
                     skipped.append((entry_path, reason))
                     continue
 
