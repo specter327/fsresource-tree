@@ -196,10 +196,44 @@ def test_einval_is_not_cached_as_unsupported(provider_and_root, monkeypatch):
     assert "set_ownership" in provider.capabilities.operations
 
 
+def test_unsupported_mount_does_not_disable_other_mounts(provider_and_root, monkeypatch):
+    provider, root, root_path = provider_and_root
+    (root_path / "first").touch()
+    (root_path / "second").touch()
+    first = File("first", parent=root)
+    second = File("second", parent=root)
+    mount_by_inode = {
+        os.stat(root_path / "first").st_ino: 101,
+        os.stat(root_path / "second").st_ino: 202,
+    }
+    monkeypatch.setattr(
+        provider,
+        "_filesystem_mount_id",
+        lambda descriptor: mount_by_inode[os.fstat(descriptor).st_ino],
+    )
+    calls = []
+
+    def reject_first_mount(descriptor, uid, gid):
+        calls.append(descriptor)
+        if len(calls) == 1:
+            raise OSError(errno.EOPNOTSUPP, os.strerror(errno.EOPNOTSUPP))
+
+    monkeypatch.setattr(provider, "_invoke_fchownat", reject_first_mount)
+    with pytest.raises(UnsupportedOperationError, match="filesystem"):
+        first.set_ownership(None, os.getgid())
+    assert "set_ownership" in provider.capabilities.operations
+    second.set_ownership(None, os.getgid())
+    assert len(calls) == 2
+    with pytest.raises(UnsupportedOperationError, match="mount 101"):
+        first.set_ownership(None, os.getgid())
+    assert len(calls) == 2
+
+
 def test_permission_error_is_not_converted_to_unsupported(provider_and_root, monkeypatch):
     provider, root, root_path = provider_and_root
     (root_path / "payload").touch()
     resource = File("payload", parent=root)
+    resource.profile(update_cache=True)
 
     def denied(descriptor, uid, gid):
         raise OSError(errno.EPERM, os.strerror(errno.EPERM))
@@ -207,6 +241,7 @@ def test_permission_error_is_not_converted_to_unsupported(provider_and_root, mon
     monkeypatch.setattr(provider, "_invoke_fchownat", denied)
     with pytest.raises(PermissionError):
         resource.set_ownership(None, os.getgid())
+    assert resource.physical_profile is None
 
 
 def test_termux_runtime_never_advertises_set_ownership(tmp_path, monkeypatch):
