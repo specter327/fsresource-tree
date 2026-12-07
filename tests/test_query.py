@@ -333,3 +333,12 @@ def test_query_compares_aware_timestamps_after_utc_normalization():
 
     assert result.matched == (later,)
     assert result.indeterminate == (IndeterminateMatch(root, ("last_modified_time",)),)
+
+
+def test_deeply_nested_query_expressions_are_evaluated_iteratively():
+    root = Directory("root")
+    expression = FieldPredicate("name", "eq", "root")
+    for _ in range(1500):
+        expression = AllOf(expression)
+
+    assert query_resources(root, expression).matched == (root,)
