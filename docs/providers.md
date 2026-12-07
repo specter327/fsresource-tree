@@ -112,3 +112,12 @@ Volume fields are advertised independently in `ProviderCapabilities.filesystem_f
 On runtimes where procfs exposes the required metadata, the provider correlates the queried directory descriptor's `mnt_id` from `/proc/self/fdinfo/<fd>` with the exact mount ID in `/proc/self/mountinfo`. It reports the kernel filesystem-type token and the mount point in the current process mount namespace. This is descriptor-correlated and distinguishes bind mounts that share a device.
 
 The discovery fields are optional: inaccessible procfs, malformed or ambiguous records, detached mounts and mount-table races leave `filesystem_type` and `mount_point` as `None` without suppressing the successful descriptor-relative `fstatvfs()` statistics. Their capability names are advertised only when the provider can resolve the configured root descriptor at capability inspection time. Windows does not advertise or implement these fields.
+
+
+## POSIX hard-link identity observations
+
+On GNU/Linux and Termux, the provider advertises the `file_identity` operation only when descriptor-relative POSIX stat is available. It observes a regular file's `(st_dev, st_ino)` pair through the configured root using no-follow, descriptor-relative lookup. It does not open or read file contents. Windows does not advertise this operation.
+
+The public `hard_link_groups(resources, provider=...)` query accepts an explicit iterable of already materialized `File` resources and returns only groups containing at least two supplied resources with matching identities. It rejects duplicate resource objects, non-File values and missing or non-regular entries. It does not search the volume, discover unmodeled names, or interpret `st_nlink` as a count of names found by the model.
+
+Each query obtains fresh observations. The identity pair and returned groups are point-in-time, provider-scoped observations; they are not durable resource identifiers, are not persisted, and may become stale after filesystem mutation. Separate hard-link names remain separate `File` resources with independent UIDs and parent relationships.
