@@ -31,7 +31,7 @@ The query API must make field selection, operators, composition, missing-data be
 - No changes to polling/monitor strategy, lifecycle, events or public API.
 - No authorization or security decision based on cached permissions or ownership metadata.
 
-## 4. Public API proposal
+## 4. Public API
 
 Add an independent query expression model and one execution function:
 
@@ -50,7 +50,7 @@ for resource in result.matched:
     print(resource.name)
 ```
 
-Proposed immutable, slotted types:
+The public immutable, slotted types are:
 
 - `FieldPredicate(field, operator, value)`: one validated leaf predicate.
 - `AllOf(*predicates)`: logical conjunction; requires at least one child.
@@ -67,7 +67,7 @@ query_resources(
 ) -> QueryResult
 ```
 
-The exact constructor ergonomics may be refined during implementation, but the expression tree and evaluation semantics below are normative. Do not overload `find()` with a second return type or change its existing exact-name contract.
+The constructor contract is fixed: `AllOf` and `AnyOf` accept one or more positional child expressions. Do not overload `find()` with a second return type or change its existing exact-name contract.
 
 ## 5. Query scope and traversal
 
@@ -128,7 +128,7 @@ Validation occurs when constructing the expression, before traversal:
 
 - Unknown fields and unsupported field/operator combinations raise `ValueError`.
 - Invalid field value types raise `TypeError`; booleans are not accepted as integers.
-- Numeric bounds must be finite where floating-point values are accepted; integer metadata fields should use integers.
+- Numeric metadata operands are non-negative integers; booleans are rejected.
 - Timestamp operands must be timezone-aware datetimes and are normalized to UTC.
 - `in` requires a non-empty finite collection of values valid for the field.
 - Glob patterns use deterministic, case-sensitive matching against a single resource name/filename; path separators are not interpreted as traversal.
