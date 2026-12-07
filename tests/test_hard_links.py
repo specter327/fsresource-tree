@@ -122,6 +122,9 @@ def test_hard_link_query_rejects_duplicate_or_non_file_resources(tmp_path):
 
 
 def test_hard_link_query_propagates_missing_file(tmp_path):
+    if os.name != "posix":
+        pytest.skip("hard-link identity contract is POSIX-specific")
+
     physical = tmp_path / "root"
     physical.mkdir()
     root = Directory("root")
