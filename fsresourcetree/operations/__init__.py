@@ -15,8 +15,8 @@ from .hard_links import HardLinkGroup, hard_link_groups
 from .filesystem_profile import filesystem_profile
 from .relocate import copy, move, rename
 from .search import find
-from .scan import MountBoundary, ScanResult, scan
+from .scan import MountBoundary, ScanEntryError, ScanResult, scan
 from .monitor import FilesystemChangeEvent, FilesystemChangeType, PollingMonitor
 from .walker import walk
 
-__all__ = ["ancestors", "executable", "copy", "create", "delete", "exists", "find", "move", "path", "profile", "hard_link_groups", "HardLinkGroup", "filesystem_profile", "readable", "rename", "scan", "ScanResult", "MountBoundary", "FilesystemChangeEvent", "FilesystemChangeType", "PollingMonitor", "walk", "writable"]
+__all__ = ["ancestors", "executable", "copy", "create", "delete", "exists", "find", "move", "path", "profile", "hard_link_groups", "HardLinkGroup", "filesystem_profile", "readable", "rename", "scan", "ScanResult", "ScanEntryError", "MountBoundary", "FilesystemChangeEvent", "FilesystemChangeType", "PollingMonitor", "walk", "writable"]
