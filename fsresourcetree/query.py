@@ -200,17 +200,6 @@ class QueryResult:
         return self.evaluated_count - len(self.matched) - len(self.indeterminate)
 
 
-def _resource_depth(resource: Resource, root: Resource) -> int:
-    depth = 0
-    current = resource
-    while current is not root:
-        current = current.parent
-        if current is None:
-            raise ValueError("walk yielded a resource outside the query root")
-        depth += 1
-    return depth
-
-
 def _field_value(resource: Resource, field: str, depth: int):
     if field == "resource_type":
         return resource.TYPE
@@ -309,9 +298,17 @@ def query_resources(resource: Resource, expression: QueryExpression) -> QueryRes
     matched: list[Resource] = []
     indeterminate: list[IndeterminateMatch] = []
     evaluated = 0
+    depths = {id(resource): 0}
     for node in walk(resource):
         evaluated += 1
-        depth = _resource_depth(node, resource)
+        if node is resource:
+            depth = 0
+        else:
+            parent_depth = depths.get(id(node.parent))
+            if parent_depth is None:
+                raise ValueError("walk yielded a resource outside the query root")
+            depth = parent_depth + 1
+        depths[id(node)] = depth
         outcome, fields = _evaluate(node, expression, depth)
         if outcome is True:
             matched.append(node)
