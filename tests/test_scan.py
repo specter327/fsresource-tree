@@ -448,7 +448,14 @@ def test_windows_junction_is_reported_as_mount_point_and_not_traversed(tmp_path)
             str(junction),
             "Windows mount-point reparse point (tag=0xA0000003)",
         ),)
+
+        # The new reason taxonomy must remain a recoverable scan skip for
+        # the existing polling monitor.
+        monitor = root.enable_monitor(interval=0.05)
+        assert monitor.enabled
+        assert root.disable_monitor(timeout=2)
     finally:
+        root.disable_monitor(timeout=2)
         provider.close()
 
 
