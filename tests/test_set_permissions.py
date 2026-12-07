@@ -33,6 +33,8 @@ def test_linux_provider_advertises_fchmodat2_on_validated_x86_64_runtime(provide
     provider, _, _ = provider_and_root
     if os.uname().machine.lower() not in {"x86_64", "amd64"}:
         pytest.skip("fchmodat2 syscall number has not been validated for this architecture")
+    if ctypes.sizeof(ctypes.c_void_p) != 8:
+        pytest.skip("fchmodat2 syscall ABI is validated only for 64-bit processes")
     assert "set_permissions" in provider.capabilities.operations
     assert provider._fchmodat2 is not None
 
