@@ -24,7 +24,7 @@ def test_public_exports_are_importable():
         "PhysicalEntryObservation", "readable", "writable", "executable",
         "ScanResult", "ScanEntryError", "MountBoundary", "FilesystemChangeEvent",
         "FilesystemChangeType", "PollingMonitor", "copy", "move", "rename",
-        "operations", "renderers", "ResourceTreeError", "ResourceNotFoundError",
+        "operations", "renderers", "set_times", "ResourceTreeError", "ResourceNotFoundError",
         "ResourceAlreadyRegisteredError", "InvalidParentError",
         "UnsupportedOperationError", "ProviderNotConfiguredError",
         "UnsupportedPlatformError", "Observation", "ResourceInspection",
@@ -39,7 +39,7 @@ def test_public_exports_are_importable():
 def test_runtime_subpackages_are_importable():
     for module in (
         "fsresourcetree.core", "fsresourcetree.operations",
-        "fsresourcetree.operations.monitor", "fsresourcetree.operations.hard_links",
+        "fsresourcetree.operations.monitor", "fsresourcetree.operations.set_times", "fsresourcetree.operations.hard_links",
         "fsresourcetree.operations.compare", "fsresourcetree.providers",
         "fsresourcetree.providers.contract", "fsresourcetree.providers.local",
         "fsresourcetree.providers.platforms", "fsresourcetree.providers.loader",
