@@ -243,3 +243,62 @@ def test_open_descriptor_is_not_redirected_by_final_name_replacement(tmp_path):
         if descriptor is not None:
             os.close(descriptor)
         os.close(root_fd)
+
+
+
+def test_diagnose_utimensat_path_vs_regular_fd_vs_o_path(tmp_path, capsys):
+    """Report which utimensat invocation form is supported on this runtime.
+
+    Unlike the capability tests above, EINVAL is recorded rather than treated
+    as a skip. Run with pytest -s to see the diagnostic matrix.
+    """
+    function = _native_utimensat()
+    item = tmp_path / "diagnostic.bin"
+    item.write_bytes(b"diagnostic")
+
+    # Distinct, valid timestamps make it possible to verify each successful
+    # invocation independently. All are owned by the test process.
+    cases = [
+        ("pathname", -100, os.fsencode(item), 0, 1_700_001_000_123_456_789),
+    ]
+    regular_fd = os.open(item, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0))
+    path_fd = _open_path(
+        item,
+        _O_PATH | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
+    )
+    try:
+        cases.extend(
+            [
+                ("regular_fd_empty_path", regular_fd, b"", _AT_EMPTY_PATH,
+                 1_700_001_100_123_456_789),
+                ("o_path_empty_path", path_fd, b"", _AT_EMPTY_PATH,
+                 1_700_001_200_123_456_789),
+            ]
+        )
+
+        outcomes = []
+        for name, dirfd, pathname, flags, base_ns in cases:
+            times = (_Timespec * 2)(
+                _timespec(base_ns),
+                _timespec(base_ns + 1_000_000),
+            )
+            ctypes.set_errno(0)
+            result = function(dirfd, pathname, times, flags)
+            if result == 0:
+                observed = os.stat(item, follow_symlinks=False)
+                expected = (base_ns, base_ns + 1_000_000)
+                actual = (observed.st_atime_ns, observed.st_mtime_ns)
+                outcome = f"success (timestamps_match={actual == expected})"
+            else:
+                error = ctypes.get_errno()
+                outcome = f"errno={error} ({os.strerror(error)})"
+            outcomes.append((name, outcome))
+
+        print("utimensat diagnostic:")
+        for name, outcome in outcomes:
+            print(f"  {name}: {outcome}")
+
+        assert len(outcomes) == 3
+    finally:
+        os.close(path_fd)
+        os.close(regular_fd)
