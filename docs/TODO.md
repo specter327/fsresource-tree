@@ -138,10 +138,12 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.7 — Additional explicit filesystem-management operations
 
-- [ ] Evaluate metadata operations such as `touch()`, permission changes, ownership changes and native-attribute updates.
+- [x] Inventory existing metadata and filesystem observations; document explicit management-operation boundaries and platform-specific semantics (`docs/design/explicit-filesystem-management-operations.md`, PR #50).
+- [x] Define the `set_times()` contract before implementation, including mandatory access/modification timestamps, UTC normalization, exact-object/no-follow requirements, cache invalidation and uncertain-outcome semantics (`docs/design/set-times-operation.md`, PR #51).
+- [x] Decide the initial `set_times()` implementation scope: GNU/Linux only, conditional on runtime/kernel/libc/filesystem capability checks and descriptor-bound acceptance tests. Android/Termux is excluded after the tested device returned `EINVAL` for both descriptor-bound variants; its successful pathname variant is not a safe fallback. Windows and other platforms remain unsupported until they have independently validated handle/descriptor strategies. Do not infer capability from `sys.platform` and do not use path-based fallback.
+- [ ] Evaluate POSIX permission changes, ownership changes and platform-specific native-attribute updates as separate contracts.
 - [ ] Evaluate explicit symbolic-link and hard-link creation, with target validation and no-follow defaults.
-- [ ] Evaluate filesystem/volume queries such as same-file identity and filesystem statistics.
-- [ ] Keep operations provider-backed, capability-checked and explicit about side effects, partial failure and platform-specific semantics.
+- [x] Record existing same-file identity and filesystem/volume statistics as implemented read-only observations.
 - [ ] Do not equate POSIX mode bits with Windows ACLs; introduce separate contracts where semantics differ.
 - [ ] Do not add physical file-content read/write/append/overwrite/stream/hash APIs. Opaque provider-level copy remains the only permitted content-transfer operation.
 
