@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
+
 from fsresourcetree import (
     Directory,
     File,
@@ -132,3 +134,23 @@ def test_provider_protocol_does_not_require_unsupported_methods():
         assert "delete" in str(error)
     else:
         raise AssertionError("unsupported provider operation must fail explicitly")
+
+
+def test_directory_scan_observation_records_are_immutable_and_validated():
+    from dataclasses import FrozenInstanceError
+    from fsresourcetree.providers import (
+        DirectoryEntryObservation, DirectoryScanObservation,
+    )
+
+    info = Path(".").stat()
+    entry = DirectoryEntryObservation(name="entry", info=info, mount_id=9)
+    observation = DirectoryScanObservation(parent_mount_id=7, entries=[entry])
+
+    assert observation.entries == (entry,)
+    assert observation.parent_mount_id == 7
+    with pytest.raises(FrozenInstanceError):
+        entry.mount_id = 10
+    with pytest.raises(ValueError):
+        DirectoryEntryObservation(name="entry", info=info, mount_id=-1)
+    with pytest.raises(TypeError):
+        DirectoryScanObservation(parent_mount_id=7, entries=[object()])

@@ -112,3 +112,138 @@ def test_scan_requires_existing_physical_directory(tmp_path):
             scan(missing, provider=provider)
     finally:
         provider.close()
+
+
+def test_scan_reports_descriptor_observed_mount_boundary_and_reuses_directory(
+    tmp_path, monkeypatch,
+):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
+    physical = tmp_path / "root"
+    mounted = physical / "mounted"
+    mounted.mkdir(parents=True)
+    (mounted / "inside.txt").touch()
+    root = Directory("root")
+    existing = Directory("mounted", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+    root_inode = physical.stat().st_ino
+    mounted_inode = mounted.stat().st_ino
+
+    def observed_mount_id(descriptor):
+        inode = os.fstat(descriptor).st_ino
+        if inode == root_inode:
+            return 101
+        if inode == mounted_inode:
+            return 202
+        raise AssertionError("mount ID requested for an unexpected descriptor")
+
+    monkeypatch.setattr(provider, "_filesystem_mount_id", observed_mount_id)
+    try:
+        result = scan(root, provider=provider)
+        assert len(result.mount_boundaries) == 1
+        boundary = result.mount_boundaries[0]
+        assert boundary.directory is existing
+        assert boundary.parent_mount_id == 101
+        assert boundary.child_mount_id == 202
+        assert root.find("mounted") is existing
+        assert isinstance(existing.find("inside"), File)
+    finally:
+        provider.close()
+
+
+def test_scan_does_not_report_boundary_when_mount_ids_are_equal(tmp_path, monkeypatch):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
+    physical = tmp_path / "root"
+    (physical / "ordinary").mkdir(parents=True)
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    monkeypatch.setattr(provider, "_filesystem_mount_id", lambda descriptor: 77)
+    try:
+        result = scan(root, provider=provider)
+        assert result.mount_boundaries == ()
+    finally:
+        provider.close()
+
+
+def test_scan_omits_boundary_when_either_mount_id_is_unavailable(tmp_path, monkeypatch):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
+    physical = tmp_path / "root"
+    (physical / "child").mkdir(parents=True)
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    monkeypatch.setattr(provider, "_filesystem_mount_id", lambda descriptor: None)
+    try:
+        result = scan(root, provider=provider)
+        assert result.mount_boundaries == ()
+        assert isinstance(root.find("child"), Directory)
+    finally:
+        provider.close()
+
+
+def test_scan_exclusions_do_not_emit_mount_boundaries(tmp_path, monkeypatch):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
+    physical = tmp_path / "root"
+    (physical / "excluded").mkdir(parents=True)
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    root_inode = physical.stat().st_ino
+    monkeypatch.setattr(
+        provider,
+        "_filesystem_mount_id",
+        lambda descriptor: 1 if os.fstat(descriptor).st_ino == root_inode else 2,
+    )
+    try:
+        result = scan(root, provider=provider, excluded_names={"excluded"})
+        assert result.mount_boundaries == ()
+        assert root.find("excluded") is None
+    finally:
+        provider.close()
+
+
+def test_path_based_scan_observation_has_no_mount_identity(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    (physical / "child").mkdir(parents=True)
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    monkeypatch.setattr(provider, "_descriptor_mode", False)
+    try:
+        observation = provider.scan_entries(root)
+        assert observation.parent_mount_id is None
+        assert len(observation.entries) == 1
+        assert observation.entries[0].name == "child"
+        assert observation.entries[0].mount_id is None
+        result = scan(root, provider=provider)
+        assert result.mount_boundaries == ()
+    finally:
+        provider.close()
+
+
+def test_shallow_scan_reports_immediate_mount_boundary_without_descending(
+    tmp_path, monkeypatch,
+):
+    if os.name != "posix":
+        pytest.skip("descriptor mount ID observations require POSIX")
+    physical = tmp_path / "root"
+    (physical / "mount" / "nested").mkdir(parents=True)
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    root_inode = physical.stat().st_ino
+    mount_inode = (physical / "mount").stat().st_ino
+
+    def observed_mount_id(descriptor):
+        inode = os.fstat(descriptor).st_ino
+        return 10 if inode == root_inode else 20 if inode == mount_inode else 30
+
+    monkeypatch.setattr(provider, "_filesystem_mount_id", observed_mount_id)
+    try:
+        result = scan(root, provider=provider, recursive=False)
+        assert len(result.mount_boundaries) == 1
+        assert result.mount_boundaries[0].directory is root.find("mount")
+        assert result.mount_boundaries[0].parent_mount_id == 10
+        assert result.mount_boundaries[0].child_mount_id == 20
+        assert root.find("mount").children == ()
+    finally:
+        provider.close()

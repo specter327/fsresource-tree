@@ -34,6 +34,49 @@ class ProviderCapabilities:
         object.__setattr__(self, "filesystem_fields", frozenset(self.filesystem_fields))
 
 
+@dataclass(frozen=True, slots=True)
+class DirectoryEntryObservation:
+    """One no-follow directory-entry observation captured by a provider."""
+
+    name: str
+    info: object
+    symlink_target: str | None = None
+    mount_id: int | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.name, str) or not self.name:
+            raise ValueError("directory entry name must be a non-empty string")
+        if self.info is None or not hasattr(self.info, "st_mode"):
+            raise TypeError("directory entry info must expose st_mode")
+        if self.symlink_target is not None and not isinstance(self.symlink_target, str):
+            raise TypeError("symlink_target must be a string or None")
+        if self.mount_id is not None and (
+            isinstance(self.mount_id, bool) or not isinstance(self.mount_id, int)
+            or self.mount_id < 0
+        ):
+            raise ValueError("mount_id must be a non-negative integer or None")
+
+
+@dataclass(frozen=True, slots=True)
+class DirectoryScanObservation:
+    """Immutable descriptor-scoped observation of one directory enumeration."""
+
+    parent_mount_id: int | None
+    entries: tuple[DirectoryEntryObservation, ...]
+
+    def __post_init__(self) -> None:
+        if self.parent_mount_id is not None and (
+            isinstance(self.parent_mount_id, bool)
+            or not isinstance(self.parent_mount_id, int)
+            or self.parent_mount_id < 0
+        ):
+            raise ValueError("parent_mount_id must be a non-negative integer or None")
+        entries = tuple(self.entries)
+        if any(not isinstance(entry, DirectoryEntryObservation) for entry in entries):
+            raise TypeError("entries must contain DirectoryEntryObservation records")
+        object.__setattr__(self, "entries", entries)
+
+
 @runtime_checkable
 class FilesystemProviderProtocol(Protocol):
     """Structural interface consumed by filesystem operation services."""
@@ -62,6 +105,8 @@ def require_provider_operation(provider: FilesystemProviderProtocol, operation: 
 
 
 __all__ = [
+    "DirectoryEntryObservation",
+    "DirectoryScanObservation",
     "FilesystemProviderProtocol",
     "ProviderCapabilities",
     "require_provider_operation",
