@@ -1414,7 +1414,7 @@ class FilesystemProvider:
                 "descriptor-relative POSIX file identity is unavailable"
             )
         relative = self.relative_path(resource)
-        info = self._stat_relative(relative)
+        info = self._stat_relative(relative, search_only=True)
         if self._is_reparse_point(info):
             raise ValueError("cannot identify a symbolic link or reparse point")
         if stat.S_ISDIR(info.st_mode):

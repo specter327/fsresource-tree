@@ -1,4 +1,5 @@
 import os
+import stat
 
 import pytest
 
@@ -197,3 +198,33 @@ def test_file_identity_preserves_directory_error_for_directory_entries(tmp_path)
             provider.file_identity(directory_entry)
     finally:
         provider.close()
+
+
+
+def test_file_identity_works_through_search_only_parent(tmp_path):
+    if os.name != "posix" or not (
+        hasattr(os, "O_PATH") or hasattr(os, "O_SEARCH")
+    ):
+        pytest.skip("search-only directory descriptors are unavailable")
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        pytest.skip("root privileges bypass the directory permission scenario")
+
+    physical = tmp_path / "root"
+    nested = physical / "search-only"
+    nested.mkdir(parents=True)
+    target = nested / "known.txt"
+    target.touch()
+    original_mode = stat.S_IMODE(nested.stat().st_mode)
+
+    root = Directory("root")
+    search_only = Directory("search-only", parent=root)
+    resource = File("known", extension="txt", parent=search_only)
+
+    try:
+        with FilesystemProvider(physical, resource_root=root) as provider:
+            nested.chmod(0o111)
+            identity = provider.file_identity(resource)
+            assert identity.device_id == target.stat().st_dev
+            assert identity.inode == target.stat().st_ino
+    finally:
+        nested.chmod(original_mode)

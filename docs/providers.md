@@ -116,7 +116,7 @@ The discovery fields are optional: inaccessible procfs, malformed or ambiguous r
 
 ## POSIX hard-link identity observations
 
-On GNU/Linux and Termux, the provider advertises the `file_identity` operation only when descriptor-relative POSIX stat is available. It observes a regular file's `(st_dev, st_ino)` pair through the configured root using no-follow, descriptor-relative lookup. It does not open or read file contents. Windows does not advertise this operation.
+On GNU/Linux and Termux, the provider advertises the `file_identity` operation only when descriptor-relative POSIX stat is available. It observes a regular file's `(st_dev, st_ino)` pair through the configured root using no-follow, descriptor-relative lookup. Known entries can be inspected through search-only parent directories; directory-listing permission is not required. It does not open or read file contents. Windows does not advertise this operation.
 
 The public `hard_link_groups(resources, provider=...)` query accepts an explicit iterable of already materialized `File` resources and returns only groups containing at least two supplied resources with matching identities. It rejects duplicate resource objects and non-File values, propagates missing-entry errors, preserves `IsADirectoryError` for directories, and raises `UnsupportedOperationError` for other non-regular entries such as FIFOs. It does not search the volume, discover unmodeled names, or interpret `st_nlink` as a count of names found by the model.
 
