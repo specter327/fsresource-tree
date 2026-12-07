@@ -1352,6 +1352,7 @@ class FilesystemProvider:
                 if self._is_reparse_point(info) or not stat.S_ISDIR(info.st_mode):
                     raise NotADirectoryError(self._root / relative)
                 volume = os.fstatvfs(directory_fd)
+                mount_id = self._filesystem_mount_id(directory_fd)
                 mount_details = self._filesystem_mount_details(directory_fd)
             finally:
                 os.close(directory_fd)
@@ -1392,7 +1393,7 @@ class FilesystemProvider:
                 device_id=getattr(info, "st_dev", None),
                 filesystem_type=mount_details[0] if mount_details is not None else None,
                 mount_point=mount_details[1] if mount_details is not None else None,
-                mount_id=self._filesystem_mount_id(directory_fd),
+                mount_id=mount_id,
             )
 
         target = self.resolve(directory, allow_missing=False)
