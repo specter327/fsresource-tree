@@ -138,7 +138,7 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.7 — Additional explicit filesystem-management operations
 
-- [x] Implement the initial GNU/Linux-only `set_times()` operation with runtime/native ABI checks, descriptor-bound `O_PATH|O_NOFOLLOW` mutation, UTC integer-nanosecond conversion, explicit unsupported behavior, cache invalidation and focused acceptance tests (`docs/set-times.md`). Android/Termux and Windows remain unsupported; no path-based fallback.
+- [ ] Complete validation and review of the initial GNU/Linux-only `set_times()` implementation (`docs/set-times.md`): runtime/native ABI checks, descriptor-bound `O_PATH|O_NOFOLLOW` mutation, UTC integer-nanosecond conversion, explicit unsupported behavior, cache invalidation and focused acceptance tests. Android/Termux and Windows remain unsupported; no path-based fallback.
 
 - [ ] Evaluate metadata operations such as `touch()`, permission changes, ownership changes and native-attribute updates.
 - [ ] Evaluate explicit symbolic-link and hard-link creation, with target validation and no-follow defaults.
