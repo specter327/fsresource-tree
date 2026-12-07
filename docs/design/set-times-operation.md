@@ -1,0 +1,150 @@
+# Design: Explicit timestamp mutation with set_times()
+
+**Status:** Design proposal; no runtime API or provider mutation is implemented.  
+**Scope:** Phase 8.7 — first metadata-mutation increment  
+**Related:** docs/design/explicit-filesystem-management-operations.md, docs/security-mutation.md, docs/providers.md
+
+## 1. Decision summary
+
+Introduce a narrowly scoped set_times() operation for an existing modeled File or Directory, subject to provider capability and a strict no-follow guarantee.
+
+The public operation requires both access and modification timestamps. It does not accept None, does not mean “now”, and does not create an entry. Creation time/birth time is not writable through this API.
+
+A provider may advertise set_times only when it can:
+- confine the operation to the configured provider root;
+- bind the mutation to the exact non-symlink filesystem object validated for the modeled resource;
+- avoid following a final symbolic link or any symbolic-link/reparse-point parent;
+- distinguish a definite pre-mutation failure from an outcome that may have changed physical state.
+
+If the active runtime/provider cannot prove those guarantees, set_times() must raise UnsupportedOperationError. A path-based fallback is forbidden.
+
+## 2. Why both timestamps are mandatory
+
+Python's os.utime() accepts an access/modification pair. Passing None for either field means “use the current time”; it does not mean “leave unchanged”.
+
+A one-field update implemented by first reading the other timestamp and then writing both would introduce a read-modify-write race: another process could change the supposedly preserved timestamp between the observation and mutation. It would also make the result depend on timestamp precision and filesystem rounding.
+
+Therefore the initial API is:
+
+    resource.set_times(
+        access_time: datetime,
+        modification_time: datetime,
+    ) -> None
+
+Both arguments are required keyword-only parameters. A later partial-update API would need a native primitive that truly updates one field without reading and rewriting the other; it must not be emulated by this operation.
+
+## 3. Input contract
+
+- Accept only datetime.datetime instances.
+- Reject naive datetimes and values whose utcoffset() is None.
+- Normalize both values to UTC before provider dispatch.
+- Reject None, booleans, numeric timestamps, strings and implicit “current time” sentinels.
+- Convert to integer nanoseconds using integer arithmetic from the UTC epoch; do not use floating-point datetime.timestamp() * 1e9.
+- Python datetime carries microsecond resolution. The API therefore promises no more than microsecond input precision. Filesystems may store less precision; a later profile() may report rounded values.
+- Reject values outside the representable range of the provider's native timestamp interface before mutation. Native range errors must not be silently clamped.
+- No implicit timestamp rounding policy is added beyond the provider's documented native representation.
+
+The API does not expose creation/birth time, POSIX ctime/metadata-change time, or Windows creation time as writable fields.
+
+## 4. Resource and model semantics
+
+- Accept only existing modeled File and Directory instances.
+- Reject SymbolicLink and all unsupported/special physical entry types.
+- The modeled resource must be bound to the provider through the existing resource/provider resolution mechanism.
+- The physical entry must exist when the operation begins. Missing entries raise FileNotFoundError; no file or directory is created.
+- A modeled resource whose physical entry has been replaced by a symbolic link, reparse point, or incompatible entry type is rejected.
+- The provider root is a valid Directory target. Its pinned root identity must be used; it must not be reconstructed from an unchecked path.
+- The operation changes physical metadata only. It does not change the resource name, UID, parent, children, metadata dictionary or model hierarchy.
+- No recursive or bulk timestamp operation is included.
+
+## 5. Security and provider requirements
+
+### 5.1 Confinement
+
+All target resolution must remain below the configured provider root. Parent components must be traversed without following symbolic links or reparse points. A resource outside the bound model/provider tree is rejected before native mutation.
+
+### 5.2 Exact-object and no-follow guarantee
+
+A descriptor-relative pathname alone is not sufficient to claim that the final object cannot be replaced between validation and mutation. Likewise, calling a no-follow timestamp primitive only guarantees that a symbolic-link target is not followed; if an attacker replaces the final entry with a link immediately before the call, the link entry itself could receive the timestamp update.
+
+The provider must therefore bind validation and mutation to the same physical object using a native handle/descriptor strategy that:
+1. refuses symbolic links/reparse points when acquiring the target;
+2. verifies the opened object's identity and expected type against the validated entry;
+3. applies timestamps to that same opened object, not by re-resolving an unchecked path;
+4. cannot mutate a replacement entry after a concurrent rename/replacement.
+
+If the platform/runtime cannot meet all four requirements, it must not advertise set_times. A pre-check followed by path-based os.utime(), even with follow_symlinks=False, is not sufficient to claim exact-object race resistance.
+
+### 5.3 Current platform assessment
+
+- **GNU/Linux and Termux:** The provider already pins a root directory descriptor and has descriptor-relative traversal helpers. This is useful but does not by itself prove that a final file/directory can be timestamped through the exact validated object. Implementation must identify and test a native handle-based primitive for regular files, child directories and the provider root. Do not assume that availability of os.utime, dir_fd or follow_symlinks alone satisfies the exact-object requirement.
+- **Windows:** The current provider uses path-based operations and does not expose a handle-based, root-confined timestamp mutation contract. Windows support remains unsupported until a separate handle-based design can guarantee reparse-point rejection, object identity and confined mutation.
+- **Other platforms/filesystems:** Unsupported unless the provider explicitly implements and tests the full contract.
+
+No provider may silently downgrade to a path-based operation when descriptor/handle guarantees are unavailable.
+
+## 6. Provider capability and operation flow
+
+- Add the operation name set_times to ProviderCapabilities.operations only for provider instances that satisfy the complete contract on the active runtime.
+- The operation service must call require_provider_operation(provider, "set_times") and reject providers that do not declare or implement it.
+- Provider input should be the resource plus normalized integer nanosecond values (or an equally precise immutable internal value); timezone conversion belongs at the public API boundary.
+- The provider performs existence/type/identity validation and mutation. The operation layer must not resolve a physical path and mutate it independently.
+- Capability declaration must be computed from actual runtime support and the selected implementation, not merely from sys.platform.
+- The provider method must not open or read file contents. If a proposed implementation requires content-read permission, reject that approach rather than making metadata mutation depend on file readability.
+
+## 7. Cache and failure semantics
+
+A successful mutation invalidates the target resource's cached PhysicalProfile. It must not refresh the profile implicitly. The next explicit profile() call remains the only way to obtain a new snapshot.
+
+For failures:
+- A validation or unsupported-capability failure before native mutation leaves model state and cached profile unchanged.
+- A native failure for which the provider can guarantee no mutation leaves the cache unchanged.
+- If the provider cannot determine whether the native mutation occurred, it must invalidate the cached profile and raise an explicit error that marks the physical outcome as uncertain. It must not report ordinary definite failure while retaining stale cached metadata.
+- No model hierarchy rollback is needed because the operation does not mutate the model.
+- Do not claim transactional semantics beyond the native primitive's documented guarantee.
+
+The implementation increment must define the concrete exception/result representation for an uncertain outcome before code is added. It must preserve the original native exception as its cause.
+
+## 8. Acceptance tests
+
+### Public API validation
+- Both timestamps are required; omission of either is a TypeError.
+- Naive datetimes and non-datetime values are rejected.
+- Aware datetimes with positive/negative offsets normalize to the same UTC instant.
+- Conversion uses integer arithmetic and does not lose microseconds through floating-point conversion.
+- Out-of-range native timestamps are rejected without mutation.
+- None and implicit-current-time behavior are not accepted.
+
+### Provider behavior
+- Existing regular File and Directory entries can be updated where the provider declares support.
+- Missing entries, symbolic links, reparse points, special entries and wrong physical types are rejected.
+- The provider root, nested directories and files are tested separately.
+- Parent and final-component symlink substitution attempts cannot escape the provider root or mutate the link/its target.
+- Concurrent rename/replacement tests prove the mutation applies only to the validated object or fails without modifying a replacement.
+- Unsupported runtime/provider combinations raise UnsupportedOperationError; no path fallback occurs.
+- File content is never opened/read, and the operation succeeds or fails independently of file-content readability where native metadata permissions allow.
+- The resulting access/modification values are checked through a subsequent explicit profile(), allowing documented filesystem precision loss.
+
+### Cache and failure behavior
+- Successful mutation clears only the target's cached PhysicalProfile.
+- Definite pre-mutation failure preserves the cached profile.
+- Uncertain native outcome invalidates the cached profile and exposes uncertainty distinctly.
+- No implicit profile refresh, model mutation, scan, traversal or monitor behavior is introduced.
+
+### Regression and platform validation
+- Existing create/delete/move/copy/profile/inspection/query/serialization behavior remains unchanged.
+- Existing polling monitor implementation, lifecycle, polling interval, event model and public API remain unchanged.
+- Linux and Windows CI must explicitly assert capability presence/absence based on implemented guarantees.
+- Real Termux validation is required before advertising Linux/Termux support.
+
+## 9. Non-goals
+
+- No touch() alias.
+- No single-field update or implicit “now” timestamp.
+- No creation/birth-time mutation.
+- No symlink timestamp mutation.
+- No recursive/bulk timestamp changes.
+- No content read/write/hash/stream APIs.
+- No path-based fallback or weakened no-follow behavior.
+- No polling monitor changes.
+- No implementation authorization for permissions, ownership, ACLs, native attributes, or link creation.
