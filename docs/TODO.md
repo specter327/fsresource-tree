@@ -142,6 +142,7 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 - [x] Define the POSIX-only `set_permissions()` contract (`docs/design/posix-permission-update.md`): one existing modeled File/Directory, replacement rwx bits `0o000..0o777`, no special bits, no symlink following, descriptor-bound exact-object mutation, ACL-mask side effects documented, and Windows ACLs explicitly out of scope.
 - [x] Validate GNU/Linux x86_64 `fchmodat2(fd, "", mode, AT_EMPTY_PATH)` using descriptor-bound file/directory, mode-000, symlink and final-name replacement tests (`docs/experiments/fchmodat2-empty-path.md`). Ubuntu CI passed on Python 3.11–3.13; Android/Termux and Windows are excluded.
 - [x] Implement GNU/Linux x86_64-only `set_permissions()` (`docs/set-permissions.md`): 64-bit process ABI, `O_PATH|O_NOFOLLOW|O_CLOEXEC` final descriptor, `fstat()` type validation, no path fallback, conservative capability/error caching, and PhysicalProfile cache invalidation. Android/Termux and Windows do not advertise this capability.
+- [ ] Design numeric POSIX ownership mutation for one existing File/Directory (`docs/design/posix-ownership-update.md`): descriptor-bound UID/GID update, explicit privilege requirements, mount-scoped capability behavior and documented kernel side effects.
 
 ### 8.8 — Provider capability evolution
 
