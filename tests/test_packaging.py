@@ -27,7 +27,8 @@ def test_public_exports_are_importable():
         "operations", "renderers", "ResourceTreeError", "ResourceNotFoundError",
         "ResourceAlreadyRegisteredError", "InvalidParentError",
         "UnsupportedOperationError", "ProviderNotConfiguredError",
-        "UnsupportedPlatformError",
+        "UnsupportedPlatformError", "Observation", "ResourceInspection",
+        "inspect_resource",
     }
     assert set(fs.__all__) == expected
     for name in expected:
