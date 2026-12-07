@@ -266,9 +266,9 @@ class FilesystemProvider:
         """Load the 64-bit Linux descriptor-bound timestamp primitive.
 
         This is deliberately excluded from Android/Termux and from path-based
-        providers. Filesystem support is confirmed by the actual operation;
-        an unsupported native result permanently disables this capability for
-        the provider instance.
+        providers. Runtime-level syscall absence is learned globally; errors
+        that may be specific to a filesystem or entry do not disable the
+        provider-wide capability.
         """
         if not (
             self._platform == "linux"
@@ -373,14 +373,23 @@ class FilesystemProvider:
                 # metadata even on failure: the outcome must not be represented
                 # by a potentially stale PhysicalProfile.
                 resource._physical_profile = None
+                if exc.errno == errno.ENOSYS:
+                    # ENOSYS means the native syscall is unavailable in this
+                    # runtime/kernel, so the capability is globally absent.
+                    self._set_times_disabled = True
+                    raise UnsupportedOperationError(
+                        "the active Linux runtime does not provide descriptor-bound set_times"
+                    ) from exc
                 if exc.errno in {
-                    errno.EINVAL, errno.ENOSYS,
+                    errno.EINVAL,
                     getattr(errno, "EOPNOTSUPP", errno.EINVAL),
                     getattr(errno, "ENOTSUP", errno.EINVAL),
                 }:
-                    self._set_times_disabled = True
+                    # These errors can depend on the mounted filesystem or
+                    # the particular entry. Keep the provider-wide capability
+                    # available for resources on other filesystems.
                     raise UnsupportedOperationError(
-                        "the active Linux filesystem does not support descriptor-bound set_times"
+                        "the target filesystem or entry does not support descriptor-bound set_times"
                     ) from exc
                 raise
             resource._physical_profile = None
