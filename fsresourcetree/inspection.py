@@ -30,6 +30,10 @@ class Observation(Generic[T]):
     def __post_init__(self) -> None:
         if self.status not in {"available", "unsupported", "unavailable", "error"}:
             raise ValueError("unsupported observation status")
+        if self.error_type is not None and not isinstance(self.error_type, str):
+            raise TypeError("error_type must be a string or None")
+        if self.error_message is not None and not isinstance(self.error_message, str):
+            raise TypeError("error_message must be a string or None")
         if self.status == "available":
             if self.value is None:
                 raise ValueError("available observations require a value")
@@ -76,9 +80,18 @@ class ResourceInspection:
         expected = "directory" if isinstance(self.resource, Directory) else "file"
         if self.resource_type != expected:
             raise ValueError("resource_type does not match resource")
-        for field in ("existence", "physical_profile", "readable", "writable", "executable"):
-            if not isinstance(getattr(self, field), Observation):
+        for field, expected_type in (
+            ("existence", bool),
+            ("physical_profile", PhysicalProfile),
+            ("readable", bool),
+            ("writable", bool),
+            ("executable", bool),
+        ):
+            observation = getattr(self, field)
+            if not isinstance(observation, Observation):
                 raise TypeError(f"{field} must be an Observation")
+            if observation.status == "available" and not isinstance(observation.value, expected_type):
+                raise TypeError(f"{field} contains an invalid observation value")
 
 
 def _unavailable() -> Observation:
