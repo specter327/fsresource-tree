@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import ctypes
 import errno
 import os
 import stat
@@ -34,6 +35,25 @@ def test_linux_provider_advertises_fchmodat2_on_validated_x86_64_runtime(provide
         pytest.skip("fchmodat2 syscall number has not been validated for this architecture")
     assert "set_permissions" in provider.capabilities.operations
     assert provider._fchmodat2 is not None
+
+
+def test_provider_rejects_fchmodat2_on_a_32_bit_process_abi(
+    provider_and_root, monkeypatch
+):
+    provider, _, _ = provider_and_root
+    import fsresourcetree.providers.local as local_provider
+
+    native_sizeof = ctypes.sizeof
+
+    def simulated_sizeof(ctype):
+        if ctype is ctypes.c_void_p:
+            return 4
+        return native_sizeof(ctype)
+
+    monkeypatch.setattr(local_provider.ctypes, "sizeof", simulated_sizeof)
+
+    assert not provider._supports_set_permissions
+    assert "set_permissions" not in provider.capabilities.operations
 
 
 def test_set_permissions_changes_file_mode_without_opening_contents(provider_and_root):
