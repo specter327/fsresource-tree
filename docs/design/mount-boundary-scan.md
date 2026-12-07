@@ -1,6 +1,6 @@
 # Design: Mount-boundary classification during directory scans
 
-**Status:** Design proposal; not implemented  
+**Status:** Implemented in the stacked implementation branch; awaiting CI and Termux validation  
 **Scope:** Phase 8.3, mount-point scan classification  
 **Target:** Linux and Termux first; Windows remains unsupported  
 **Related:** `docs/design/special-filesystem-entries.md`, `docs/design/filesystem-volume-profile.md`
@@ -127,11 +127,11 @@ Windows does not advertise `mount_id`. Do not add a generic boolean such as `sup
 
 ## 10. Implementation sequence
 
-1. Implement immutable provider scan-observation records and migrate `scan_entries` without changing its security behavior.
-2. Reuse the fdinfo mount-ID parser and collect parent/child IDs from the exact descriptors already opened.
-3. Add `MountBoundary` and the additive `ScanResult.mount_boundaries` field.
-4. Add provider capability reporting for descriptor-based mount IDs.
-5. Add synthetic parser/provider tests and Linux integration tests using a mount namespace where privileges permit; tests requiring mount privileges must skip explicitly when unavailable.
-6. Validate the full CI matrix and real Termux suite. Document that Termux may not permit mounting in the test environment, so mount-boundary integration tests can be capability-skipped while parser and descriptor tests remain mandatory.
+1. [x] Implement immutable provider scan-observation records and migrate `scan_entries` without changing its security behavior.
+2. [x] Reuse the fdinfo mount-ID parser and collect parent/child IDs from the exact descriptors already opened.
+3. [x] Add `MountBoundary` and the additive `ScanResult.mount_boundaries` field.
+4. [x] Add provider capability reporting for descriptor-based mount IDs.
+5. [x] Add synthetic descriptor/provider tests; privileged mount-namespace integration remains environment-dependent.
+6. [ ] Validate the full CI matrix and real Termux suite. Termux may not permit mounting in the test environment, so privileged mount-boundary integration tests may skip while parser and descriptor tests remain mandatory.
 
 No implementation may weaken provider confinement, follow links, change scan defaults, or redesign polling.
