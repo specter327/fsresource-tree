@@ -211,3 +211,29 @@ def test_path_based_scan_observation_has_no_mount_identity(tmp_path, monkeypatch
         assert result.mount_boundaries == ()
     finally:
         provider.close()
+
+
+def test_shallow_scan_reports_immediate_mount_boundary_without_descending(
+    tmp_path, monkeypatch,
+):
+    physical = tmp_path / "root"
+    (physical / "mount" / "nested").mkdir(parents=True)
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    root_inode = physical.stat().st_ino
+    mount_inode = (physical / "mount").stat().st_ino
+
+    def observed_mount_id(descriptor):
+        inode = os.fstat(descriptor).st_ino
+        return 10 if inode == root_inode else 20 if inode == mount_inode else 30
+
+    monkeypatch.setattr(provider, "_filesystem_mount_id", observed_mount_id)
+    try:
+        result = scan(root, provider=provider, recursive=False)
+        assert len(result.mount_boundaries) == 1
+        assert result.mount_boundaries[0].directory is root.find("mount")
+        assert result.mount_boundaries[0].parent_mount_id == 10
+        assert result.mount_boundaries[0].child_mount_id == 20
+        assert root.find("mount/nested") is None
+    finally:
+        provider.close()
