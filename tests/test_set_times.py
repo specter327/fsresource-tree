@@ -153,24 +153,45 @@ def test_set_times_rejects_invalid_timestamp_values(
         getattr(errno, "ENOTSUP", errno.EINVAL),
     }),
 )
-def test_filesystem_specific_rejection_does_not_disable_provider_capability(
-    provider_and_root, monkeypatch, error_number,
+def test_unsupported_mount_does_not_disable_other_mounts(
+    provider_and_root, monkeypatch,
 ):
     provider, root, root_path = provider_and_root
-    (root_path / "payload").touch()
-    resource = File("payload", parent=root)
-    resource.profile(update_cache=True)
+    (root_path / "first").touch()
+    (root_path / "second").touch()
+    first = File("first", parent=root)
+    second = File("second", parent=root)
+    first.profile(update_cache=True)
     access, modified = _times()
 
-    def unsupported(descriptor, times):
-        raise OSError(error_number, os.strerror(error_number))
+    mount_ids = iter((101, 202, 101))
+    monkeypatch.setattr(
+        provider, "_filesystem_mount_id", lambda descriptor: next(mount_ids)
+    )
+    native_calls = []
 
-    monkeypatch.setattr(provider, "_invoke_utimensat", unsupported)
-    with pytest.raises(UnsupportedOperationError, match="target filesystem or entry"):
-        resource.set_times(access, modified)
+    def reject_first_mount_then_succeed(descriptor, times):
+        native_calls.append(descriptor)
+        if len(native_calls) == 1:
+            raise OSError(errno.EOPNOTSUPP, os.strerror(errno.EOPNOTSUPP))
 
-    assert resource.physical_profile is None
+    monkeypatch.setattr(provider, "_invoke_utimensat", reject_first_mount_then_succeed)
+
+    with pytest.raises(UnsupportedOperationError, match="mount"):
+        first.set_times(access, modified)
+    assert first.physical_profile is None
     assert "set_times" in provider.capabilities.operations
+
+    # A different mount remains eligible after the first mount rejects the
+    # native operation.
+    second.set_times(access, modified)
+    assert len(native_calls) == 2
+    assert "set_times" in provider.capabilities.operations
+
+    # The negative result is remembered only for the original mount.
+    with pytest.raises(UnsupportedOperationError, match="mount"):
+        first.set_times(access, modified)
+    assert len(native_calls) == 2
 
 
 def test_missing_native_syscall_disables_capability_and_invalidates_cache(
