@@ -90,7 +90,7 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 - [x] Specify directory-scoped volume queries, descriptor confinement, nested mount behavior, Windows limitations, capability semantics and failure behavior.
 - [x] Implement `Directory.filesystem_profile()` with provider-backed volume observations.
 - [x] Implement Linux/Termux filesystem-type and mount-point discovery by correlating the queried directory descriptor's mount ID with procfs mountinfo; Windows discovery remains deferred.
-- [x] Keep operating-system identity separate from filesystem-format identity.
+- [x] Keep operating-system identity separate from filesystem-format identification.
 - [x] Define behavior for mount boundaries, permissions, unavailable data and unsupported properties.
 - [x] Complete Linux/Windows CI and real Termux validation (PR #31: six CI jobs passed; Termux: 215 passed, 20 skipped).
 
@@ -110,22 +110,23 @@ Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is 
 - [x] Enrich `ScanResult` to distinguish newly discovered resources from reused resources and to report skipped entries and per-entry errors.
 - [x] Add examined-entry counts, derive resource-type counts from immutable resource tuples, report elapsed duration and whether the scan completed.
 - [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
-- [x] Define and implement the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`, PR #40); GitHub Actions passed (six Ubuntu/Windows jobs), real Termux validation pending.
+- [x] Define and implement the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`, PR #40).
 - [ ] Design any reconciliation/pruning operation as an explicit policy-driven mutation, with a preview/report mode, clearly documented deletion and detachment semantics, and tests for partial failure.
 - [ ] Never make scanning, comparison or ordinary traversal silently remove stale model resources or physical entries.
 
 ### 8.5 — Inspection and in-memory queries
 
-Design and implementation: `docs/design/resource-inspection.md` (PR #41 design; PR #42 implementation). CI and real Termux validation pending.
+Inspection design and implementation: `docs/design/resource-inspection.md` (PR #41) and `inspect_resource()` implementation (PR #42), both merged into `main`. GitHub Actions passed on Ubuntu/Windows with Python 3.11–3.13; maintainer-validated Termux/Python 3.14 suite: 255 passed, 24 skipped, 0 failed, 0 warnings.
 
 - [x] Define the compositional `inspect()` contract for Directory and File resources, including existence, type, metadata and effective-access observations.
 - [x] Specify per-observation UTC timestamps and distinct available, unsupported, unavailable and operational-error states.
 - [x] Preserve the advisory, point-in-time semantics of access checks; they are not authorization guarantees.
 - [x] Implement `Directory.inspect()` and `File.inspect()` with immutable structured results and no implicit cache update (PR #42).
-- [ ] Validate the inspection API on GNU/Linux, Windows and real Termux; complete provider-contract and regression test matrices.
-- [ ] Extend in-memory search/filtering with explicit predicates for extension/format, size ranges, timestamps, permissions, ownership, native attributes, depth and name patterns.
-- [ ] Define AND/OR composition and validation for query predicates.
 - [x] Keep model-only queries separate from operations that inspect the live filesystem; query execution must not introduce hidden physical mutations.
+- [x] Define composable in-memory predicates for resource type, names, extension/format, cached physical size, timestamps, permissions, ownership, native attributes and relative depth (`docs/design/in-memory-resource-queries.md`, PR #43).
+- [x] Define AND/OR composition, three-valued handling of unavailable cached data, validation and deterministic result ordering (PR #43).
+- [x] Implement the immutable query API with provider-call isolation and regression tests (`feature/in-memory-resource-queries`; CI and Termux validation pending).
+- [ ] Validate the inspection API on GNU/Linux, Windows and real Termux; complete provider-contract and regression test matrices.
 
 ### 8.6 — Tree and resource representations
 
