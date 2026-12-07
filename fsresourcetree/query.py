@@ -266,10 +266,7 @@ def _evaluate_leaf(resource: Resource, predicate: FieldPredicate, depth: int):
     return bool(result), frozenset()
 
 
-def _evaluate(resource: Resource, expression: QueryExpression, depth: int):
-    if isinstance(expression, FieldPredicate):
-        return _evaluate_leaf(resource, expression, depth)
-    outcomes = [_evaluate(resource, child, depth) for child in expression.predicates]
+def _combine(expression: AllOf | AnyOf, outcomes):
     if isinstance(expression, AllOf):
         if any(value is False for value, _ in outcomes):
             return False, frozenset()
@@ -280,6 +277,23 @@ def _evaluate(resource: Resource, expression: QueryExpression, depth: int):
     unknown = frozenset().union(*(fields for value, fields in outcomes if value is None))
     return (None, unknown) if unknown else (False, frozenset())
 
+
+def _evaluate(resource: Resource, expression: QueryExpression, depth: int):
+    """Evaluate an expression iteratively to avoid recursion-depth failures."""
+    stack = [(expression, False)]
+    results = {}
+    while stack:
+        current, expanded = stack.pop()
+        identity = id(current)
+        if isinstance(current, FieldPredicate):
+            results[identity] = _evaluate_leaf(resource, current, depth)
+        elif not expanded:
+            stack.append((current, True))
+            stack.extend((child, False) for child in reversed(current.predicates))
+        else:
+            outcomes = [results[id(child)] for child in current.predicates]
+            results[identity] = _combine(current, outcomes)
+    return results[id(expression)]
 
 def query_resources(resource: Resource, expression: QueryExpression) -> QueryResult:
     """Evaluate an expression over a modeled subtree without provider access.
