@@ -125,7 +125,7 @@ The object contains the complete version-1 PhysicalProfile field set:
 Rules:
 
 1. Preserve every nullable field as JSON null. Do not drop null values from an existing profile.
-2. Encode datetimes as ISO-8601 strings with their existing UTC offset. The profile contract requires aware UTC observation timestamps; validate this before serialization. Do not relabel naive timestamps as UTC.
+2. Encode datetimes as ISO-8601 strings with their existing UTC offset. Validate every non-null datetime as timezone-aware; additionally require observed_at to have a zero UTC offset. Do not relabel naive timestamps as UTC.
 3. Encode native_attributes as a JSON object from string keys to integer values. Reject duplicate keys, non-string keys, booleans and non-integer values. Emit keys in lexical order.
 4. Preserve integer values exactly; reject booleans where an integer is expected.
 5. Preserve exists=False as a valid negative observation; do not omit or rewrite the profile.
@@ -136,7 +136,7 @@ Cached profiles are point-in-time observations, not live filesystem state. Their
 ## 8. Determinism and JSON value rules
 
 - Directory children retain the exact model order; no implicit sorting or path-based ordering occurs.
-- Object keys follow the schema order documented in this note. filesystem_to_json() also uses deterministic key ordering.
+- Object keys follow the schema order documented in this note. filesystem_to_json() preserves mapping insertion order (sort_keys=False); the canonical mapping constructs every object in schema order, including profile fields and lexically ordered native-attribute keys.
 - Strings are passed to the standard JSON encoder; the exporter must not construct JSON through string concatenation.
 - JSON text uses Unicode output (ensure_ascii=False) and rejects NaN and Infinity (allow_nan=False).
 - Resource names, filenames and symbolic-link targets are data, never executable markup, shell syntax or JSON fragments.
@@ -152,7 +152,7 @@ Cached profiles are point-in-time observations, not live filesystem state. Their
 - File and SymbolicLink records are terminal.
 - A SymbolicLink's target is never interpreted as a child or traversal edge.
 - max_depth is validated before traversal.
-- At the depth boundary, inspect only whether the Directory has modeled children to set children_truncated; do not visit those children.
+- At the depth boundary, inspect only whether the Directory's child collection is empty to set children_truncated; do not iterate the collection, validate child objects or visit those children.
 - Use the existing validated hierarchy traversal contract or an equivalent iterative traversal that validates parent/child consistency, duplicate references and cycles.
 - A malformed hierarchy error propagates; the exporter must not emit a document that appears complete.
 
