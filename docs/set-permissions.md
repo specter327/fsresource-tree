@@ -56,3 +56,5 @@ User-run Android/Termux validation (Python 3.14):
 - Pytest emitted **27 cleanup warnings** with `OSError: [Errno 39] Directory not empty` while cleaning temporary directories for readable-file-through-search tests. Their cause remains undetermined; they are not test failures.
 
 Termux results validate that the unsupported-platform behavior does not break the existing suite. They do not exercise the native syscall. Independent user-run validation on a GNU/Linux device remains outstanding.
+
+A follow-up CI run after adding the explicit 64-bit process-ABI guard, the final-directory `O_DIRECTORY` flag, and its regression test completed successfully: GitHub Actions run #570, Ubuntu Python 3.11–3.13 **337 passed, 9 skipped** per job; Windows Python 3.11–3.13 **262 passed, 84 skipped** per job.
