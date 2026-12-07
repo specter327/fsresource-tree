@@ -49,6 +49,16 @@ class MountBoundary:
     parent_mount_id: int
     child_mount_id: int
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.directory, Directory):
+            raise TypeError("directory must be a Directory")
+        for field in ("parent_mount_id", "child_mount_id"):
+            value = getattr(self, field)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{field} must be a non-negative integer")
+        if self.parent_mount_id == self.child_mount_id:
+            raise ValueError("mount boundary IDs must differ")
+
 
 @dataclass(frozen=True, slots=True)
 class ScanResult:
