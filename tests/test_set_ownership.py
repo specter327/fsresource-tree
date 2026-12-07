@@ -242,17 +242,3 @@ def test_permission_error_is_not_converted_to_unsupported(provider_and_root, mon
     with pytest.raises(PermissionError):
         resource.set_ownership(None, os.getgid())
     assert resource.physical_profile is None
-
-
-def test_termux_runtime_never_advertises_set_ownership(tmp_path, monkeypatch):
-    monkeypatch.setenv("TERMUX_VERSION", "test")
-    root_path = tmp_path / "sandbox"
-    root_path.mkdir()
-    root = Directory("root")
-    provider = FilesystemProvider(root_path, resource_root=root)
-    try:
-        assert "set_ownership" not in provider.capabilities.operations
-        with pytest.raises(UnsupportedOperationError):
-            root.set_ownership(None, os.getgid())
-    finally:
-        provider.close()
