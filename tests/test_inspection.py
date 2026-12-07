@@ -152,7 +152,7 @@ def test_inspection_records_are_immutable_and_validate_states():
 
 
 def test_inspect_rejects_symbolic_link_and_unbound_resource():
-    from fsresourcetree import SymbolicLink
+    from fsresourcetree import SymbolicLink, inspect_resource
     from fsresourcetree.exceptions import ProviderNotConfiguredError
 
     root = Directory("root")
@@ -161,7 +161,7 @@ def test_inspect_rejects_symbolic_link_and_unbound_resource():
         item.inspect()
     link = SymbolicLink("link", "target", parent=root)
     with pytest.raises(TypeError):
-        link.inspect()
+        inspect_resource(link)
 
 
 def test_inspect_propagates_provider_contract_violations(tmp_path, monkeypatch):
