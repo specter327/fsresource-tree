@@ -120,7 +120,7 @@ def test_final_name_replacement_does_not_redirect_mutation(
     monkeypatch.setattr(provider, "_invoke_utimensat", replace_name_then_mutate)
     set_times(resource, access, modified, provider=provider)
 
-    expected_modified = int(modified.timestamp()) * 1_000_000_000 + modified.microsecond * 1_000
+    expected_modified = _ns(modified)
     assert moved_original.stat().st_mtime_ns == expected_modified
     assert target.stat().st_mtime_ns == replacement_mtime
 
