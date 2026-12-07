@@ -24,6 +24,20 @@ def _fixture(tmp_path, *, directory=False):
     return physical, root, resource, provider
 
 
+def _allow_access_operation_for_test(monkeypatch, provider):
+    """Isolate access-observation behavior from platform capability detection."""
+    from fsresourcetree import inspection
+
+    original = inspection.require_provider_operation
+
+    def require(provider_arg, operation):
+        if operation == "access":
+            return provider.access
+        return original(provider_arg, operation)
+
+    monkeypatch.setattr(inspection, "require_provider_operation", require)
+
+
 def test_inspect_file_reports_all_observations_without_cache_mutation(tmp_path):
     _, _, resource, provider = _fixture(tmp_path)
 
@@ -40,7 +54,10 @@ def test_inspect_file_reports_all_observations_without_cache_mutation(tmp_path):
         result.existence, result.physical_profile,
         result.readable, result.writable, result.executable,
     ):
-        assert observation.observed_at.tzinfo == timezone.utc
+        if observation.status in {"available", "error"}:
+            assert observation.observed_at.tzinfo == timezone.utc
+        else:
+            assert observation.observed_at is None
     assert resource.physical_profile is None
     assert result.readable.status in {"available", "unsupported"}
     assert result.writable.status in {"available", "unsupported"}
@@ -90,6 +107,7 @@ def test_inspect_records_independent_operational_errors_and_continues(tmp_path, 
 
     monkeypatch.setattr(provider, "profile", profile)
     monkeypatch.setattr(provider, "access", access)
+    _allow_access_operation_for_test(monkeypatch, provider)
 
     result = resource.inspect()
 
@@ -105,6 +123,7 @@ def test_inspect_records_independent_operational_errors_and_continues(tmp_path, 
 def test_inspect_false_access_is_an_available_observation(tmp_path, monkeypatch):
     _, _, resource, provider = _fixture(tmp_path)
     monkeypatch.setattr(provider, "access", lambda target, mode: False)
+    _allow_access_operation_for_test(monkeypatch, provider)
 
     result = resource.inspect()
 
