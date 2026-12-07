@@ -54,6 +54,15 @@ class Directory(FilesystemResourceOperations, Container):
         from ..operations.filesystem_profile import filesystem_profile
         return filesystem_profile(self, provider=self._require_provider())
 
+    def compare(self, *, on_error: str = "raise"):
+        """Compare immediate physical entries with modeled children without mutation."""
+        from ..operations.compare import compare
+        return compare(
+            self,
+            provider=self._require_provider(),
+            on_error=on_error,
+        )
+
     def scan(
         self,
         *,

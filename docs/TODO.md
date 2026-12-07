@@ -110,7 +110,7 @@ Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is 
 - [x] Enrich `ScanResult` to distinguish newly discovered resources from reused resources and to report skipped entries and per-entry errors.
 - [x] Add examined-entry counts, derive resource-type counts from immutable resource tuples, report elapsed duration and whether the scan completed.
 - [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
-- [x] Define the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`); implementation remains pending review and acceptance.
+- [x] Define and implement the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`, PR #40); GitHub Actions passed (six Ubuntu/Windows jobs), real Termux validation pending.
 - [ ] Design any reconciliation/pruning operation as an explicit policy-driven mutation, with a preview/report mode, clearly documented deletion and detachment semantics, and tests for partial failure.
 - [ ] Never make scanning, comparison or ordinary traversal silently remove stale model resources or physical entries.
 

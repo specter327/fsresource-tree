@@ -1,6 +1,6 @@
 # Design: Read-only physical/model tree comparison
 
-**Status:** Design drafted; implementation not started.  
+**Status:** Implemented in PR #40; GitHub Actions passed on Ubuntu/Windows with Python 3.11–3.13; real Termux validation pending.  
 **Scope:** Phase 8.4 — read-only comparison of physical directory entries and modeled children  
 **Related:** `docs/design/discovery-result-accounting.md`, `docs/design/mount-boundary-scan.md`, `docs/design/windows-reparse-point-taxonomy.md`, `docs/architecture.md`
 
