@@ -1336,12 +1336,6 @@ class FilesystemProvider:
             # remains independently available from fdinfo.
             return None
 
-    @staticmethod
-    def _filesystem_mount_details(directory_fd: int) -> tuple[str, str] | None:
-        """Resolve a descriptor mount ID to its mountinfo record, if available."""
-        mount_id = FilesystemProvider._filesystem_mount_id(directory_fd)
-        return FilesystemProvider._filesystem_mount_details_for_id(mount_id)
-
     def filesystem_profile(self, directory: Directory) -> FilesystemProfile:
         """Observe volume statistics and optional mount identity for a directory."""
         from ..core.directory import Directory
