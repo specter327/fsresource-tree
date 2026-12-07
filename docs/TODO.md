@@ -138,12 +138,22 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.7 — Additional explicit filesystem-management operations
 
-- [ ] Evaluate metadata operations such as `touch()`, permission changes, ownership changes and native-attribute updates.
-- [ ] Evaluate explicit symbolic-link and hard-link creation, with target validation and no-follow defaults.
-- [ ] Evaluate filesystem/volume queries such as same-file identity and filesystem statistics.
-- [ ] Keep operations provider-backed, capability-checked and explicit about side effects, partial failure and platform-specific semantics.
-- [ ] Do not equate POSIX mode bits with Windows ACLs; introduce separate contracts where semantics differ.
-- [ ] Do not add physical file-content read/write/append/overwrite/stream/hash APIs. Opaque provider-level copy remains the only permitted content-transfer operation.
+Design inventory: `docs/design/explicit-filesystem-management-operations.md`. This is a contract proposal only; no new metadata or link mutation API is implemented.
+
+Existing capabilities already cover part of this phase:
+- `Directory.filesystem_profile()` provides provider-backed volume statistics.
+- `file_identity` and `hard_link_groups()` provide POSIX regular-file identity observations for supplied modeled files; they do not create hard links or inventory every link on a volume.
+- Existing create/delete/move/copy operations remain provider-backed and capability-checked.
+
+- [x] Inventory timestamp, permission, ownership, native-attribute, symbolic-link creation and hard-link creation candidates; define their semantic and security boundaries (design document).
+- [x] Record existing same-file identity and filesystem-statistics capabilities; do not duplicate them with new APIs.
+- [ ] Implement timestamp mutation only after the no-follow, precision, cache-invalidation and partial-failure contracts are reviewed.
+- [ ] Evaluate/implement POSIX permission and ownership mutations as separate platform-scoped contracts; do not equate POSIX mode bits or UID/GID with Windows ACL/SID semantics.
+- [ ] Design and implement explicit symbolic-link creation with opaque targets, confined destinations and no-follow behavior.
+- [ ] Design and implement explicit hard-link creation with regular-file validation, same-filesystem enforcement and no copy fallback.
+- [ ] Add native-attribute mutation only for a concrete platform-specific use case and a typed provider contract.
+- [x] Require provider-backed, capability-checked operations with explicit side effects, unsupported behavior and partial-failure semantics.
+- [x] Preserve the prohibition on physical file-content read/write/append/overwrite/stream/hash APIs; opaque provider-level copy remains the only permitted content-transfer operation.
 
 ### 8.8 — Provider capability evolution
 
