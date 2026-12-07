@@ -64,7 +64,7 @@ GNU/Linux and Termux obtain volume statistics through `fstatvfs()` on a director
 
 Windows uses `shutil.disk_usage()` on the provider-validated directory path and reports only total capacity and free bytes. It does not fabricate POSIX block counts or a distinct available-space value.
 
-`ProviderCapabilities.filesystem_fields` independently advertises supported volume fields. Filesystem format and mount point remain unavailable until a reliable native discovery contract is implemented. Values are point-in-time observations, not reservations or guarantees.
+`ProviderCapabilities.filesystem_fields` independently advertises supported volume fields. Linux and Termux additionally expose descriptor-observed `mount_id` when `/proc/self/fdinfo/<fd>` is readable and parseable. `filesystem_type` and `mount_point` require a separate unique match in `/proc/self/mountinfo`; those fields can therefore be unavailable while `mount_id` remains available. Values are point-in-time observations, not reservations or guarantees.
 
 ## Filesystem and volume profile
 
@@ -79,7 +79,8 @@ A bound `Directory` exposes `filesystem_profile()`, returning an immutable `File
 | `fragment_size_bytes` | Fragment size used to convert native block counts to bytes |
 | `preferred_io_block_size_bytes` | Preferred I/O size; not an allocation-unit claim |
 | `device_id` | Device identity for the queried directory where available |
-| `filesystem_type`, `mount_point` | Reserved for a future reliable native discovery implementation; currently `None` |
+| `mount_id` | Linux/Termux mount-namespace ID read from the queried directory descriptor; point-in-time and not durable | 
+| `filesystem_type`, `mount_point` | Optional correlation from the exact mount ID to `/proc/self/mountinfo`; independently unavailable on lookup or parse failure |
 
 GNU/Linux and Termux use `fstatvfs()` on a directory descriptor opened through the provider's confined, no-follow traversal. Byte counts use `f_frsize`; `f_bsize` is kept separate as an I/O hint. This queries the filesystem containing the requested directory, including a nested mount point, and does not fall back to an absolute-path query.
 
@@ -111,8 +112,12 @@ Volume fields are advertised independently in `ProviderCapabilities.filesystem_f
 
 On runtimes where procfs exposes the required metadata, the provider correlates the queried directory descriptor's `mnt_id` from `/proc/self/fdinfo/<fd>` with the exact mount ID in `/proc/self/mountinfo`. It reports the kernel filesystem-type token and the mount point in the current process mount namespace. This is descriptor-correlated and distinguishes bind mounts that share a device.
 
-The discovery fields are optional: inaccessible procfs, malformed or ambiguous records, detached mounts and mount-table races leave `filesystem_type` and `mount_point` as `None` without suppressing the successful descriptor-relative `fstatvfs()` statistics. Their capability names are advertised only when the provider can resolve the configured root descriptor at capability inspection time. Windows does not advertise or implement these fields.
+The `mount_id` field is read independently from `/proc/self/fdinfo/<fd>` and is advertised only when the configured root descriptor can be probed. `filesystem_type` and `mount_point` additionally require one exact matching `/proc/self/mountinfo` record; failure of that correlation suppresses only those two fields. Windows does not advertise or implement these fields.
 
+
+## POSIX mount-boundary scan observations
+
+During `scan()`, Linux and Termux read the parent mount ID from the descriptor used for enumeration and each ordinary child directory's mount ID from the no-follow descriptor used for inode verification. `ScanResult.mount_boundaries` contains one immutable relationship record for each accepted directory whose IDs differ. Traversal continues across boundaries according to the existing `recursive` argument. Optional procfs failures omit a boundary rather than failing an otherwise valid scan. Mount IDs are scoped to the current mount namespace and observation interval; they are not durable resource identities. Windows returns no mount IDs and does not infer volume mount points.
 
 ## POSIX hard-link identity observations
 
