@@ -4,7 +4,7 @@ from . import operations, renderers
 from .operations import (
     FilesystemChangeEvent, FilesystemChangeType, PollingMonitor,
     MountBoundary, ScanEntryError, ScanResult, copy, executable, move, readable,
-    rename, scan, writable, ComparisonError, ComparisonResult,
+    rename, scan, set_times, writable, ComparisonError, ComparisonResult,
     ComparisonTypeConflict, PhysicalEntryObservation, compare,
     Observation, ResourceInspection, inspect_resource,
     AllOf, AnyOf, FieldPredicate, IndeterminateMatch, QueryExpression,
@@ -40,7 +40,7 @@ __all__ = [
     "FilesystemResourceType", "resource_from_path", "validate_path",
     "operations", "scan", "compare", "ComparisonResult", "ComparisonError",
     "ComparisonTypeConflict", "PhysicalEntryObservation", "readable", "writable",
-    "executable", "copy", "move", "rename", "ScanResult", "ScanEntryError",
+    "executable", "copy", "move", "rename", "set_times", "ScanResult", "ScanEntryError",
     "MountBoundary", "FilesystemChangeEvent", "FilesystemChangeType",
     "Observation", "ResourceInspection", "inspect_resource",
     "PollingMonitor", "renderers", "ResourceTreeError", "ResourceNotFoundError",

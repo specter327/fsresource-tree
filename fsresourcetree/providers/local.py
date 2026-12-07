@@ -19,6 +19,27 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+
+class _Timespec(ctypes.Structure):
+    _fields_ = [("tv_sec", ctypes.c_long), ("tv_nsec", ctypes.c_long)]
+
+
+def _datetime_timespec(value: datetime) -> _Timespec:
+    """Convert an aware datetime to a native timespec without float arithmetic."""
+    if not isinstance(value, datetime):
+        raise TypeError("timestamps must be datetime instances")
+    if value.utcoffset() is None:
+        raise ValueError("timestamps must be timezone-aware")
+    normalized = value.astimezone(timezone.utc)
+    epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
+    delta = normalized - epoch
+    nanoseconds = (
+        (delta.days * 86400 + delta.seconds) * 1_000_000_000
+        + delta.microseconds * 1_000
+    )
+    seconds, remainder = divmod(nanoseconds, 1_000_000_000)
+    return _Timespec(seconds, remainder)
+
 from ..profile import FilesystemProfile, PhysicalFileIdentity, PhysicalProfile
 from ..exceptions import UnsupportedOperationError, UnsupportedPlatformError
 from .contract import (
@@ -136,6 +157,10 @@ class FilesystemProvider:
             and os.stat in os.supports_dir_fd
         )
         self._root_fd: int | None = None
+        self._libc = None
+        self._utimensat = None
+        self._set_times_disabled = False
+        self._set_times_unsupported_mount_ids: set[int] = set()
         if self._descriptor_mode:
             flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW
             descriptor = os.open(self._root, flags)
@@ -148,6 +173,7 @@ class FilesystemProvider:
                 os.close(descriptor)
                 raise
             self._root_fd = descriptor
+        self._initialize_set_times_native()
         # Bind only after initialization succeeds; failed construction must not
         # leave a partially initialized provider attached to the resource tree.
         resource_root.bind_provider(self)
@@ -226,6 +252,8 @@ class FilesystemProvider:
             operations.add("file_identity")
         if self._supports_access_checks:
             operations.add("access")
+        if self._supports_set_times:
+            operations.add("set_times")
         return ProviderCapabilities(
             platform=self._platform,
             filesystem=None,
@@ -234,6 +262,158 @@ class FilesystemProvider:
             metadata_fields=frozenset(metadata_fields),
             filesystem_fields=frozenset(filesystem_fields),
         )
+
+    def _initialize_set_times_native(self) -> None:
+        """Load the 64-bit Linux descriptor-bound timestamp primitive.
+
+        This is deliberately excluded from Android/Termux and from path-based
+        providers. Runtime-level syscall absence is learned globally; errors
+        that may be specific to a filesystem or entry do not disable the
+        provider-wide capability.
+        """
+        if not (
+            self._platform == "linux"
+            and sys.platform == "linux"
+            and os.name == "posix"
+            and self._descriptor_mode
+            and self._root_fd is not None
+            and hasattr(os, "O_PATH")
+            and hasattr(os, "O_NOFOLLOW")
+            and ctypes.sizeof(ctypes.c_long) == 8
+        ):
+            return
+        try:
+            libc = ctypes.CDLL(None, use_errno=True)
+            function = libc.utimensat
+            function.argtypes = (
+                ctypes.c_int,
+                ctypes.c_char_p,
+                ctypes.POINTER(_Timespec),
+                ctypes.c_int,
+            )
+            function.restype = ctypes.c_int
+        except (AttributeError, OSError):
+            return
+        self._libc = libc
+        self._utimensat = function
+
+    @property
+    def _supports_set_times(self) -> bool:
+        return self._utimensat is not None and not self._set_times_disabled
+
+    def _invoke_utimensat(self, descriptor: int, times: ctypes.Array) -> None:
+        """Apply two timestamps to the object pinned by descriptor."""
+        if self._utimensat is None:
+            raise UnsupportedOperationError(
+                "descriptor-bound set_times is unavailable on this runtime"
+            )
+        ctypes.set_errno(0)
+        result = self._utimensat(descriptor, b"", times, 0x1000)  # AT_EMPTY_PATH
+        if result != 0:
+            error = ctypes.get_errno() or errno.EIO
+            raise OSError(error, os.strerror(error))
+
+    def set_times(
+        self,
+        resource: Directory | File,
+        access_time: datetime,
+        modification_time: datetime,
+    ) -> None:
+        """Set access and modification times on one descriptor-pinned entry.
+
+        Only GNU/Linux runtimes with a 64-bit libc utimensat ABI are eligible.
+        The final object is opened with O_PATH|O_NOFOLLOW and validated with
+        fstat; no pathname-based fallback is permitted.
+        """
+        from ..core.directory import Directory
+        from ..core.file import File
+
+        if not isinstance(resource, (Directory, File)):
+            raise TypeError("resource must be a Directory or File")
+        access = _datetime_timespec(access_time)
+        modification = _datetime_timespec(modification_time)
+        if not self._supports_set_times:
+            raise UnsupportedOperationError(
+                "filesystem provider does not support descriptor-bound set_times"
+            )
+        if self._root_fd is None:
+            raise RuntimeError("provider descriptor is closed or unavailable")
+
+        relative = self.relative_path(resource)
+        if not relative.parts:
+            descriptor = os.dup(self._root_fd)
+        else:
+            parent_fd, name = self._open_parent_fd(relative, search_only=True)
+            try:
+                flags = (
+                    os.O_PATH | os.O_NOFOLLOW
+                    | getattr(os, "O_CLOEXEC", 0)
+                )
+                if isinstance(resource, Directory):
+                    flags |= getattr(os, "O_DIRECTORY", 0)
+                descriptor = os.open(name, flags, dir_fd=parent_fd)
+            finally:
+                os.close(parent_fd)
+
+        try:
+            info = os.fstat(descriptor)
+            if self._is_reparse_point(info):
+                raise ValueError("set_times refuses symbolic links and reparse points")
+            if isinstance(resource, Directory) and not stat.S_ISDIR(info.st_mode):
+                raise NotADirectoryError(self._root / relative)
+            if isinstance(resource, File) and not stat.S_ISREG(info.st_mode):
+                if stat.S_ISDIR(info.st_mode):
+                    raise IsADirectoryError(self._root / relative)
+                raise ValueError("set_times supports only regular files and directories")
+
+            mount_id = self._filesystem_mount_id(descriptor)
+            if (
+                mount_id is not None
+                and mount_id in self._set_times_unsupported_mount_ids
+            ):
+                raise UnsupportedOperationError(
+                    "the resource mount does not support descriptor-bound set_times"
+                )
+
+            times = (_Timespec * 2)(access, modification)
+            try:
+                self._invoke_utimensat(descriptor, times)
+            except OSError as exc:
+                # Once the native mutation was attempted, discard cached
+                # metadata even on failure: the outcome must not be represented
+                # by a potentially stale PhysicalProfile.
+                resource._physical_profile = None
+                if exc.errno == errno.ENOSYS:
+                    # ENOSYS means the native syscall is unavailable in this
+                    # runtime/kernel, independent of the target mount.
+                    self._set_times_disabled = True
+                    raise UnsupportedOperationError(
+                        "the Linux runtime does not provide descriptor-bound set_times"
+                    ) from exc
+                unsupported_errors = {
+                    getattr(errno, "EOPNOTSUPP", errno.EINVAL),
+                    getattr(errno, "ENOTSUP", errno.EINVAL),
+                }
+                if exc.errno in unsupported_errors:
+                    # These errors describe an unsupported operation on this
+                    # mount. Cache the negative result only when mount identity
+                    # is known; never poison the provider-wide capability.
+                    if mount_id is not None:
+                        self._set_times_unsupported_mount_ids.add(mount_id)
+                    raise UnsupportedOperationError(
+                        "the resource mount does not support descriptor-bound set_times"
+                    ) from exc
+                if exc.errno == errno.EINVAL:
+                    # EINVAL is ambiguous: it may reflect an invalid syscall
+                    # interface or an entry-specific condition. Do not infer a
+                    # mount-wide or provider-wide capability failure.
+                    raise UnsupportedOperationError(
+                        "descriptor-bound set_times was rejected for this resource; support remains undetermined"
+                    ) from exc
+                raise
+            resource._physical_profile = None
+        finally:
+            os.close(descriptor)
 
     @property
     def _supports_access_checks(self) -> bool:

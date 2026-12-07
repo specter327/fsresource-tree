@@ -61,6 +61,16 @@ class FilesystemResourceOperations:
             )
         return provider
 
+    def set_times(self, access_time, modification_time) -> None:
+        """Set this resource's access and modification timestamps."""
+        from ..operations.set_times import set_times
+        return set_times(
+            self,
+            access_time,
+            modification_time,
+            provider=self._require_provider(),
+        )
+
     def create(self, *, recursive_children: bool = False) -> bool:
         from ..operations.create import create
         return create(self, provider=self._require_provider(), recursive_children=recursive_children)
