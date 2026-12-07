@@ -83,6 +83,15 @@ class FilesystemProfile:
     device_id: int | None = None
     filesystem_type: str | None = None
     mount_point: str | None = None
+    mount_id: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.mount_id is not None and (
+            isinstance(self.mount_id, bool)
+            or not isinstance(self.mount_id, int)
+            or self.mount_id < 0
+        ):
+            raise ValueError("mount_id must be a non-negative integer or None")
 
     def to_dict(self) -> dict:
         """Return a deterministic serialization-friendly snapshot."""
