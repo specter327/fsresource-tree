@@ -60,8 +60,10 @@ def test_query_supports_file_names_extensions_and_format_categories():
     )
 
     assert result.matched == (pdf, text)
-    assert len(result.indeterminate) == 1
-    assert result.indeterminate[0].fields == ("format", "extension") or result.indeterminate[0].fields == ("format",)
+    assert result.indeterminate == (
+        IndeterminateMatch(root, ("extension", "format")),
+        IndeterminateMatch(next(node for node in root.children if node.name == "image"), ("format",)),
+    )
 
 
 def test_query_supports_string_glob_and_membership_operators():
