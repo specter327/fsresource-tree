@@ -2,7 +2,7 @@
 
 **Status:** Design proposal; no implementation changes are included in this increment.  
 **Scope:** Phase 8.6 — tree and resource representations  
-**Dependencies:** Existing filesystem resource model, validated walker, cached `PhysicalProfile`, `FilesystemProfile`, `SymbolicLink`, and in-memory query API  
+**Dependencies:** Existing filesystem resource model, validated walker, cached `PhysicalProfile`, `SymbolicLink`, and in-memory query API  
 **Related:** `docs/architecture.md`, `docs/design/resource-inspection.md`, `docs/design/in-memory-resource-queries.md`
 
 ## 1. Problem
@@ -95,9 +95,8 @@ The proposed schema is a JSON object with:
 - File extension/filename fields where applicable.
 - Symbolic-link target where applicable, preserved as an opaque string.
 - Optional cached `PhysicalProfile` data only when the caller explicitly requests it.
-- Optional cached `FilesystemProfile` data only when explicitly requested and only where the supplied root has an already cached/available snapshot under a defined contract.
 
-Physical observations must include their observation timestamp and preserve unavailable/unsupported values without fabricating them. They must be labeled as cached observations, not current facts. No profile refresh is permitted.
+Physical observations must include their observation timestamp and preserve `None` values and the profile's existence state without fabricating data. They must be labeled as cached observations, not current facts. No profile refresh is permitted. The first schema version does not include `FilesystemProfile`: the current volume-profile API is an explicit provider-backed query, not an established per-resource cache.
 
 The schema must define:
 
