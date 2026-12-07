@@ -11,7 +11,7 @@ from fsresourcetree import (
     Directory,
     File,
     FilesystemProvider,
-    PhysicalEntryObservation,
+    ProviderNotConfiguredError,
     SymbolicLink,
     compare,
 )
@@ -134,8 +134,7 @@ def test_compare_reports_fifo_without_opening_it(tmp_path):
 
 def test_compare_uses_exact_name_matching_without_case_folding(tmp_path, monkeypatch):
     physical, root, provider = _provider(tmp_path)
-    modeled = File("Case")
-    root.append_child(modeled)
+    modeled = File("Case", parent=root)
     info = SimpleNamespace(st_mode=stat.S_IFREG | 0o644)
 
     monkeypatch.setattr(
@@ -249,5 +248,5 @@ def test_compare_preserves_mount_ids_from_the_same_provider_observation(
 
 
 def test_directory_compare_requires_bound_provider():
-    with pytest.raises(Exception, match="not associated with a physical filesystem root"):
+    with pytest.raises(ProviderNotConfiguredError, match="not associated with a physical filesystem root"):
         Directory("unbound").compare()
