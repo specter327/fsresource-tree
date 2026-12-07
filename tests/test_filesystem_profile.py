@@ -55,6 +55,7 @@ def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch)
     assert observation.fragment_size_bytes == expected.f_frsize
     assert observation.preferred_io_block_size_bytes == expected.f_bsize
     assert observation.device_id == nested.stat().st_dev
+    assert (observation.mount_id is not None) == ("mount_id" in provider.capabilities.filesystem_fields)
     assert len(observed_descriptors) == 1
     assert opened_directories == [provider.relative_path(directory)]
     assert "capacity_bytes" in provider.capabilities.filesystem_fields
@@ -90,6 +91,7 @@ def test_filesystem_profile_is_serializable_and_immutable():
     assert serialized["capacity_bytes"] == 1000
     assert serialized["available_bytes"] == 300
     assert serialized["filesystem_type"] is None
+    assert serialized["mount_id"] is None
     with pytest.raises(FrozenInstanceError):
         profile.capacity_bytes = 2000
 
@@ -199,3 +201,24 @@ def test_mountinfo_missing_duplicate_or_malformed_identity_is_rejected():
 def test_mountinfo_rejects_unknown_path_escape():
     with pytest.raises(ValueError):
         _decode_mountinfo_path("/mnt/bad\\777")
+
+
+def test_filesystem_profile_retains_mount_id_without_mountinfo(tmp_path, monkeypatch):
+    if os.name != "posix" or not hasattr(os, "fstatvfs"):
+        pytest.skip("descriptor-relative volume statistics require POSIX fstatvfs")
+
+    root_path = tmp_path / "sandbox"
+    root_path.mkdir()
+    root = Directory("root")
+    provider = FilesystemProvider(root_path, resource_root=root)
+    monkeypatch.setattr(provider, "_filesystem_mount_id", lambda descriptor: 314)
+    monkeypatch.setattr(provider, "_filesystem_mount_details", lambda descriptor: None)
+
+    observation = provider.filesystem_profile(root)
+
+    assert observation.mount_id == 314
+    assert observation.filesystem_type is None
+    assert observation.mount_point is None
+    assert "mount_id" in provider.capabilities.filesystem_fields
+    assert "filesystem_type" not in provider.capabilities.filesystem_fields
+    assert "mount_point" not in provider.capabilities.filesystem_fields
