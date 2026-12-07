@@ -7,6 +7,24 @@ from datetime import datetime
 
 
 @dataclass(frozen=True, slots=True)
+class PhysicalFileIdentity:
+    """Provider-scoped POSIX identity observed for one regular-file entry.
+
+    The device/inode pair is a point-in-time grouping key, not a resource UID
+    or a globally unique, permanent identifier.
+    """
+
+    device_id: int
+    inode: int
+
+    def __post_init__(self) -> None:
+        for field in ("device_id", "inode"):
+            value = getattr(self, field)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{field} must be a non-negative integer")
+
+
+@dataclass(frozen=True, slots=True)
 class PhysicalProfile:
     """Metadata observed from one physical filesystem entry at a single instant.
 
