@@ -110,7 +110,7 @@ Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is 
 - [x] Enrich `ScanResult` to distinguish newly discovered resources from reused resources and to report skipped entries and per-entry errors.
 - [x] Add examined-entry counts, derive resource-type counts from immutable resource tuples, report elapsed duration and whether the scan completed.
 - [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
-- [ ] Design a separate read-only comparison operation that reports differences between the physical tree and the in-memory model without applying them.
+- [x] Define the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`); implementation remains pending review and acceptance.
 - [ ] Design any reconciliation/pruning operation as an explicit policy-driven mutation, with a preview/report mode, clearly documented deletion and detachment semantics, and tests for partial failure.
 - [ ] Never make scanning, comparison or ordinary traversal silently remove stale model resources or physical entries.
 
