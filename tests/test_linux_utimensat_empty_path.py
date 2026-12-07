@@ -1,4 +1,4 @@
-"""Linux-only spike tests for descriptor-bound timestamp mutation.
+""""Linux-only spike tests for descriptor-bound timestamp mutation.
 
 These tests validate the native primitive proposed by
 docs/design/set-times-operation.md. They do not add a public API or change
@@ -17,10 +17,13 @@ import pytest
 
 
 pytestmark = pytest.mark.skipif(
-    sys.platform != "linux" or not hasattr(os, "O_PATH"),
+    sys.platform != "linux",
     reason="requires Linux O_PATH descriptors",
 )
 
+# Some Android/Bionic Python builds do not export O_PATH in os even though
+# the Linux kernel flag may be accepted by openat(2).
+_O_PATH = getattr(os, "O_PATH", 0o10000000)
 _AT_EMPTY_PATH = 0x1000
 
 
@@ -29,6 +32,15 @@ class _Timespec(ctypes.Structure):
         ("tv_sec", ctypes.c_long),
         ("tv_nsec", ctypes.c_long),
     ]
+
+
+def _open_path(path, flags: int, *, dir_fd: int | None = None) -> int:
+    try:
+        return os.open(path, flags, dir_fd=dir_fd)
+    except OSError as error:
+        if error.errno in {errno.EINVAL, errno.EOPNOTSUPP, errno.ENOSYS}:
+            pytest.skip(f"kernel/filesystem does not support O_PATH: {error}")
+        raise
 
 
 def _native_utimensat():
@@ -75,9 +87,9 @@ def _set_times_on_descriptor(fd: int, atime_ns: int, mtime_ns: int) -> None:
 
 
 def _open_path_at(parent_fd: int, name: str) -> int:
-    return os.open(
+    return _open_path(
         name,
-        os.O_PATH | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
+        _O_PATH | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
         dir_fd=parent_fd,
     )
 
@@ -97,9 +109,9 @@ def test_utimensat_at_empty_path_updates_the_opened_object(tmp_path, entry_type)
     item = nested / "payload.bin"
     item.write_bytes(b"opaque")
 
-    root_fd = os.open(
+    root_fd = _open_path(
         root,
-        os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW,
+        _O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW,
     )
     parent_fd = directory_fd = target_fd = None
     try:
@@ -138,9 +150,9 @@ def test_utimensat_at_empty_path_does_not_require_file_read_permission(tmp_path)
     item.write_bytes(b"opaque")
     item.chmod(0)
 
-    descriptor = os.open(
+    descriptor = _open_path(
         item,
-        os.O_PATH | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
+        _O_PATH | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
     )
     try:
         assert stat.S_ISREG(os.fstat(descriptor).st_mode)
@@ -164,9 +176,9 @@ def test_open_path_nofollow_exposes_symlink_for_rejection(tmp_path):
     link.symlink_to(outside)
 
     before = os.stat(outside)
-    descriptor = os.open(
+    descriptor = _open_path(
         link,
-        os.O_PATH | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
+        _O_PATH | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
     )
     try:
         opened = os.fstat(descriptor)
@@ -193,7 +205,10 @@ def test_open_descriptor_is_not_redirected_by_final_name_replacement(tmp_path):
     detached_path = root / "detached.bin"
     original_path.write_bytes(b"original")
 
-    root_fd = os.open(root, os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW)
+    root_fd = _open_path(
+        root,
+        _O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW,
+    )
     descriptor = None
     try:
         descriptor = _open_path_at(root_fd, "entry.bin")
