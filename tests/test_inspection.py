@@ -136,3 +136,57 @@ def test_inspect_marks_unsupported_provider_operations(tmp_path, monkeypatch):
         assert observation.value is None
         assert observation.observed_at is None
 
+
+def test_inspection_records_are_immutable_and_validate_states():
+    from fsresourcetree.inspection import Observation
+
+    observation = Observation(
+        status="available", value=False, observed_at=datetime.now(timezone.utc)
+    )
+    with pytest.raises(FrozenInstanceError):
+        observation.status = "error"
+    with pytest.raises(ValueError):
+        Observation(status="error", value=False)
+    with pytest.raises(ValueError):
+        Observation(status="available", value=True, observed_at=datetime.now())
+
+
+def test_inspect_rejects_symbolic_link_and_unbound_resource():
+    from fsresourcetree import SymbolicLink
+    from fsresourcetree.exceptions import ProviderNotConfiguredError
+
+    root = Directory("root")
+    item = File("item", parent=root)
+    with pytest.raises(ProviderNotConfiguredError):
+        item.inspect()
+    link = SymbolicLink("link", "target", parent=root)
+    with pytest.raises(TypeError):
+        link.inspect()
+
+
+def test_inspect_propagates_provider_contract_violations(tmp_path, monkeypatch):
+    _, _, resource, provider = _fixture(tmp_path)
+    monkeypatch.setattr(provider, "profile", lambda target: object())
+
+    with pytest.raises(TypeError, match="expected PhysicalProfile"):
+        resource.inspect()
+
+
+def test_inspect_does_not_call_profile_or_access_after_existence_error(tmp_path, monkeypatch):
+    _, _, resource, provider = _fixture(tmp_path)
+    calls = []
+
+    def denied(target):
+        raise PermissionError("existence denied")
+
+    monkeypatch.setattr(provider, "exists", denied)
+    monkeypatch.setattr(provider, "profile", lambda target: calls.append("profile"))
+    monkeypatch.setattr(provider, "access", lambda target, mode: calls.append("access"))
+
+    result = resource.inspect()
+
+    assert result.existence.status == "error"
+    assert result.existence.error_type == "PermissionError"
+    assert result.physical_profile.status == "unavailable"
+    assert result.readable.status == "unavailable"
+    assert calls == []
