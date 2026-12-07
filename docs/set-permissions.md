@@ -32,3 +32,27 @@ The resource's cached `PhysicalProfile` is invalidated after success and after a
 The pinned provider root descriptor, no-follow parent traversal and final descriptor prevent final-name replacement from redirecting the mutation to another inode. This is not an OS sandbox and does not claim to prevent hostile concurrent ancestor renames beyond the provider's existing confinement guarantees.
 
 The operation does not mutate ACL entries directly, ownership, timestamps, creation time, file contents, hierarchy, resource identity or polling-monitor behavior.
+
+
+## Validation
+
+GitHub Actions run #565 completed all six Ubuntu/Windows jobs successfully:
+
+| Platform | Runtime | Result |
+|---|---|---:|
+| Ubuntu x86_64 | Python 3.11 | 336 passed, 9 skipped |
+| Ubuntu x86_64 | Python 3.12 | 336 passed, 9 skipped |
+| Ubuntu x86_64 | Python 3.13 | 336 passed, 9 skipped |
+| Windows | Python 3.11 | 262 passed, 83 skipped |
+| Windows | Python 3.12 | 262 passed, 83 skipped |
+| Windows | Python 3.13 | 262 passed, 83 skipped |
+
+The native permission tests execute on the validated Ubuntu x86_64 runners and are intentionally skipped on Windows.
+
+User-run Android/Termux validation (Python 3.14):
+
+- Focused `tests/test_set_permissions.py`: **20 skipped**, as expected because Android does not advertise the GNU/Linux-only operation.
+- Complete suite: **282 passed, 63 skipped, 0 failed**.
+- Pytest emitted **27 cleanup warnings** with `OSError: [Errno 39] Directory not empty` while cleaning temporary directories for readable-file-through-search tests. Their cause remains undetermined; they are not test failures.
+
+Termux results validate that the unsupported-platform behavior does not break the existing suite. They do not exercise the native syscall. Independent user-run validation on a GNU/Linux device remains outstanding.
