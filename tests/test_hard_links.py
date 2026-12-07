@@ -12,9 +12,15 @@ from fsresourcetree import (
 )
 
 
-def test_hard_link_groups_only_the_supplied_distinct_file_resources(tmp_path):
+def _require_posix_hard_link_creation():
     if os.name != "posix":
         pytest.skip("hard-link identity contract is POSIX-specific")
+    if not callable(getattr(os, "link", None)):
+        pytest.skip("this Python build does not expose os.link")
+
+
+def test_hard_link_groups_only_the_supplied_distinct_file_resources(tmp_path):
+    _require_posix_hard_link_creation()
 
     physical = tmp_path / "root"
     physical.mkdir()
@@ -52,8 +58,7 @@ def test_hard_link_groups_only_the_supplied_distinct_file_resources(tmp_path):
 
 
 def test_hard_link_query_reports_only_observed_aliases_not_native_link_count(tmp_path):
-    if os.name != "posix":
-        pytest.skip("hard-link identity contract is POSIX-specific")
+    _require_posix_hard_link_creation()
 
     physical = tmp_path / "root"
     physical.mkdir()
@@ -77,8 +82,7 @@ def test_hard_link_query_reports_only_observed_aliases_not_native_link_count(tmp
 
 
 def test_hard_link_query_refreshes_identity_after_path_replacement(tmp_path):
-    if os.name != "posix":
-        pytest.skip("hard-link identity contract is POSIX-specific")
+    _require_posix_hard_link_creation()
 
     physical = tmp_path / "root"
     physical.mkdir()
