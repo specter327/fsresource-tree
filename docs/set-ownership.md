@@ -43,11 +43,11 @@ GitHub Actions run #594 completed all six Ubuntu/Windows jobs successfully:
 
 | Platform | Runtime | Result |
 |---|---|---:|
-| Ubuntu x86_64 | Python 3.11 | 359 passed, 15 skipped |
-| Ubuntu x86_64 | Python 3.12 | 359 passed, 15 skipped |
-| Ubuntu x86_64 | Python 3.13 | 359 passed, 15 skipped |
+| Ubuntu x86_64 | Python 3.11 | 360 passed, 15 skipped |
+| Ubuntu x86_64 | Python 3.12 | 360 passed, 15 skipped |
+| Ubuntu x86_64 | Python 3.13 | 360 passed, 15 skipped |
 | Windows | Python 3.11 | 262 passed, 112 skipped |
 | Windows | Python 3.12 | 262 passed, 112 skipped |
 | Windows | Python 3.13 | 262 passed, 112 skipped |
 
-CI success does not imply that capability-gated privileged tests ran; the UID-change, combined UID/GID, and final-name replacement tests skip when the runner lacks effective `CAP_CHOWN`. The Ubuntu baseline group-only operation passed. Android/Termux validation confirms only that the operation remains explicitly unsupported there.
+A separate privileged Ubuntu job in GitHub Actions run [#600](https://github.com/specter327/fsresource-tree/actions/runs/47795921128) verified effective `CAP_CHOWN` and executed the three privileged cases (UID-only, combined UID/GID, and final-name replacement): **3 passed**. The regular Ubuntu matrix also passed the unprivileged current-group update. Android/Termux validation confirms only that the operation remains explicitly unsupported there.
