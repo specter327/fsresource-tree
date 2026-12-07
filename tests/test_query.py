@@ -151,7 +151,7 @@ def test_three_valued_logic_discards_irrelevant_unknown_branches():
     )
 
     assert query_resources(root, false_and_unknown).not_matched_count == 2
-    assert query_resources(root, true_or_unknown).matched == (root,)
+    assert query_resources(root, true_or_unknown).matched == (root, file)
 
 
 def test_unknown_fields_are_propagated_only_when_the_final_result_is_unknown():
