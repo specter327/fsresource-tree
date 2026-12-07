@@ -138,6 +138,8 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.7 — Additional explicit filesystem-management operations
 
+- [x] Validate GNU/Linux x86_64 `fchmodat2(fd, "", mode, AT_EMPTY_PATH)` using descriptor-bound file/directory, mode-000, symlink and final-name replacement tests (`docs/experiments/fchmodat2-empty-path.md`). Ubuntu CI passed on Python 3.11–3.13; Android/Termux and Windows are excluded.
+- [ ] Implement provider-backed `set_permissions()` using the validated descriptor-bound primitive; keep capability gating and mount-scoped filesystem rejection explicit.
 - [x] Implement the initial GNU/Linux-only `set_times()` operation (`docs/set-times.md`): descriptor-bound mutation, UTC integer-nanosecond conversion, mount-scoped filesystem rejection tracking, explicit unsupported behavior and cache invalidation. Android/Termux and Windows remain unsupported; no path-based fallback.
 - [x] Define the POSIX-only `set_permissions()` contract (`docs/design/posix-permission-update.md`): one existing modeled File/Directory, replacement rwx bits `0o000..0o777`, no special bits, no symlink following, descriptor-bound exact-object mutation, ACL-mask side effects documented, and Windows ACLs explicitly out of scope. Implementation is tracked separately.
 
