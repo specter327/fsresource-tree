@@ -271,8 +271,9 @@ def _scan_with_reparse_entry(tmp_path, monkeypatch, info, *, target=None):
     return root, provider
 
 
+@pytest.mark.parametrize("symlink_policy", ["skip", "accept", "raise"])
 def test_windows_mount_point_reparse_tag_is_never_accepted_or_traversed(
-    tmp_path, monkeypatch,
+    tmp_path, monkeypatch, symlink_policy,
 ):
     info = SimpleNamespace(
         st_mode=stat.S_IFDIR | 0o755,
@@ -281,7 +282,7 @@ def test_windows_mount_point_reparse_tag_is_never_accepted_or_traversed(
     )
     root, provider = _scan_with_reparse_entry(tmp_path, monkeypatch, info)
     try:
-        result = scan(root, provider=provider, symlink_policy="accept")
+        result = scan(root, provider=provider, symlink_policy=symlink_policy)
         assert result.discovered == ()
         assert root.children == ()
         assert result.skipped == ((
@@ -292,8 +293,9 @@ def test_windows_mount_point_reparse_tag_is_never_accepted_or_traversed(
         provider.close()
 
 
+@pytest.mark.parametrize("symlink_policy", ["skip", "accept", "raise"])
 def test_windows_unknown_reparse_tag_is_preserved_and_skipped(
-    tmp_path, monkeypatch,
+    tmp_path, monkeypatch, symlink_policy,
 ):
     info = SimpleNamespace(
         st_mode=stat.S_IFDIR | 0o755,
@@ -302,7 +304,7 @@ def test_windows_unknown_reparse_tag_is_preserved_and_skipped(
     )
     root, provider = _scan_with_reparse_entry(tmp_path, monkeypatch, info)
     try:
-        result = scan(root, provider=provider)
+        result = scan(root, provider=provider, symlink_policy=symlink_policy)
         assert result.discovered == ()
         assert result.skipped == ((
             str(provider.root / "entry"),
@@ -326,6 +328,29 @@ def test_windows_reparse_point_without_tag_fails_closed(
         assert result.skipped == ((
             str(provider.root / "entry"),
             "Windows reparse point tag unavailable",
+        ),)
+    finally:
+        provider.close()
+
+
+
+def test_windows_symbolic_link_tag_uses_existing_skip_policy(
+    tmp_path, monkeypatch,
+):
+    info = SimpleNamespace(
+        st_mode=stat.S_IFLNK | 0o777,
+        st_file_attributes=0x400,
+        st_reparse_tag=0xA000000C,
+    )
+    root, provider = _scan_with_reparse_entry(
+        tmp_path, monkeypatch, info, target="target.txt",
+    )
+    try:
+        result = scan(root, provider=provider, symlink_policy="skip")
+        assert result.discovered == ()
+        assert result.skipped == ((
+            str(provider.root / "entry"),
+            "Windows symbolic-link reparse point (tag=0xA000000C)",
         ),)
     finally:
         provider.close()
