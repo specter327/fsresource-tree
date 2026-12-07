@@ -66,3 +66,41 @@ jobs:
       - name: Run complete end-to-end demonstration
         working-directory: fsresource-tree
         run: python examples/complete_demo.py
+
+  ownership-privileged:
+    name: Ubuntu / CAP_CHOWN ownership mutations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out filesystem specialization
+        uses: actions/checkout@v4
+        with:
+          path: fsresource-tree
+
+      - name: Check out minimum supported generic core
+        uses: actions/checkout@v4
+        with:
+          repository: specter327/resourcetree
+          ref: d892a6c6d3f474e0dcf338211edfae65bd5f57a0
+          path: resourcetree
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies and package
+        working-directory: fsresource-tree
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest
+          python -m pip install ../resourcetree
+          python -m pip install --no-deps .
+
+      - name: Require effective CAP_CHOWN
+        run: |
+          sudo python -c "status = open('/proc/self/status').read(); cap = int(next(line.split(':')[1] for line in status.splitlines() if line.startswith('CapEff:')).strip(), 16); assert cap & 1, 'CAP_CHOWN is not effective in the privileged test process'"
+
+      - name: Run privileged ownership mutation tests
+        working-directory: fsresource-tree
+        run: |
+          sudo "$(command -v python)" -m pytest -q tests/test_set_ownership.py -k "changes_uid or changes_uid_and_gid or final_name_replacement"
