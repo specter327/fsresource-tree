@@ -69,7 +69,7 @@ class PhysicalProfile:
 
 @dataclass(frozen=True, slots=True)
 class FilesystemProfile:
-    """Volume-level metadata observed for the filesystem containing a directory."""
+    """Volume metadata observed for a directory at one instant.\n\n    ``mount_id`` is a Linux mount-namespace observation, not a durable or\n    globally unique filesystem identity. Its scope is the originating mount\n    namespace and observation interval.\n    """
 
     observed_at: datetime
     capacity_bytes: int | None = None
