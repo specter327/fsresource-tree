@@ -140,7 +140,7 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 - [x] Inventory existing metadata and filesystem observations; document explicit management-operation boundaries and platform-specific semantics (`docs/design/explicit-filesystem-management-operations.md`, PR #50).
 - [x] Define the `set_times()` contract before implementation, including mandatory access/modification timestamps, UTC normalization, exact-object/no-follow requirements, cache invalidation and uncertain-outcome semantics (`docs/design/set-times-operation.md`, PR #51).
-- [ ] Implement `set_times()` only after a native handle-based implementation proves exact-object mutation and no-follow behavior on the target platform; no path-based fallback.
+- [ ] Prototype and validate Linux `O_PATH` + `utimensat(AT_EMPTY_PATH)` through libc, including Android/Termux ABI and kernel support; only then implement `set_times()` and advertise the capability. Windows remains unsupported pending a separate handle-based design. No path-based fallback.
 - [ ] Evaluate POSIX permission changes, ownership changes and platform-specific native-attribute updates as separate contracts.
 - [ ] Evaluate explicit symbolic-link and hard-link creation, with target validation and no-follow defaults.
 - [x] Record existing same-file identity and filesystem/volume statistics as implemented read-only observations.
