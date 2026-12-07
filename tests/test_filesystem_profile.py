@@ -203,3 +203,30 @@ def test_mountinfo_missing_duplicate_or_malformed_identity_is_rejected():
 def test_mountinfo_rejects_unknown_path_escape():
     with pytest.raises(ValueError):
         _decode_mountinfo_path("/mnt/bad\\777")
+
+
+
+def test_mount_id_capability_is_independent_of_mountinfo_lookup(tmp_path, monkeypatch):
+    if os.name != "posix":
+        pytest.skip("Linux procfs mount identity contract")
+
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    model = Directory("root")
+    provider = FilesystemProvider(root, resource_root=model)
+    if not provider.race_resistant:
+        provider.close()
+        pytest.skip("descriptor-relative provider unavailable")
+
+    monkeypatch.setattr(provider, "_filesystem_mount_details", lambda descriptor: None)
+    try:
+        observation = model.filesystem_profile()
+        assert observation.mount_id is not None
+        assert observation.filesystem_type is None
+        assert observation.mount_point is None
+        capabilities = provider.capabilities.filesystem_fields
+        assert "mount_id" in capabilities
+        assert "filesystem_type" not in capabilities
+        assert "mount_point" not in capabilities
+    finally:
+        provider.close()
