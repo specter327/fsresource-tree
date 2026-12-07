@@ -1,6 +1,6 @@
 import os
 import pytest
-from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider
+from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider, ScanEntryError
 from fsresourcetree.operations import scan
 
 def test_scan_materializes_nested_files_and_directories(tmp_path):
@@ -245,5 +245,112 @@ def test_shallow_scan_reports_immediate_mount_boundary_without_descending(
         assert result.mount_boundaries[0].parent_mount_id == 10
         assert result.mount_boundaries[0].child_mount_id == 20
         assert root.find("mount").children == ()
+    finally:
+        provider.close()
+
+
+def test_scan_result_accounts_for_discovered_reused_and_stale_resources(tmp_path):
+    physical = tmp_path / "root"
+    physical.mkdir()
+    (physical / "known.txt").touch()
+    (physical / "new.txt").touch()
+    root = Directory("root")
+    known = File("known", extension="txt", parent=root)
+    stale = File("stale", extension="txt", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+    try:
+        first = scan(root, provider=provider)
+        assert first.discovered == (root.find("new"),)
+        assert first.reused == (known,)
+        assert stale not in first.discovered
+        assert stale not in first.reused
+        second = scan(root, provider=provider)
+        assert second.discovered == ()
+        assert len(second.reused) == 2
+        assert known in second.reused
+        assert root.find("new") in second.reused
+        assert second.count == 0
+        assert second.examined_count == 2
+        assert second.completed is True
+        assert second.errors == ()
+        assert second.elapsed_seconds >= 0
+    finally:
+        provider.close()
+
+
+def test_scan_examined_count_includes_policy_skips(tmp_path):
+    physical = tmp_path / "root"
+    physical.mkdir()
+    (physical / "excluded.txt").touch()
+    (physical / "visible.txt").touch()
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    try:
+        result = scan(root, provider=provider, excluded_names={"excluded.txt"})
+        assert result.examined_count == 2
+        assert result.count == 1
+        assert result.skipped == ((str(physical / "excluded.txt"), "excluded by scan policy"),)
+        assert result.errors == ()
+        assert result.completed is True
+    finally:
+        provider.close()
+
+
+def test_scan_records_entry_processing_errors_when_skipping(tmp_path):
+    physical = tmp_path / "root"
+    physical.mkdir()
+    (physical / "conflict").touch()
+    root = Directory("root")
+    Directory("conflict", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+    try:
+        result = scan(root, provider=provider, on_error="skip")
+        assert result.examined_count == 1
+        assert result.completed is False
+        assert result.skipped == ((str(physical / "conflict"), "model/physical type conflict at " + repr(str(physical / "conflict"))),)
+        assert len(result.errors) == 1
+        error = result.errors[0]
+        assert error.path == str(physical / "conflict")
+        assert error.error_type == "TypeError"
+        assert "type conflict" in error.message
+    finally:
+        provider.close()
+
+
+def test_scan_records_directory_enumeration_errors_when_skipping(tmp_path, monkeypatch):
+    physical = tmp_path / "root"
+    physical.mkdir()
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+
+    def fail_enumeration(resource):
+        raise PermissionError("enumeration denied")
+
+    monkeypatch.setattr(provider, "scan_entries", fail_enumeration)
+    try:
+        result = scan(root, provider=provider, on_error="skip")
+        assert result.examined_count == 0
+        assert result.completed is False
+        logical_path = str(root.path())
+        assert result.skipped == ((logical_path, "enumeration denied"),)
+        assert result.errors == (
+            ScanEntryError(
+                logical_path, "PermissionError", "enumeration denied"
+            ),
+        )
+    finally:
+        provider.close()
+
+
+def test_scan_raise_policy_preserves_original_processing_exception(tmp_path):
+    physical = tmp_path / "root"
+    physical.mkdir()
+    (physical / "conflict").touch()
+    root = Directory("root")
+    Directory("conflict", parent=root)
+    provider = FilesystemProvider(physical, resource_root=root)
+    try:
+        with pytest.raises(TypeError, match="model/physical type conflict"):
+            scan(root, provider=provider, on_error="raise")
     finally:
         provider.close()

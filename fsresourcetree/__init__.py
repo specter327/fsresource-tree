@@ -3,7 +3,7 @@
 from . import operations, renderers
 from .operations import (
     FilesystemChangeEvent, FilesystemChangeType, PollingMonitor,
-    MountBoundary, ScanResult, copy, executable, move, readable, rename, scan, writable,
+    MountBoundary, ScanEntryError, ScanResult, copy, executable, move, readable, rename, scan, writable,
 )
 from resourcetree import Resource
 from .core.directory import Directory
@@ -61,6 +61,7 @@ __all__ = [
     "move",
     "rename",
     "ScanResult",
+    "ScanEntryError",
     "MountBoundary",
     "FilesystemChangeEvent",
     "FilesystemChangeType",
