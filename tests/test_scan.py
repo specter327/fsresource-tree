@@ -1,6 +1,6 @@
 import os
 import pytest
-from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider
+from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider, MountBoundary
 from fsresourcetree.operations import scan
 
 def test_scan_materializes_nested_files_and_directories(tmp_path):
@@ -138,13 +138,12 @@ def test_scan_reports_descriptor_observed_mount_boundary(tmp_path, monkeypatch):
         result = scan(root, provider=provider, recursive=False)
         child = root.find("mounted")
         assert result.mount_boundaries == (
-            __import__("fsresourcetree").MountBoundary(
+            MountBoundary(
                 directory=child, parent_mount_id=101, child_mount_id=202
             ),
         )
         assert result.mount_boundaries[0].directory is child
         assert result.mount_boundaries[0].parent_mount_id != result.mount_boundaries[0].child_mount_id
-        assert root.stat if False else True
         assert physical.stat().st_dev == mounted.stat().st_dev
         assert root_inode in observed_descriptors
         assert mounted.stat().st_ino in observed_descriptors
