@@ -75,6 +75,8 @@ The provider must therefore bind validation and mutation to the same physical ob
 
 If the platform/runtime cannot meet all four requirements, it must not advertise set_times. A pre-check followed by path-based os.utime(), even with follow_symlinks=False, is not sufficient to claim exact-object race resistance.
 
+This descriptor strategy does not make the provider an OS sandbox. As documented by the existing provider security model, the configured root and traversed directories must be protected against hostile concurrent renames. If an already-opened target or ancestor is moved outside the configured root concurrently, the descriptor continues to refer to that same object; this operation does not prevent that rename. The guarantee is that a final-name replacement cannot redirect the timestamp update to a different object, not that the provider can prevent an external actor from relocating an opened object.
+
 ### 5.3 Current platform assessment
 
 - **GNU/Linux and Termux — viable native candidate identified:** Linux `utimensat(2)` supports `AT_EMPTY_PATH` (since Linux 5.8). With an empty pathname, the call operates on the object referenced by `dirfd`, which may be an `O_PATH` descriptor. This provides a candidate that avoids opening file contents and avoids re-resolving the final path.
