@@ -69,7 +69,12 @@ class PhysicalProfile:
 
 @dataclass(frozen=True, slots=True)
 class FilesystemProfile:
-    """Volume metadata observed for a directory at one instant.\n\n    ``mount_id`` is a Linux mount-namespace observation, not a durable or\n    globally unique filesystem identity. Its scope is the originating mount\n    namespace and observation interval.\n    """
+    """Volume metadata observed for a directory at one instant.
+
+    ``mount_id`` is a Linux mount-namespace observation, not a durable or
+    globally unique filesystem identity. Its scope is the originating mount
+    namespace and observation interval.
+    """
 
     observed_at: datetime
     capacity_bytes: int | None = None
@@ -81,6 +86,7 @@ class FilesystemProfile:
     fragment_size_bytes: int | None = None
     preferred_io_block_size_bytes: int | None = None
     device_id: int | None = None
+    mount_id: int | None = None
     filesystem_type: str | None = None
     mount_point: str | None = None
 
