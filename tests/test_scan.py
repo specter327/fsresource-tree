@@ -351,7 +351,7 @@ def test_windows_symbolic_link_tag_uses_existing_skip_policy(
         assert result.discovered == ()
         assert result.skipped == ((
             str(provider.root / "entry"),
-            "Windows symbolic-link reparse point (tag=0xA000000C)",
+            "symbolic link or reparse point",
         ),)
     finally:
         provider.close()
@@ -389,7 +389,7 @@ def test_windows_symbolic_link_tag_uses_existing_raise_policy(
         tmp_path, monkeypatch, info, target="target.txt",
     )
     try:
-        with pytest.raises(ValueError, match="Windows symbolic-link reparse point"):
+        with pytest.raises(ValueError, match="symbolic link"):
             scan(root, provider=provider, symlink_policy="raise")
     finally:
         provider.close()
