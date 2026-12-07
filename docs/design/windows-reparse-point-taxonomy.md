@@ -1,6 +1,6 @@
 # Design: Windows reparse-point taxonomy
 
-**Status:** Design proposal; native acquisition contract specified; implementation pending  
+**Status:** Implementation in progress; scanner classification is being added against the existing Python no-follow stat contract  
 **Scope:** Phase 8.3 — distinguish symbolic links, Windows reparse points and mount points  
 **Compatibility target:** Windows first; GNU/Linux and Termux behavior must remain unchanged  
 **Related:** `docs/design/special-filesystem-entries.md`, `docs/design/mount-boundary-scan.md`
@@ -39,54 +39,25 @@ Non-goals:
 
 ## 3. Native observation contract
 
-### 3.1 Windows handle acquisition
+### 3.1 Python no-follow metadata
 
-The current implementation is one `FilesystemProvider`, not a separate `WindowsProvider`. Its Windows scan path enumerates names and calls `Path.lstat()`; it does not have POSIX directory descriptors or descriptor-relative operations. The implementation must therefore remain explicitly path-based.
+The package requires Python 3.11 or later. On Windows, Python exposes the native reparse tag as `stat_result.st_reparse_tag`; the well-known constants `stat.IO_REPARSE_TAG_SYMLINK` and `stat.IO_REPARSE_TAG_MOUNT_POINT` are available from Python 3.8. The Windows path-based provider already calls `Path.lstat()` for each enumerated entry, and its returned `stat_result` is carried unchanged in `DirectoryEntryObservation.info`.
 
-For each entry whose no-follow metadata contains `FILE_ATTRIBUTE_REPARSE_POINT`, open the entry itself with `CreateFileW` using:
+Use that existing no-follow observation. Do not introduce a second native handle open, `CreateFileW`, `DeviceIoControl`, `FSCTL_GET_REPARSE_POINT`, a reparse-buffer parser, or an additional `DirectoryEntryObservation` field. Those operations would duplicate metadata already supplied by the supported Python runtime and would introduce a second path lookup and an unnecessary identity-reconciliation problem.
 
-- `dwDesiredAccess = FILE_READ_ATTRIBUTES`. Do not request file-content access.
-- `dwShareMode = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE`, so inspection does not unnecessarily block ordinary concurrent opens, writes, renames, or deletion.
-- `dwCreationDisposition = OPEN_EXISTING`.
-- `dwFlagsAndAttributes = FILE_FLAG_OPEN_REPARSE_POINT`.
-- Add `FILE_FLAG_BACKUP_SEMANTICS` when the no-follow metadata identifies a directory.
+The Windows provider remains path-based. This use of `lstat()` does not strengthen its race guarantees or make ancestor-path replacement race-free.
 
-The `FILE_FLAG_OPEN_REPARSE_POINT` flag is mandatory: without it, normal reparse processing can open the target. `FILE_FLAG_BACKUP_SEMANTICS` is required to obtain a directory handle. The handle is opened only for inspection and must be closed with `CloseHandle` in a `finally`-equivalent cleanup path.
+### 3.2 Tag validation and availability
 
-Issue `DeviceIoControl(handle, FSCTL_GET_REPARSE_POINT, NULL, 0, output_buffer, buffer_size, &bytes_returned, NULL)` on that handle. Do not use a second path-based operation to obtain the tag after opening the handle.
+When `st_file_attributes` contains `FILE_ATTRIBUTE_REPARSE_POINT`, read `st_reparse_tag` from the same `stat_result`.
 
-The FSCTL output starts with the common 8-byte header shared by `REPARSE_DATA_BUFFER` and `REPARSE_GUID_DATA_BUFFER`: a 32-bit unsigned tag, a 16-bit data length, and a 16-bit reserved field. The parser must:
+- Recognize the symbolic-link and mount-point tags using the `stat` module constants, with their documented numeric values as fallback constants only if necessary.
+- Treat a tag as valid only when it is an integer in the unsigned 32-bit range and is not a `bool`.
+- If the reparse attribute is set but `st_reparse_tag` is absent, malformed, or inconsistent with the reported entry type, classify the entry as unresolved and skip it.
+- Do not query the target of a non-symbolic-link tag.
+- The existing Windows `os.readlink()` observation remains limited to entries whose no-follow mode identifies them as symbolic links.
 
-1. Allocate no more than `MAXIMUM_REPARSE_DATA_BUFFER_SIZE` (16 KiB).
-2. Require a successful control call and `8 <= bytes_returned <= buffer_capacity`.
-3. Decode the first eight bytes using little-endian native Windows layout (`ULONG`, `USHORT`, `USHORT`).
-4. Require `8 + ReparseDataLength <= bytes_returned`.
-5. Preserve `ReparseTag` as an unsigned 32-bit integer; do not parse tag-specific payloads in this increment.
-
-A truncated, oversized, internally inconsistent, or unsuccessful response does not produce a tag. It produces an unresolved reparse observation. The parser must not assume every tag uses the Microsoft-specific payload structure: third-party tags may use `REPARSE_GUID_DATA_BUFFER`, whose initial header still exposes the tag.
-
-### 3.2 Handle identity and race limits
-
-The no-follow `lstat()` result and the opened handle must refer to the same physical entry before the tag is accepted. Obtain handle identity with `GetFileInformationByHandle` and compare its volume serial number and 64-bit file index with the corresponding `st_dev` and `st_ino` values from the initial Python stat result.
-
-This comparison is an implementation precondition, not an assumed Windows guarantee: Windows CI must verify the mapping on supported filesystems. If either identity is unavailable/zero, cannot be mapped, or differs, do not publish the tag; retain an unresolved reparse observation. Do not fall back to path strings, timestamps, sizes, or names as identity.
-
-This check detects ordinary replacement between `lstat()` and handle acquisition when the filesystem supplies stable matching identity. It does not make the Windows provider race-resistant: a concurrent process may still replace an ancestor path component, mutate reparse data, or change the namespace around path-based enumeration. Do not advertise descriptor pinning, race-free confinement, or equivalent POSIX guarantees.
-
-### 3.3 Provider transport
-
-Extend immutable `DirectoryEntryObservation` with optional `reparse_tag: int | None`.
-
-- Non-Windows providers and ordinary entries report `None`.
-- Windows reports the raw tag only after successful no-follow handle inspection and identity comparison.
-- Validate the value as an integer in the unsigned 32-bit range, excluding `bool`.
-- If a flagged reparse point cannot be inspected, keep `reparse_tag=None`; the scanner recognizes the reparse attribute in `info` and must classify it as unresolved, never as an ordinary entry.
-
-The field is provider-to-scanner transport metadata. It is not a portable filesystem attribute, a resource UID, or a promise that every Windows filesystem supports every tag query.
-
-### 3.4 Native handle failures
-
-A failure to open or query a reparse point (including access denied, sharing violations, unsupported filesystem behavior, and `ERROR_NOT_A_REPARSE_POINT` after a race) must not result in a normal File/Directory observation. Keep the entry flagged as a reparse point with no tag so the scanner can report it as unresolved. Directory enumeration failures continue to use the existing `on_error` behavior; a per-entry unresolved reparse point is a skipped entry, not a reason to discard the entire directory scan.
+No new provider transport field is needed: `DirectoryEntryObservation.info` already carries the complete `stat_result` observation.
 
 ## 4. Classification contract
 
@@ -145,14 +116,9 @@ Preserve existing `ScanResult.skipped` tuple semantics. Use stable reason string
 
 ## 8. Implementation sequence and gate
 
-The implementation is split to keep native acquisition independently reviewable:
+1. Use the `st_reparse_tag` already present in the Windows `lstat()` result; do not add a duplicate native acquisition layer or extend the provider observation record.
+2. Classify symbolic-link, mount-point, other, and unresolved reparse tags in `scan()`. Only the symbolic-link tag participates in the existing `symlink_policy`.
+3. Add platform-independent scanner contract tests using synthetic no-follow stat observations, then add Windows integration tests for real symbolic links and junctions.
+4. Run the full Windows CI matrix and the existing Linux/Termux suite. Do not mark the TODO complete until Windows behavior and unchanged POSIX behavior are verified.
 
-1. Add and unit-test the pure reparse-buffer parser, including Microsoft and GUID headers, truncated buffers, inconsistent lengths, and unsigned tag validation.
-2. Add a Windows-only native helper for no-follow handle acquisition, identity comparison, `FSCTL_GET_REPARSE_POINT`, and guaranteed handle cleanup. Test mocked Win32 failures plus real Windows symbolic-link and junction cases.
-3. Extend `DirectoryEntryObservation` with `reparse_tag` and populate it only after successful acquisition. A failed query remains `None` while the original reparse attribute remains present.
-4. Update scanner classification and stable `ScanResult.skipped` reason strings without changing tuple semantics.
-5. Run the full Windows CI matrix and the existing Linux/Termux suite. Do not mark the TODO complete until Windows behavior and unchanged POSIX behavior are verified.
-
-Before implementing the native helper, Windows CI must verify that `GetFileInformationByHandle` volume serial/file-index values map to Python `st_dev`/`st_ino` on each supported filesystem. If this mapping is not reliable, stop and revise the identity contract rather than weakening the check.
-
-The first implementation increment must not alter resource subclasses, provider capabilities, POSIX scanning, recursion, exclusions, symlink-following defaults, provider mutation operations, content I/O, or polling.
+The implementation must not alter resource subclasses, provider capabilities, POSIX scanning, recursion, exclusions, symlink-following defaults, provider mutation operations, content I/O, or polling.
