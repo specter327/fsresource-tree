@@ -4,7 +4,7 @@ from . import operations, renderers
 from .operations import (
     FilesystemChangeEvent, FilesystemChangeType, PollingMonitor,
     MountBoundary, ScanEntryError, ScanResult, copy, executable, move, readable,
-    rename, scan, set_times, writable, ComparisonError, ComparisonResult,
+    rename, scan, set_times, set_permissions, writable, ComparisonError, ComparisonResult,
     ComparisonTypeConflict, PhysicalEntryObservation, compare,
     Observation, ResourceInspection, inspect_resource,
     AllOf, AnyOf, FieldPredicate, IndeterminateMatch, QueryExpression,
