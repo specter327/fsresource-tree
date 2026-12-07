@@ -455,6 +455,7 @@ class FilesystemProvider:
             and not self._set_permissions_disabled
             and self._fchmodat2 is not None
             and self._fchmodat2_number == 452
+            and ctypes.sizeof(ctypes.c_void_p) == 8
             and hasattr(os, "O_PATH")
             and self._root_fd is not None
         )
@@ -1732,9 +1733,16 @@ class FilesystemProvider:
                 )
             else:
                 parent_fd, name = self._open_parent_fd(relative, search_only=True)
+                final_flags = (
+                    os.O_PATH
+                    | os.O_NOFOLLOW
+                    | getattr(os, "O_CLOEXEC", 0)
+                )
+                if isinstance(resource, Directory):
+                    final_flags |= getattr(os, "O_DIRECTORY", 0)
                 descriptor = os.open(
                     name,
-                    os.O_PATH | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
+                    final_flags,
                     dir_fd=parent_fd,
                 )
 
