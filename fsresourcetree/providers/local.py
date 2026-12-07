@@ -132,6 +132,8 @@ class FilesystemProvider:
         self._active_monitors = set()
         self._monitor_closed = False
         self._creation_identities: dict[tuple[str, ...], int] = {}
+        self._set_permissions_disabled = False
+        self._set_permissions_unsupported_mounts: set[int] = set()
         candidate = Path(root).expanduser()
         try:
             root_info = candidate.lstat()
@@ -161,6 +163,8 @@ class FilesystemProvider:
         self._utimensat = None
         self._set_times_disabled = False
         self._set_times_unsupported_mount_ids: set[int] = set()
+        self._fchmodat2 = None
+        self._fchmodat2_number = 452
         if self._descriptor_mode:
             flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW
             descriptor = os.open(self._root, flags)
@@ -174,6 +178,7 @@ class FilesystemProvider:
                 raise
             self._root_fd = descriptor
         self._initialize_set_times_native()
+        self._initialize_set_permissions_native()
         # Bind only after initialization succeeds; failed construction must not
         # leave a partially initialized provider attached to the resource tree.
         resource_root.bind_provider(self)
@@ -254,6 +259,8 @@ class FilesystemProvider:
             operations.add("access")
         if self._supports_set_times:
             operations.add("set_times")
+        if self._supports_set_permissions:
+            operations.add("set_permissions")
         return ProviderCapabilities(
             platform=self._platform,
             filesystem=None,
@@ -414,6 +421,44 @@ class FilesystemProvider:
             resource._physical_profile = None
         finally:
             os.close(descriptor)
+
+    def _initialize_set_permissions_native(self) -> None:
+        """Load fchmodat2 only on the explicitly validated GNU/Linux ABI."""
+        if not (
+            self._platform == "linux"
+            and sys.platform == "linux"
+            and os.name == "posix"
+            and self._descriptor_mode
+            and self._root_fd is not None
+            and hasattr(os, "O_PATH")
+            and hasattr(os, "O_NOFOLLOW")
+            and ctypes.sizeof(ctypes.c_long) == 8
+            and getattr(os, "uname", lambda: None)() is not None
+            and os.uname().machine.lower() in {"x86_64", "amd64"}
+        ):
+            return
+        try:
+            libc = ctypes.CDLL(None, use_errno=True)
+            syscall = libc.syscall
+            syscall.restype = ctypes.c_long
+        except (AttributeError, OSError):
+            return
+        self._fchmodat2 = syscall
+        self._fchmodat2_number = 452
+
+    @property
+    def _supports_set_permissions(self) -> bool:
+        """Whether the validated GNU/Linux fchmodat2 syscall ABI is callable."""
+        return (
+            self._platform == "linux"
+            and self.race_resistant
+            and not self._set_permissions_disabled
+            and self._fchmodat2 is not None
+            and self._fchmodat2_number == 452
+            and ctypes.sizeof(ctypes.c_void_p) == 8
+            and hasattr(os, "O_PATH")
+            and self._root_fd is not None
+        )
 
     @property
     def _supports_access_checks(self) -> bool:
@@ -1640,6 +1685,114 @@ class FilesystemProvider:
             )
         return PhysicalFileIdentity(device_id=device_id, inode=inode)
 
+
+    def _invoke_fchmodat2(self, descriptor: int, mode: int) -> None:
+        """Apply a POSIX mode to the object pinned by an O_PATH descriptor."""
+        if self._fchmodat2 is None or self._fchmodat2_number is None:
+            raise UnsupportedOperationError("fchmodat2 syscall ABI is unavailable")
+        ctypes.set_errno(0)
+        result = self._fchmodat2(
+            ctypes.c_long(self._fchmodat2_number),
+            ctypes.c_int(descriptor),
+            ctypes.c_char_p(b""),
+            ctypes.c_uint(mode),
+            ctypes.c_uint(0x1000),  # AT_EMPTY_PATH
+        )
+        if result == 0:
+            return
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+
+    def set_permissions(self, resource: Directory | File, mode: int) -> None:
+        """Set rwx permission bits on one descriptor-pinned regular file/directory."""
+        from ..core.directory import Directory
+        from ..core.file import File
+
+        if not isinstance(resource, (Directory, File)):
+            raise TypeError("resource must be a Directory or File")
+        if isinstance(mode, bool) or not isinstance(mode, int):
+            raise TypeError("mode must be an integer")
+        if mode < 0 or mode > 0o777:
+            raise ValueError("mode must contain only POSIX rwx permission bits (0o000..0o777)")
+        if not self._supports_set_permissions:
+            raise UnsupportedOperationError(
+                "descriptor-bound set_permissions is unavailable on this provider runtime"
+            )
+
+        relative = self.relative_path(resource)
+        descriptor = None
+        parent_fd = None
+        try:
+            if not relative.parts:
+                descriptor = os.open(
+                    ".",
+                    os.O_PATH | os.O_NOFOLLOW
+                    | getattr(os, "O_DIRECTORY", 0)
+                    | getattr(os, "O_CLOEXEC", 0),
+                    dir_fd=self._root_fd,
+                )
+            else:
+                parent_fd, name = self._open_parent_fd(relative, search_only=True)
+                final_flags = (
+                    os.O_PATH
+                    | os.O_NOFOLLOW
+                    | getattr(os, "O_CLOEXEC", 0)
+                )
+                if isinstance(resource, Directory):
+                    final_flags |= getattr(os, "O_DIRECTORY", 0)
+                descriptor = os.open(
+                    name,
+                    final_flags,
+                    dir_fd=parent_fd,
+                )
+
+            info = os.fstat(descriptor)
+            if self._is_reparse_point(info):
+                raise ValueError("set_permissions refuses symbolic links and reparse points")
+            if isinstance(resource, Directory) and not stat.S_ISDIR(info.st_mode):
+                raise NotADirectoryError(self._root / relative)
+            if isinstance(resource, File) and not stat.S_ISREG(info.st_mode):
+                if stat.S_ISDIR(info.st_mode):
+                    raise IsADirectoryError(self._root / relative)
+                raise ValueError("set_permissions supports only regular files and directories")
+
+            mount_id = self._filesystem_mount_id(descriptor)
+            if mount_id is not None and mount_id in self._set_permissions_unsupported_mounts:
+                raise UnsupportedOperationError(
+                    f"set_permissions is unsupported on filesystem mount {mount_id}"
+                )
+
+            try:
+                self._invoke_fchmodat2(descriptor, mode)
+            except OSError as error:
+                # Once the native mutation has been attempted, cached metadata
+                # is no longer trusted, including on ambiguous native failures.
+                resource._physical_profile = None
+                if error.errno == errno.ENOSYS:
+                    self._set_permissions_disabled = True
+                    raise UnsupportedOperationError(
+                        "fchmodat2 is unavailable on this GNU/Linux runtime"
+                    ) from error
+                if error.errno in {errno.EOPNOTSUPP, errno.ENOTSUP}:
+                    if mount_id is not None:
+                        self._set_permissions_unsupported_mounts.add(mount_id)
+                        raise UnsupportedOperationError(
+                            f"set_permissions is unsupported on filesystem mount {mount_id}"
+                        ) from error
+                    raise UnsupportedOperationError(
+                        "set_permissions is unsupported on this filesystem; mount identity is unavailable"
+                    ) from error
+                if error.errno == errno.EINVAL:
+                    raise UnsupportedOperationError(
+                        "fchmodat2 rejected the request; filesystem/runtime support remains undetermined"
+                    ) from error
+                raise
+            resource._physical_profile = None
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
+            if parent_fd is not None:
+                os.close(parent_fd)
 
     def profile(self, resource: Directory | File) -> PhysicalProfile:
         """Observe physical metadata without opening or reading file contents.

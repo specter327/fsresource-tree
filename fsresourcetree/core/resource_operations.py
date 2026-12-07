@@ -71,6 +71,11 @@ class FilesystemResourceOperations:
             provider=self._require_provider(),
         )
 
+    def set_permissions(self, mode: int) -> None:
+        """Set this resource's POSIX rwx permission bits."""
+        from ..operations.set_permissions import set_permissions
+        return set_permissions(self, mode, provider=self._require_provider())
+
     def create(self, *, recursive_children: bool = False) -> bool:
         from ..operations.create import create
         return create(self, provider=self._require_provider(), recursive_children=recursive_children)
