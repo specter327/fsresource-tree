@@ -199,3 +199,38 @@ def test_mountinfo_missing_duplicate_or_malformed_identity_is_rejected():
 def test_mountinfo_rejects_unknown_path_escape():
     with pytest.raises(ValueError):
         _decode_mountinfo_path("/mnt/bad\\777")
+
+
+def test_mount_id_capability_and_profile_are_independent_of_mountinfo(tmp_path, monkeypatch):
+    if os.name != "posix" or not hasattr(os, "fstatvfs"):
+        pytest.skip("requires POSIX descriptor-relative filesystem statistics")
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    model = Directory("root")
+    provider = FilesystemProvider(root, resource_root=model)
+    if not provider.race_resistant:
+        provider.close()
+        pytest.skip("requires descriptor-relative provider operations")
+
+    monkeypatch.setattr(provider, "_descriptor_mount_id", lambda descriptor: 73)
+    monkeypatch.setattr(provider, "_filesystem_mount_details", lambda mount_id: None)
+
+    capabilities = provider.capabilities
+    assert "mount_id" in capabilities.filesystem_fields
+    assert "filesystem_type" not in capabilities.filesystem_fields
+    assert "mount_point" not in capabilities.filesystem_fields
+
+    observation = model.filesystem_profile()
+    assert observation.mount_id == 73
+    assert observation.filesystem_type is None
+    assert observation.mount_point is None
+    assert observation.to_dict()["mount_id"] == 73
+
+
+def test_filesystem_profile_rejects_invalid_mount_ids():
+    from datetime import datetime, timezone
+
+    with pytest.raises(ValueError, match="mount_id"):
+        FilesystemProfile(observed_at=datetime.now(timezone.utc), mount_id=-1)
+    with pytest.raises(ValueError, match="mount_id"):
+        FilesystemProfile(observed_at=datetime.now(timezone.utc), mount_id=True)
