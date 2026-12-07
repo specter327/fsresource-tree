@@ -34,7 +34,6 @@ def hard_link_groups(
     queried independently; the returned groups are point-in-time observations,
     not durable identity registrations or a volume-wide link inventory.
     """
-    identify = require_provider_operation(provider, "file_identity")
     if isinstance(resources, (str, bytes)):
         raise TypeError("resources must be an iterable of File resources")
 
@@ -44,7 +43,6 @@ def hard_link_groups(
         raise TypeError("resources must be an iterable of File resources") from error
 
     seen: set[int] = set()
-    grouped: dict[PhysicalFileIdentity, list[File]] = {}
     for resource in candidates:
         if not isinstance(resource, File):
             raise TypeError("hard-link queries accept only File resources")
@@ -52,6 +50,10 @@ def hard_link_groups(
         if marker in seen:
             raise ValueError("hard-link query contains the same File resource more than once")
         seen.add(marker)
+
+    identify = require_provider_operation(provider, "file_identity")
+    grouped: dict[PhysicalFileIdentity, list[File]] = {}
+    for resource in candidates:
         identity = identify(resource)
         if not isinstance(identity, PhysicalFileIdentity):
             raise TypeError("provider.file_identity() must return PhysicalFileIdentity")
