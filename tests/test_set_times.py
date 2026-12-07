@@ -200,6 +200,33 @@ def test_unsupported_mount_does_not_disable_other_mounts(
     assert len(native_calls) == 2
 
 
+
+def test_einval_is_not_cached_as_a_mount_wide_rejection(
+    provider_and_root, monkeypatch,
+):
+    provider, root, root_path = provider_and_root
+    (root_path / "payload").touch()
+    resource = File("payload", parent=root)
+    access, modified = _times()
+    monkeypatch.setattr(provider, "_filesystem_mount_id", lambda descriptor: 101)
+    native_calls = []
+
+    def reject_once(descriptor, times):
+        native_calls.append(descriptor)
+        if len(native_calls) == 1:
+            raise OSError(errno.EINVAL, os.strerror(errno.EINVAL))
+
+    monkeypatch.setattr(provider, "_invoke_utimensat", reject_once)
+    with pytest.raises(UnsupportedOperationError, match="support remains undetermined"):
+        resource.set_times(access, modified)
+
+    # EINVAL may be entry-specific or ABI-related; it is not safe to cache as
+    # a mount-wide negative result.
+    resource.set_times(access, modified)
+    assert len(native_calls) == 2
+    assert "set_times" in provider.capabilities.operations
+
+
 def test_missing_native_syscall_disables_capability_and_invalidates_cache(
     provider_and_root, monkeypatch,
 ):
