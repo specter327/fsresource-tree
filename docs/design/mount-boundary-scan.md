@@ -1,6 +1,6 @@
 # Design: Mount-boundary classification during directory scans
 
-**Status:** Implemented in `feature/mount-boundary-scan`; pending CI and Termux validation  
+**Status:** Implemented; CI passed on Ubuntu and Windows with Python 3.11–3.13; real Termux validation pending  
 **Scope:** Phase 8.3, mount-point scan classification  
 **Target:** Linux and Termux first; Windows remains unsupported  
 **Related:** `docs/design/special-filesystem-entries.md`, `docs/design/filesystem-volume-profile.md`
@@ -132,7 +132,8 @@ Windows does not advertise `mount_id`. Do not add a generic boolean such as `sup
 - [x] `FilesystemProfile.mount_id` and independent capability reporting.
 - [x] Immutable `MountBoundary` records and additive `ScanResult.mount_boundaries`.
 - [x] Synthetic descriptor-identity, missing-ID, equal-ID, exclusion, and path-based-platform tests.
-- [ ] Linux/Windows CI and real Termux validation.
+- [x] Linux/Windows CI (six jobs passed; Linux: 243 passed, 9 skipped; Windows: 210 passed, 42 skipped per Python version).
+- [ ] Real Termux validation.
 - [ ] Privileged mount-namespace integration coverage where the runtime permits it.
 
 ## 11. Original implementation sequence
