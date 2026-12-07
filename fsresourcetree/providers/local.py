@@ -161,6 +161,9 @@ class FilesystemProvider:
         self._utimensat = None
         self._set_times_disabled = False
         self._set_times_unsupported_mount_ids: set[int] = set()
+        self._fchmodat2 = None
+        self._set_permissions_disabled = False
+        self._set_permissions_unsupported_mount_ids: set[int] = set()
         if self._descriptor_mode:
             flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW
             descriptor = os.open(self._root, flags)
@@ -174,6 +177,7 @@ class FilesystemProvider:
                 raise
             self._root_fd = descriptor
         self._initialize_set_times_native()
+        self._initialize_set_permissions_native()
         # Bind only after initialization succeeds; failed construction must not
         # leave a partially initialized provider attached to the resource tree.
         resource_root.bind_provider(self)
@@ -254,6 +258,8 @@ class FilesystemProvider:
             operations.add("access")
         if self._supports_set_times:
             operations.add("set_times")
+        if self._supports_set_permissions:
+            operations.add("set_permissions")
         return ProviderCapabilities(
             platform=self._platform,
             filesystem=None,
@@ -409,6 +415,135 @@ class FilesystemProvider:
                     # mount-wide or provider-wide capability failure.
                     raise UnsupportedOperationError(
                         "descriptor-bound set_times was rejected for this resource; support remains undetermined"
+                    ) from exc
+                raise
+            resource._physical_profile = None
+        finally:
+            os.close(descriptor)
+
+    def _initialize_set_permissions_native(self) -> None:
+        """Load fchmodat2 only on the explicitly validated GNU/Linux ABI."""
+        if not (
+            self._platform == "linux"
+            and sys.platform == "linux"
+            and os.name == "posix"
+            and self._descriptor_mode
+            and self._root_fd is not None
+            and hasattr(os, "O_PATH")
+            and hasattr(os, "O_NOFOLLOW")
+            and ctypes.sizeof(ctypes.c_long) == 8
+            and getattr(os, "uname", lambda: None)() is not None
+            and os.uname().machine.lower() in {"x86_64", "amd64"}
+        ):
+            return
+        try:
+            libc = ctypes.CDLL(None, use_errno=True)
+            syscall = libc.syscall
+            syscall.restype = ctypes.c_long
+        except (AttributeError, OSError):
+            return
+        self._fchmodat2 = syscall
+
+    @property
+    def _supports_set_permissions(self) -> bool:
+        return self._fchmodat2 is not None and not self._set_permissions_disabled
+
+    def _invoke_fchmodat2(self, descriptor: int, mode: int) -> None:
+        """Apply mode to the inode pinned by descriptor using AT_EMPTY_PATH."""
+        if self._fchmodat2 is None:
+            raise UnsupportedOperationError(
+                "descriptor-bound set_permissions is unavailable on this runtime"
+            )
+        ctypes.set_errno(0)
+        result = self._fchmodat2(
+            ctypes.c_long(452),  # __NR_fchmodat2 on x86_64
+            ctypes.c_int(descriptor),
+            ctypes.c_char_p(b""),
+            ctypes.c_uint(mode),
+            ctypes.c_int(0x1000),  # AT_EMPTY_PATH
+        )
+        if result != 0:
+            error = ctypes.get_errno() or errno.EIO
+            raise OSError(error, os.strerror(error))
+
+    def set_permissions(self, resource: Directory | File, mode: int) -> None:
+        """Set POSIX rwx permission bits on one descriptor-pinned entry."""
+        from ..core.directory import Directory
+        from ..core.file import File
+
+        if not isinstance(resource, (Directory, File)):
+            raise TypeError("resource must be a Directory or File")
+        if isinstance(mode, bool) or not isinstance(mode, int):
+            raise TypeError("mode must be an integer")
+        if mode < 0 or mode > 0o777:
+            raise ValueError("mode must contain only permission bits in range 0o000..0o777")
+        if not self._supports_set_permissions:
+            raise UnsupportedOperationError(
+                "filesystem provider does not support descriptor-bound set_permissions"
+            )
+        if self._root_fd is None:
+            raise RuntimeError("provider descriptor is closed or unavailable")
+
+        relative = self.relative_path(resource)
+        if not relative.parts:
+            descriptor = os.dup(self._root_fd)
+        else:
+            parent_fd, name = self._open_parent_fd(relative, search_only=True)
+            try:
+                flags = (
+                    os.O_PATH | os.O_NOFOLLOW
+                    | getattr(os, "O_CLOEXEC", 0)
+                )
+                if isinstance(resource, Directory):
+                    flags |= getattr(os, "O_DIRECTORY", 0)
+                descriptor = os.open(name, flags, dir_fd=parent_fd)
+            finally:
+                os.close(parent_fd)
+
+        try:
+            info = os.fstat(descriptor)
+            if self._is_reparse_point(info):
+                raise ValueError("set_permissions refuses symbolic links and reparse points")
+            if isinstance(resource, Directory) and not stat.S_ISDIR(info.st_mode):
+                raise NotADirectoryError(self._root / relative)
+            if isinstance(resource, File) and not stat.S_ISREG(info.st_mode):
+                if stat.S_ISDIR(info.st_mode):
+                    raise IsADirectoryError(self._root / relative)
+                raise ValueError("set_permissions supports only regular files and directories")
+
+            mount_id = self._filesystem_mount_id(descriptor)
+            if (
+                mount_id is not None
+                and mount_id in self._set_permissions_unsupported_mount_ids
+            ):
+                raise UnsupportedOperationError(
+                    "the resource mount does not support descriptor-bound set_permissions"
+                )
+
+            try:
+                self._invoke_fchmodat2(descriptor, mode)
+            except OSError as exc:
+                # The native mutation was attempted; cached metadata is no
+                # longer authoritative even when the kernel reports failure.
+                resource._physical_profile = None
+                if exc.errno == errno.ENOSYS:
+                    self._set_permissions_disabled = True
+                    raise UnsupportedOperationError(
+                        "the Linux runtime does not provide descriptor-bound set_permissions"
+                    ) from exc
+                unsupported_errors = {
+                    getattr(errno, "EOPNOTSUPP", errno.EINVAL),
+                    getattr(errno, "ENOTSUP", errno.EINVAL),
+                }
+                if exc.errno in unsupported_errors:
+                    if mount_id is not None:
+                        self._set_permissions_unsupported_mount_ids.add(mount_id)
+                    raise UnsupportedOperationError(
+                        "the resource mount does not support descriptor-bound set_permissions"
+                    ) from exc
+                if exc.errno == errno.EINVAL:
+                    raise UnsupportedOperationError(
+                        "descriptor-bound set_permissions was rejected for this resource; support remains undetermined"
                     ) from exc
                 raise
             resource._physical_profile = None
