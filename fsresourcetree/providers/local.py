@@ -204,9 +204,10 @@ class FilesystemProvider:
                     if hasattr(statvfs_result, native_name):
                         filesystem_fields.add(public_name)
                 if self._root_fd is not None:
-                    if self._filesystem_mount_id(self._root_fd) is not None:
+                    root_mount_id = self._filesystem_mount_id(self._root_fd)
+                    if root_mount_id is not None:
                         filesystem_fields.add("mount_id")
-                    mount_details = self._filesystem_mount_details(self._root_fd)
+                    mount_details = self._filesystem_mount_details_for_id(root_mount_id)
                     if mount_details is not None:
                         filesystem_fields.update({"filesystem_type", "mount_point"})
         elif os.name == "nt":
@@ -1321,9 +1322,10 @@ class FilesystemProvider:
             return None
 
     @staticmethod
-    def _filesystem_mount_details(directory_fd: int) -> tuple[str, str] | None:
-        """Resolve a descriptor mount ID to its mountinfo record, if available."""
-        mount_id = FilesystemProvider._filesystem_mount_id(directory_fd)
+    def _filesystem_mount_details_for_id(
+        mount_id: int | None,
+    ) -> tuple[str, str] | None:
+        """Resolve one already-observed mount ID to its mountinfo record."""
         if mount_id is None:
             return None
         try:
@@ -1333,6 +1335,12 @@ class FilesystemProvider:
             # Mountinfo failures suppress descriptive fields only; the mount ID
             # remains independently available from fdinfo.
             return None
+
+    @staticmethod
+    def _filesystem_mount_details(directory_fd: int) -> tuple[str, str] | None:
+        """Resolve a descriptor mount ID to its mountinfo record, if available."""
+        mount_id = FilesystemProvider._filesystem_mount_id(directory_fd)
+        return FilesystemProvider._filesystem_mount_details_for_id(mount_id)
 
     def filesystem_profile(self, directory: Directory) -> FilesystemProfile:
         """Observe volume statistics and optional mount identity for a directory."""
@@ -1354,7 +1362,7 @@ class FilesystemProvider:
                     raise NotADirectoryError(self._root / relative)
                 volume = os.fstatvfs(directory_fd)
                 mount_id = self._filesystem_mount_id(directory_fd)
-                mount_details = self._filesystem_mount_details(directory_fd)
+                mount_details = self._filesystem_mount_details_for_id(mount_id)
             finally:
                 os.close(directory_fd)
 
