@@ -1320,7 +1320,7 @@ class FilesystemProvider:
             return None
 
     @classmethod
-    def _filesystem_mount_details(directory_fd: int) -> tuple[str, str] | None:
+    def _filesystem_mount_details(cls, directory_fd: int) -> tuple[str, str] | None:
         """Resolve a descriptor's mount ID to its mountinfo record, if available."""
         mount_id = cls._filesystem_mount_id(directory_fd)
         if mount_id is None:
