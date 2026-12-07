@@ -81,12 +81,9 @@ Preserve existing `ScanResult.skipped` tuple semantics. Use stable reason string
 ## 5. Failure semantics
 
 - If the initial no-follow metadata query fails, retain the existing provider scan error behavior.
-- If the reparse attribute is present but the tag query fails, do not materialize the entry as `File` or `Directory`; report it as unresolved and skipped.
-- If the returned reparse buffer is truncated, malformed, or internally inconsistent, treat the tag as unavailable.
-- If handle identity does not match the initial no-follow stat identity, treat the tag as unavailable and fail closed.
+- If the reparse attribute is present but `st_reparse_tag` is absent, malformed, or inconsistent with the no-follow mode, do not materialize the entry as `File` or `Directory`; report it as unresolved and skipped.
 - If a symbolic-link target cannot be obtained safely, the entry is skipped; it is not accepted with an empty or fabricated target.
 - An arbitrary other tag is not fatal to an ordinary scan under the default skip behavior.
-- All native handles are released on success, API failure, malformed buffers, and exceptions.
 - The existing `on_error` setting continues to govern directory enumeration errors; unresolved per-entry reparse tags are represented in `ScanResult.skipped`.
 
 ## 6. Security and compatibility
@@ -94,7 +91,7 @@ Preserve existing `ScanResult.skipped` tuple semantics. Use stable reason string
 - Never resolve or traverse a reparse target.
 - Never classify a junction or mount-point reparse tag as `SymbolicLink`.
 - Never coerce unknown or unsupported reparse points into `File` or `Directory`.
-- Do not use a path prefix, drive letter, extension, or `st_dev` alone as a substitute for the native tag or physical identity.
+- Do not use a path prefix, drive letter, extension, or `st_dev` as a substitute for the native reparse tag.
 - Preserve provider-root checks and document that Windows remains path-based and subject to ancestor-path races.
 - POSIX symbolic-link handling and descriptor-anchored mount-boundary observations remain unchanged.
 - No content I/O, implicit mutation, polling changes, or new resource subclasses are introduced by this design.
@@ -108,11 +105,10 @@ Preserve existing `ScanResult.skipped` tuple semantics. Use stable reason string
 5. An arbitrary other tag is reported as an opaque other reparse point, not a symbolic link.
 6. An unknown raw tag is preserved diagnostically and skipped without aborting the scan under the default behavior.
 7. A flagged reparse point with unavailable/malformed tag information is never materialized as an ordinary entry.
-8. A replacement between metadata and handle inspection is detected when stable handle identity is available; identity-unavailable filesystems fail closed.
-9. Native handles are closed on success, API failure, malformed buffers, and exceptions.
-10. No target is followed, and no entry outside the configured provider root is traversed under the documented path-based threat model; no race-free confinement claim is made.
-11. POSIX tests and behavior remain unchanged.
-12. Existing scan additive semantics, hierarchy invariants, serialization, and polling behavior remain unchanged.
+8. A reparse flag with a missing, malformed, or inconsistent tag is reported as unresolved and is never materialized as an ordinary entry.
+9. No target is followed, and no entry outside the configured provider root is traversed under the documented path-based threat model; no race-free confinement claim is made.
+10. POSIX tests and behavior remain unchanged.
+11. Existing scan additive semantics, hierarchy invariants, serialization, and polling behavior remain unchanged.
 
 ## 8. Implementation sequence and gate
 
