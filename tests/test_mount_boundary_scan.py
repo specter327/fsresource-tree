@@ -43,7 +43,7 @@ def test_scan_reports_mount_boundary_from_parent_and_child_descriptors(
         )
         assert result.mount_boundaries[0].directory is child
         assert root.find("mounted") is child
-        assert root.find("mounted", "inside") is not None
+        assert child.find("inside") is not None
     finally:
         provider.close()
 
