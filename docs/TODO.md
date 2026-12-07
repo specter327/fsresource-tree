@@ -90,6 +90,7 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 - [x] Specify directory-scoped volume queries, descriptor confinement, nested mount behavior, Windows limitations, capability semantics and failure behavior.
 - [x] Implement `Directory.filesystem_profile()` with provider-backed volume observations.
 - [x] Implement Linux/Termux filesystem-type and mount-point discovery by correlating the queried directory descriptor's mount ID with procfs mountinfo; Windows discovery remains deferred.
+- [x] Expose the descriptor-observed mount ID independently of mountinfo correlation in `FilesystemProfile` and provider capabilities.
 - [x] Keep operating-system identity separate from filesystem-format identity.
 - [x] Define behavior for mount boundaries, permissions, unavailable data and unsupported properties.
 - [x] Complete Linux/Windows CI and real Termux validation (PR #31: six CI jobs passed; Termux: 215 passed, 20 skipped).
@@ -98,7 +99,7 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 - [ ] Evaluate explicit representations for hard links, named pipes, device entries, mount points and other relevant filesystem entry types.
 - [x] Define POSIX hard-link identity and observed shared-object grouping without introducing a hard-link resource class; distinct names remain distinct File resources. Windows identity remains unsupported pending handle-based semantics.
-- [ ] Distinguish symbolic links, Windows reparse points and mount points without silently following targets.
+- [x] Detect Linux/Termux mount boundaries during scans using descriptor-observed mount IDs; Windows volume mount-point and reparse-tag classification remains deferred.
 - [ ] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory`.
 - [ ] Add platform-specific contract and identity tests before enabling each type.
 
@@ -139,6 +140,7 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.8 — Provider capability evolution
 
+- [x] Advertise descriptor-observed `mount_id` independently from `filesystem_type` and `mount_point` when fdinfo probing succeeds.
 - [ ] Revisit `ProviderCapabilities` as new metadata, volume, resource-type and management features are proposed.
 - [ ] Prefer coherent, extensible capability groups over an unstructured collection of boolean flags.
 - [ ] Describe guarantees and limitations at the operation/feature level, including atomicity, identity guarantees and native metadata availability.
