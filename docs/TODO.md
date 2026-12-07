@@ -99,7 +99,7 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 - [ ] Evaluate explicit representations for hard links, named pipes, device entries, mount points and other relevant filesystem entry types.
 - [x] Define POSIX hard-link identity and observed shared-object grouping without introducing a hard-link resource class; distinct names remain distinct File resources. Windows identity remains unsupported pending handle-based semantics.
 - [x] Report Linux/Termux mount boundaries during `scan()` using descriptor-anchored mount IDs; keep mount points as ordinary `Directory` resources and leave Windows classification deferred.
-- [ ] Distinguish symbolic links, Windows reparse points and mount points without silently following targets. The Windows tag-classification contract is proposed in `docs/design/windows-reparse-point-taxonomy.md`; implementation and platform tests remain pending.
+- [ ] Distinguish symbolic links, Windows reparse points and mount points without silently following targets. Scanner classification using Python's no-follow `st_reparse_tag` is implemented in PR #37; Windows integration validation remains pending.
 - [ ] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory`.
 - [ ] Add platform-specific contract and identity tests before enabling each type.
 
