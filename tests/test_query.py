@@ -74,7 +74,7 @@ def test_query_supports_string_glob_and_membership_operators():
     result = query_resources(
         root,
         AllOf(
-            FieldPredicate("name", "glob", "*report"),
+            FieldPredicate("name", "glob", "alpha-*"),
             FieldPredicate("extension", "in", {".TXT", "md"}),
         ),
     )
