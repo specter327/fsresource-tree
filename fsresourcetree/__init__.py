@@ -6,6 +6,7 @@ from .operations import (
     MountBoundary, ScanEntryError, ScanResult, copy, executable, move, readable,
     rename, scan, writable, ComparisonError, ComparisonResult,
     ComparisonTypeConflict, PhysicalEntryObservation, compare,
+    Observation, ResourceInspection, inspect_resource,
 )
 from resourcetree import Resource
 from .core.directory import Directory
@@ -39,6 +40,7 @@ __all__ = [
     "ComparisonTypeConflict", "PhysicalEntryObservation", "readable", "writable",
     "executable", "copy", "move", "rename", "ScanResult", "ScanEntryError",
     "MountBoundary", "FilesystemChangeEvent", "FilesystemChangeType",
+    "Observation", "ResourceInspection", "inspect_resource",
     "PollingMonitor", "renderers", "ResourceTreeError", "ResourceNotFoundError",
     "ResourceAlreadyRegisteredError", "InvalidParentError",
     "UnsupportedOperationError", "ProviderNotConfiguredError",

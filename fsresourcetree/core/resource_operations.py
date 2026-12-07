@@ -73,6 +73,11 @@ class FilesystemResourceOperations:
         from ..operations.exists import exists
         return exists(self, provider=self._require_provider())
 
+    def inspect(self):
+        """Return an immutable, read-only inspection of this resource."""
+        from ..inspection import inspect_resource
+        return inspect_resource(self)
+
     def readable(self) -> bool:
         """Observe read access for the current process identity."""
         from ..operations.access import readable
