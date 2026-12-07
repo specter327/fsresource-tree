@@ -1,6 +1,6 @@
 # Design: In-memory resource queries and filtering
 
-**Status:** Implemented on `feature/in-memory-resource-queries`; pending CI and maintainer validation.  
+**Status:** Implemented on `feature/in-memory-resource-queries`; GitHub Actions passed 6/6 on the implementation commit, and Termux/Python 3.14 validation passed (282 passed, 24 skipped).  
 **Scope:** Phase 8.5 — composable queries over an already-modeled filesystem hierarchy  
 **Dependencies:** Existing filesystem traversal, `PhysicalProfile`, and resource inspection contracts  
 **Related:** `docs/design/resource-inspection.md`, `docs/architecture.md`, historical PR #24 (format-based filtering proposal)
