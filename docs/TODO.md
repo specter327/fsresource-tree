@@ -143,6 +143,7 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 - [x] Validate GNU/Linux x86_64 `fchmodat2(fd, "", mode, AT_EMPTY_PATH)` using descriptor-bound file/directory, mode-000, symlink and final-name replacement tests (`docs/experiments/fchmodat2-empty-path.md`). Ubuntu CI passed on Python 3.11–3.13; Android/Termux and Windows are excluded.
 - [x] Implement GNU/Linux x86_64-only `set_permissions()` (`docs/set-permissions.md`): 64-bit process ABI, `O_PATH|O_NOFOLLOW|O_CLOEXEC` final descriptor, `fstat()` type validation, no path fallback, conservative capability/error caching, and PhysicalProfile cache invalidation. Android/Termux and Windows do not advertise this capability.
 - [ ] Design numeric POSIX ownership mutation for one existing File/Directory (`docs/design/posix-ownership-update.md`): descriptor-bound UID/GID update, explicit privilege requirements, mount-scoped capability behavior and documented kernel side effects.
+- [ ] Validate descriptor-bound GNU/Linux `fchownat(AT_EMPTY_PATH)` with file/directory, privilege, symlink and final-name replacement tests (`docs/experiments/fchownat-empty-path.md`).
 
 ### 8.8 — Provider capability evolution
 
