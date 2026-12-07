@@ -212,7 +212,7 @@ def test_filesystem_profile_retains_mount_id_without_mountinfo(tmp_path, monkeyp
     root = Directory("root")
     provider = FilesystemProvider(root_path, resource_root=root)
     monkeypatch.setattr(provider, "_filesystem_mount_id", lambda descriptor: 314)
-    monkeypatch.setattr(provider, "_filesystem_mount_details", lambda descriptor: None)
+    monkeypatch.setattr(provider, "_filesystem_mount_details_for_id", lambda mount_id: None)
 
     observation = provider.filesystem_profile(root)
 
