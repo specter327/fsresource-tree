@@ -130,11 +130,18 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.6 — Tree and resource representations
 
-- [ ] Evaluate a configurable text-tree renderer.
-- [ ] Extend Mermaid rendering with explicit resource-type styling, symbolic-link representation, depth limits, filtering and safe label escaping.
-- [ ] Evaluate Graphviz/DOT and standalone HTML representations where they provide distinct value.
-- [ ] Define an enriched filesystem-specific JSON representation for filesystem metadata and relationships while preserving the generic `resourcetree` serialization contract.
-- [ ] Make rendering options explicit and deterministic; renderers must not trigger filesystem operations or imply cached observations are live state.
+Implementation and validation are tracked independently:
+
+- PR #46: text-tree and Mermaid renderers, bounded traversal, filtering, safe escaping, scan/render example and video-search example. GitHub Actions 6/6 passed; Termux/Python 3.14: 304 passed, 24 skipped. Video discovery was manually verified under shared storage; scanning all of `~/storage/shared/` remains limited by Android permission denial for `obb/`.
+- PR #47: versioned filesystem JSON design.
+- PR #48: `filesystem_to_dict()` and `filesystem_to_json()`, independent of generic `resourcetree` serialization. GitHub Actions 6/6 passed; Termux/Python 3.14: 305 passed, 24 skipped, 0 failed.
+- Graphviz/DOT and standalone HTML were evaluated in `docs/design/graphviz-html-renderer-evaluation.md`; both are deferred until a concrete consumer requirement justifies their additional API and maintenance costs.
+
+- [x] Implement a configurable text-tree renderer with deterministic output, depth bounds and model-only filtering (PR #46).
+- [x] Extend Mermaid rendering with explicit resource-type styling, terminal symbolic-link representation, depth limits, filtering and safe label escaping (PR #46).
+- [x] Evaluate Graphviz/DOT and standalone HTML; defer implementation because no distinct current requirement justifies another renderer (evaluation document).
+- [x] Define and implement an enriched, versioned filesystem-specific JSON representation while preserving the generic `resourcetree` serialization contract (design PR #47, implementation PR #48).
+- [x] Make rendering and export options explicit and deterministic; no renderer/exporter triggers filesystem operations or implies cached observations are live state (PRs #46–#48).
 
 ### 8.7 — Additional explicit filesystem-management operations
 
