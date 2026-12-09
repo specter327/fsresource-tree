@@ -71,7 +71,6 @@ Directory copy reproduces the modeled subtree only. Call `scan()` first when all
 - [ ] Confirm the full CI matrix and end-to-end demonstration pass for the release candidate.
 - [ ] Publish a tagged release only after the checks above succeed.
 
-
 ## Phase 8 — Functional expansion plan
 
 This phase is a proposed expansion backlog, not a statement that these capabilities already exist. It must be approached incrementally, with a documented contract, platform-capability analysis and tests for each feature before implementation. Phase 1 security and platform validation remain prerequisites; this phase must not be used to defer or obscure stabilization work.
@@ -130,11 +129,13 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.6 — Tree and resource representations
 
-- [ ] Evaluate a configurable text-tree renderer.
-- [ ] Extend Mermaid rendering with explicit resource-type styling, symbolic-link representation, depth limits, filtering and safe label escaping.
-- [ ] Evaluate Graphviz/DOT and standalone HTML representations where they provide distinct value.
-- [ ] Define an enriched filesystem-specific JSON representation for filesystem metadata and relationships while preserving the generic `resourcetree` serialization contract.
-- [ ] Make rendering options explicit and deterministic; renderers must not trigger filesystem operations or imply cached observations are live state.
+Design proposal: `docs/design/tree-resource-representations.md` (PR #45). No implementation is included in the design increment.
+
+- [ ] Implement a configurable, dependency-free text-tree renderer with explicit depth, style, resource-label and filtering semantics.
+- [ ] Extend Mermaid rendering with explicit resource-type styling, terminal symbolic-link representation, depth limits, filtering and safe label escaping.
+- [ ] Define and implement a versioned filesystem-specific JSON representation without changing generic `resourcetree` serialization.
+- [ ] Evaluate Graphviz/DOT and standalone HTML; implement only if they provide distinct value and pass their own escaping/security review.
+- [ ] Keep rendering/export deterministic and model-only; cached observations must remain explicitly identified as cached state.
 
 ### 8.7 — Additional explicit filesystem-management operations
 
