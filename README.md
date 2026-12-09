@@ -203,6 +203,76 @@ Callbacks execute on the monitor's background thread and should return quickly. 
 Events are point-in-time metadata observations, not an atomic event journal. A modeled resource renamed or moved through this library emits `MOVED` while retaining its UID; the event includes `previous_path` and `current_path` as logical hierarchy paths with file extensions preserved. A physical type replacement (file to directory or directory to file) retires the stale model object and emits deletion/creation events for the old/new resources. If a replaced directory subtree contains independently enabled monitors, those workers are stopped before the stale subtree is detached. External rename/move operations that are not performed through the model may appear as deletion at the old path plus creation at the new path. Changes that occur and revert between polls can be missed; same-size content changes that preserve observable metadata cannot be detected. Access-time-only changes are ignored. Polling cost grows with the number of modeled resources and scan frequency; recursive monitoring should be limited to relevant subtrees. Native OS notification backends are not implemented.
 
 
+## Scan a directory and generate Mermaid
+
+A physical scan and a Mermaid rendering are two separate steps:
+
+1. `resource_from_path()` materializes the selected directory and binds its runtime provider.
+2. `Directory.scan()` explicitly enumerates physical descendants into the in-memory resource model.
+3. `mermaid()` renders that model. Rendering itself performs no filesystem I/O.
+
+Run the included example from the repository root:
+
+```bash
+python examples/scan_and_render_mermaid.py /path/to/directory
+python examples/scan_and_render_mermaid.py /path/to/directory --output directory.mmd
+python examples/scan_and_render_mermaid.py /path/to/directory --max-depth 3
+python examples/scan_and_render_mermaid.py /path/to/directory --include-symlinks
+```
+
+The default scan is recursive and skips symbolic links. `--include-symlinks` materializes links as terminal nodes; it never follows their targets. `--shallow` scans only immediate children. `--max-depth` bounds the rendered model depth (root = depth zero). Open the generated `.mmd` source in a Mermaid-compatible Markdown viewer or editor to display the diagram.
+
+The equivalent Python workflow is:
+
+```python
+from fsresourcetree import Directory, resource_from_path
+from fsresourcetree.renderers import mermaid, text_tree
+
+root = resource_from_path("/path/to/directory")
+assert isinstance(root, Directory)
+
+with root.filesystem_provider:
+    scan_result = root.scan(
+        recursive=True,
+        symlink_policy="accept",  # optional; links remain terminal
+    )
+
+diagram_source = mermaid(root, max_depth=4)
+print(diagram_source)
+
+print(text_tree(root, show_type=True, style="unicode"))
+```
+
+The scan result reports discovered/reused resources, skipped entries, errors and completion state. A scan with `on_error="skip"` can be incomplete; the example marks its Mermaid output with a warning comment and exits unsuccessfully. Text and Mermaid renderers support in-memory query filtering through the existing `FieldPredicate`, `AllOf` and `AnyOf` expressions. Unknown query results are handled explicitly with `unknown="omit"` (default), `"include"` or `"error"`.
+
+## Find video files by extension
+
+The `examples/find_videos.py` script explores a physical directory and lists
+files whose extensions match a configurable video-extension set. It scans
+recursively by default, then applies the extension filter to the in-memory
+resource model; it does not open file contents or infer formats from file data.
+
+```bash
+python examples/find_videos.py /path/to/videos
+python examples/find_videos.py /path/to/videos --extensions mp4,mkv,webm
+python examples/find_videos.py /path/to/videos --shallow
+python examples/find_videos.py /path/to/videos --include-symlinks
+```
+
+On Termux, shared storage may be exposed through the `~/storage/shared`
+symbolic link. Following a root link is an explicit opt-in:
+
+```bash
+python examples/find_videos.py ~/storage/shared --follow-root-symlink
+```
+
+The option resolves the selected root to its canonical target before binding
+the provider. It does not change the policy for symbolic links found below
+that root. `--include-symlinks` materializes descendant links as terminal
+entries; their targets are never traversed. `--extensions` accepts a
+comma-separated, case-insensitive list; leading dots are optional. Matching
+paths are printed to stdout and scan statistics to stderr.
+
 ## Generic core
 
 The underlying classes can be imported directly from `resourcetree`:

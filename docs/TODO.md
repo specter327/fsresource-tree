@@ -129,13 +129,15 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.6 — Tree and resource representations
 
-Design proposal: `docs/design/tree-resource-representations.md` (PR #45). No implementation is included in the design increment.
+Design proposal: `docs/design/tree-resource-representations.md` (PR #45). Initial implementation is tracked in PR #46. Text/Mermaid rendering and bounded traversal are implemented; the video-search example is an additional consumer of the in-memory extension query.
 
-- [ ] Implement a configurable, dependency-free text-tree renderer with explicit depth, style, resource-label and filtering semantics.
-- [ ] Extend Mermaid rendering with explicit resource-type styling, terminal symbolic-link representation, depth limits, filtering and safe label escaping.
+- [x] Implement a configurable, dependency-free text-tree renderer with explicit depth, style, resource-label and filtering semantics (`text_tree()`).
+- [x] Extend Mermaid rendering with explicit resource-type styling, terminal symbolic-link representation, depth limits, filtering and safe label escaping (`mermaid()`).
 - [ ] Define and implement a versioned filesystem-specific JSON representation without changing generic `resourcetree` serialization.
 - [ ] Evaluate Graphviz/DOT and standalone HTML; implement only if they provide distinct value and pass their own escaping/security review.
-- [ ] Keep rendering/export deterministic and model-only; cached observations must remain explicitly identified as cached state.
+- [x] Keep text and Mermaid rendering deterministic and model-only; cached observations are not read or represented as live state.
+- [x] Validate the renderer, bounded traversal and query changes in Linux/Windows CI (6/6 jobs; Ubuntu/Python 3.11–3.13: 311 passed, 9 skipped; Windows/Python 3.11–3.13: 276 passed, 44 skipped).
+- [x] Validate the full renderer/query/example test suite on real Termux/Python 3.14 (304 passed, 24 skipped); manually verify video discovery under Termux shared storage, including the root-symlink opt-in.
 
 ### 8.7 — Additional explicit filesystem-management operations
 
