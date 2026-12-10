@@ -83,7 +83,7 @@ The existing `FieldPredicate("format", operator, value)` API remains the public 
 - `eq` matches a primary category or a declared alias/umbrella category.
 - `ne` is the logical negation of that same category match.
 - `in` matches when the primary category belongs to the expansion of at least one requested category.
-- String matching operators remain available only where their existing contract is meaningful; format category predicates must not turn into arbitrary substring search.
+- Existing string-matching operators (`contains`, `starts_with`, `ends_with`, `glob`) retain their current behavior against the primary category label and do not expand aliases. Alias expansion is limited to `eq`, `ne` and `in`.
 - A recognized extension always has one primary category.
 - An absent or unrecognized extension remains UNKNOWN, not FALSE.
 - Existing `AllOf`, `AnyOf`, `IndeterminateMatch` and result ordering semantics remain unchanged.
