@@ -413,7 +413,6 @@ def test_monitor_shallow_snapshot_ignores_accepted_symbolic_links(tmp_path):
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX FIFO semantics")
 def test_monitor_shallow_snapshot_ignores_accepted_special_entries(tmp_path):
-    import stat
     from fsresourcetree import SpecialEntry, SpecialEntryKind
 
     physical, root, provider = make_root(tmp_path)
