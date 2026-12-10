@@ -101,7 +101,7 @@ python3 -m twine check dist/*
 echo "[5/7] Install and verify both artifacts in isolated environments"
 python3 scripts/verify_distribution.py --core-wheel "$CORE_WHEEL"
 
-echo "[6/7] Commit and tag only after every validation succeeds"
+echo "[6/6] Commit and tag only after every validation succeeds"
 git add fsresourcetree/__init__.py
 git commit -m "Release $VERSION"
 RELEASE_COMMIT_CREATED=1
