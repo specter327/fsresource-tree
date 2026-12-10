@@ -284,10 +284,7 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                             f"POSIX special entry ({special_kind.value}): {entry_path}"
                         )
                     if special_entry_policy == "skip":
-                        skipped.append((
-                            entry_path,
-                            f"POSIX special entry ({special_kind.value})",
-                        ))
+                        skipped.append((entry_path, "unsupported filesystem entry type"))
                         continue
 
                 if name in excluded_names or (
