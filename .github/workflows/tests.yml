@@ -53,7 +53,7 @@ jobs:
         run: python -m build --sdist --wheel
       - name: Install and verify each filesystem distribution in isolation
         working-directory: fsresource-tree
-        run: python scripts/verify_distribution.py --core-wheel ../resourcetree/dist/resourcetree-0.5.0-py3-none-any.whl --version 0.4.0
+        run: python scripts/verify_distribution.py --core-wheel ../resourcetree/dist/resourcetree-0.5.0-py3-none-any.whl
 
       - name: Install the built wheel
         working-directory: fsresource-tree
