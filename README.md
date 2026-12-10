@@ -271,6 +271,42 @@ print(text_tree(root, show_type=True, style="unicode"))
 
 The scan result reports discovered/reused resources, skipped entries, errors and completion state. A scan with `on_error="skip"` can be incomplete; the example marks its Mermaid output with a warning comment and exits unsuccessfully. Text and Mermaid renderers support in-memory query filtering through the existing `FieldPredicate`, `AllOf` and `AnyOf` expressions. Unknown query results are handled explicitly with `unknown="omit"` (default), `"include"` or `"error"`.
 
+## Search by semantic file category
+
+After explicitly scanning a directory, query its modeled resources by a semantic category. Classification uses only each modeled file extension; it never opens or inspects file contents.
+
+```python
+from fsresourcetree import (
+    AllOf,
+    FieldPredicate,
+    query_resources,
+    resource_from_path,
+)
+
+root = resource_from_path("/srv/workspace")
+root.scan(recursive=True)
+
+documents = query_resources(
+    root,
+    AllOf(
+        FieldPredicate("resource_type", "eq", "file"),
+        FieldPredicate("format", "eq", "document"),
+    ),
+).matched
+
+audio = query_resources(
+    root,
+    FieldPredicate("format", "eq", "audio"),
+).matched
+
+videos = query_resources(
+    root,
+    FieldPredicate("format", "eq", "video"),
+).matched
+```
+
+The broad `document` category includes both office/document formats and plain-text files such as `.txt`; the narrower `text` category remains independently queryable. Audio and video are separate categories: `.wav` and `.ogg` are audio, while `.mp4` is video. Unknown extensions remain indeterminate for format predicates rather than being treated as a definite non-match. No MIME detection or content validation is performed.
+
 ## Find video files by extension
 
 The `examples/find_videos.py` script explores a physical directory and lists
