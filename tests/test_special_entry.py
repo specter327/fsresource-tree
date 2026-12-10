@@ -282,6 +282,36 @@ def test_special_entry_device_numbers_are_exported(kind, major, minor):
     assert record["device_minor"] == minor
 
 
+
+@pytest.mark.parametrize(
+    ("kind", "major", "minor"),
+    [
+        (SpecialEntryKind.FIFO, None, None),
+        (SpecialEntryKind.SOCKET, None, None),
+        (SpecialEntryKind.CHARACTER_DEVICE, 4, 1),
+        (SpecialEntryKind.BLOCK_DEVICE, 8, 0),
+    ],
+)
+def test_special_entry_model_dictionary_roundtrip_preserves_kind_and_device_numbers(
+    kind, major, minor
+):
+    root = Directory("root", uid="root")
+    SpecialEntry(
+        "entry",
+        kind,
+        device_major=major,
+        device_minor=minor,
+        parent=root,
+        uid="entry",
+    )
+
+    restored = Directory.from_dict(root.to_dict())
+    entry = restored.children[0]
+    assert isinstance(entry, SpecialEntry)
+    assert entry.kind is kind
+    assert (entry.device_major, entry.device_minor) == (major, minor)
+
+
 def test_special_entry_is_supported_by_model_roundtrip_tree_rendering_and_queries():
     root = Directory("root", uid="root")
     entry = SpecialEntry("pipe", SpecialEntryKind.FIFO, parent=root, uid="pipe")
