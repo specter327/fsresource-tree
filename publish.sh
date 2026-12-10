@@ -77,7 +77,8 @@ if updated == source:
 path.write_text(updated, encoding="utf-8")
 PY
 
-echo "[1/6] Run the complete test suite"
+echo "[1/6] Refresh installed package metadata and run the complete test suite"
+python3 -m pip install --no-deps --force-reinstall .
 python3 -m pytest -q
 
 echo "[2/6] Run the public end-to-end demonstration"
