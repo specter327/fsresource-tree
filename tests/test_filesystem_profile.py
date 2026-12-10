@@ -5,7 +5,7 @@ import pytest
 
 from fsresourcetree import Directory, FilesystemProfile
 from fsresourcetree.exceptions import UnsupportedOperationError
-from fsresourcetree.providers import FilesystemProvider, ProviderCapabilities
+from fsresourcetree.providers import FilesystemProvider, PathAnchoring, ProviderCapabilities
 from fsresourcetree.providers.local import _decode_mountinfo_path, _parse_fdinfo_mount_id, _parse_mountinfo
 
 
@@ -138,7 +138,7 @@ def test_filesystem_capabilities_default_is_empty_and_immutable():
     capabilities = ProviderCapabilities(
         "test",
         None,
-        False,
+        PathAnchoring.VALIDATED_PATH,
         frozenset(),
         frozenset(),
     )
