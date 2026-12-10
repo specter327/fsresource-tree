@@ -3,7 +3,7 @@ import stat
 
 import pytest
 
-from fsresourcetree import Directory, File, FilesystemProvider, UnsupportedOperationError
+from fsresourcetree import Directory, File, FilesystemProvider, PathAnchoring, UnsupportedOperationError
 from fsresourcetree.operations.access import executable, readable, writable
 
 
@@ -139,7 +139,7 @@ def test_descriptor_provider_fails_closed_without_descriptor_relative_access(tmp
     item = File("item", parent=root)
 
     with FilesystemProvider(physical, resource_root=root) as provider:
-        if not provider.race_resistant:
+        if provider.path_anchoring is not PathAnchoring.DESCRIPTOR_RELATIVE:
             pytest.skip("descriptor-relative provider mode is unavailable")
 
         monkeypatch.setattr(os, "supports_dir_fd", set(os.supports_dir_fd) - {os.access})
