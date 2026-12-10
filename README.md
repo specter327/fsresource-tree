@@ -54,6 +54,32 @@ with FilesystemProvider("/srv/workspace", resource_root=root) as provider:
 
 The methods are available on both `File` and `Directory`; `is_readable()`, `is_writable()` and `is_executable()` are equivalent aliases. For directories, execute access means search/traversal permission. Checks use the current process identity. POSIX uses effective UID/GID checks where Python exposes them; Windows follows native `os.access()` semantics and is not a complete NTFS ACL evaluator. Arbitrary users/groups cannot be impersonated. A missing entry returns `False`; symbolic links/reparse points, invalid resource types and other I/O failures remain errors. Results are point-in-time observations, not authorization guarantees for later operations; the attempted operation remains authoritative. On POSIX, search-only directory descriptors (`O_PATH`/`O_SEARCH` where available) allow checks through known parent directories without requiring read permission on those directories. When the provider is descriptor-pinned but the runtime cannot perform descriptor-relative `os.access()` checks, it raises `UnsupportedOperationError` rather than falling back to a path-based check outside that descriptor boundary.
 
+## Filesystem-specific JSON representation
+
+The filesystem package provides a versioned JSON export that is separate from the generic `resourcetree` serializer. It represents one already-modeled `Directory`, `File` or `SymbolicLink` subtree:
+
+```python
+from fsresourcetree import (
+    filesystem_to_dict,
+    filesystem_to_json,
+    resource_from_path,
+)
+
+root = resource_from_path("/srv/workspace")
+document = filesystem_to_dict(root, max_depth=4)
+json_text = filesystem_to_json(
+    root,
+    include_physical_profile=True,
+    max_depth=4,
+)
+```
+
+The document uses the schema identifier `fsresourcetree.filesystem-resource-tree` and schema version `1`. It preserves resource UIDs, modeled names, child order, file extensions and symbolic-link targets. A depth limit marks directories whose modeled children were omitted; it does not imply that a physical scan was complete.
+
+Cached `PhysicalProfile` snapshots are excluded by default. Set `include_physical_profile=True` to include existing snapshots without refreshing them. These values remain timestamped, point-in-time observations, not live filesystem state. Arbitrary resource metadata and `FilesystemProfile` are not part of version 1.
+
+Both functions are model-only: they do not resolve providers, scan directories, refresh caches, follow symbolic links, read file contents or mutate the model. `filesystem_to_json()` returns text; writing it to a file is the caller's responsibility. Version 1 intentionally defines no importer.
+
 ## Scope and non-goals
 
 **`fsresourcetree` does not expose file-content reading or writing APIs.** Filesystem-level `copy()` remains in scope as an opaque provider operation: callers request a copy but never receive or manipulate the transferred bytes.

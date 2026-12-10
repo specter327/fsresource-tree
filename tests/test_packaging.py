@@ -30,6 +30,7 @@ def test_public_exports_are_importable():
         "UnsupportedPlatformError", "Observation", "ResourceInspection",
         "inspect_resource", "FieldPredicate", "AllOf", "AnyOf",
         "QueryExpression", "QueryResult", "IndeterminateMatch", "query_resources",
+        "SCHEMA_ID", "SCHEMA_VERSION", "filesystem_to_dict", "filesystem_to_json",
     }
     assert set(fs.__all__) == expected
     for name in expected:
@@ -43,7 +44,7 @@ def test_runtime_subpackages_are_importable():
         "fsresourcetree.operations.compare", "fsresourcetree.providers",
         "fsresourcetree.providers.contract", "fsresourcetree.providers.local",
         "fsresourcetree.providers.platforms", "fsresourcetree.providers.loader",
-        "fsresourcetree.profile", "fsresourcetree.factory",
+        "fsresourcetree.profile", "fsresourcetree.serialization", "fsresourcetree.factory",
         "fsresourcetree.renderers", "fsresourcetree.query",
     ):
         assert import_module(module) is not None
