@@ -1,6 +1,11 @@
 import os
+import stat
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
 import pytest
 from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider, ScanEntryError
+from fsresourcetree.providers import DirectoryEntryObservation, DirectoryScanObservation
 from fsresourcetree.operations import scan
 
 def test_scan_materializes_nested_files_and_directories(tmp_path):
@@ -354,3 +359,122 @@ def test_scan_raise_policy_preserves_original_processing_exception(tmp_path):
             scan(root, provider=provider, on_error="raise")
     finally:
         provider.close()
+
+def _scan_with_reparse_entry(tmp_path, monkeypatch, info, *, target=None):
+    physical = tmp_path / "root"
+    physical.mkdir()
+    root = Directory("root")
+    provider = FilesystemProvider(physical, resource_root=root)
+    observation = DirectoryScanObservation(
+        parent_mount_id=None,
+        entries=(DirectoryEntryObservation(name="entry", info=info, symlink_target=target),),
+    )
+    monkeypatch.setattr(provider, "scan_entries", lambda directory: observation)
+    return root, provider
+
+
+@pytest.mark.parametrize("symlink_policy", ["skip", "accept", "raise"])
+def test_windows_mount_point_reparse_tag_is_never_accepted_or_traversed(tmp_path, monkeypatch, symlink_policy):
+    info = SimpleNamespace(st_mode=stat.S_IFDIR | 0o755, st_file_attributes=0x400, st_reparse_tag=0xA0000003)
+    root, provider = _scan_with_reparse_entry(tmp_path, monkeypatch, info)
+    try:
+        result = scan(root, provider=provider, symlink_policy=symlink_policy)
+        assert result.discovered == () and root.children == ()
+        assert result.skipped == ((str(provider.root / "entry"), "Windows mount-point reparse point (tag=0xA0000003)"),)
+    finally:
+        provider.close()
+
+
+@pytest.mark.parametrize("symlink_policy", ["skip", "accept", "raise"])
+def test_windows_unknown_reparse_tag_is_preserved_and_skipped(tmp_path, monkeypatch, symlink_policy):
+    info = SimpleNamespace(st_mode=stat.S_IFDIR | 0o755, st_file_attributes=0x400, st_reparse_tag=0x80000025)
+    root, provider = _scan_with_reparse_entry(tmp_path, monkeypatch, info)
+    try:
+        result = scan(root, provider=provider, symlink_policy=symlink_policy)
+        assert result.discovered == ()
+        assert result.skipped == ((str(provider.root / "entry"), "Windows other reparse point (tag=0x80000025)"),)
+    finally:
+        provider.close()
+
+
+def test_windows_reparse_point_without_tag_fails_closed(tmp_path, monkeypatch):
+    info = SimpleNamespace(st_mode=stat.S_IFDIR | 0o755, st_file_attributes=0x400)
+    root, provider = _scan_with_reparse_entry(tmp_path, monkeypatch, info)
+    try:
+        result = scan(root, provider=provider)
+        assert result.discovered == ()
+        assert result.skipped == ((str(provider.root / "entry"), "Windows reparse point tag unavailable"),)
+    finally:
+        provider.close()
+
+
+@pytest.mark.parametrize("policy,expected", [("skip", "skip"), ("accept", "accept"), ("raise", "raise")])
+def test_windows_symbolic_link_tag_retains_existing_policy(tmp_path, monkeypatch, policy, expected):
+    info = SimpleNamespace(st_mode=stat.S_IFLNK | 0o777, st_file_attributes=0x400, st_reparse_tag=0xA000000C)
+    root, provider = _scan_with_reparse_entry(tmp_path, monkeypatch, info, target="target.txt")
+    try:
+        if expected == "raise":
+            with pytest.raises(ValueError, match="symbolic link"):
+                scan(root, provider=provider, symlink_policy=policy)
+        else:
+            result = scan(root, provider=provider, symlink_policy=policy)
+            if expected == "skip":
+                assert result.discovered == ()
+                assert result.skipped == ((str(provider.root / "entry"), "symbolic link or reparse point"),)
+            else:
+                assert result.count == 1 and root.find("entry") is result.discovered[0]
+                assert result.discovered[0].target == "target.txt"
+    finally:
+        provider.close()
+
+
+def test_windows_symbolic_link_tag_with_non_symlink_mode_fails_closed(tmp_path, monkeypatch):
+    info = SimpleNamespace(st_mode=stat.S_IFDIR | 0o755, st_file_attributes=0x400, st_reparse_tag=0xA000000C)
+    root, provider = _scan_with_reparse_entry(tmp_path, monkeypatch, info)
+    try:
+        result = scan(root, provider=provider, symlink_policy="accept")
+        assert result.discovered == ()
+        assert result.skipped == ((str(provider.root / "entry"), "Windows reparse point tag unavailable"),)
+    finally:
+        provider.close()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows reparse-point integration test")
+def test_windows_junction_is_reported_as_mount_point_and_not_traversed(tmp_path):
+    physical=tmp_path/"root"; physical.mkdir()
+    outside=tmp_path/"outside"; outside.mkdir()
+    (outside/"must_not_be_discovered.txt").touch()
+    junction=physical/"junction"
+    completed=subprocess.run(["cmd","/c","mklink","/J",str(junction),str(outside)],capture_output=True,text=True,check=False)
+    if completed.returncode != 0: pytest.skip(f"Windows junction creation is unavailable: {completed.stderr}")
+    root=Directory("root"); provider=FilesystemProvider(physical,resource_root=root)
+    try:
+        info=junction.lstat()
+        assert info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        assert info.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+        result=scan(root,provider=provider,symlink_policy="accept")
+        assert result.discovered == () and root.children == ()
+        assert result.skipped == ((str(junction),"Windows mount-point reparse point (tag=0xA0000003)"),)
+        monitor=root.enable_monitor(interval=0.05)
+        assert monitor.enabled
+        assert root.disable_monitor(timeout=2)
+    finally:
+        root.disable_monitor(timeout=2); provider.close()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows reparse-point integration test")
+def test_windows_symbolic_link_uses_native_tag_and_accept_policy(tmp_path):
+    physical=tmp_path/"root"; physical.mkdir()
+    target=tmp_path/"outside.txt"; target.touch()
+    link=physical/"linked.txt"
+    try: os.symlink(str(target),str(link))
+    except OSError as error: pytest.skip(f"Windows symbolic-link creation is unavailable: {error}")
+    root=Directory("root"); provider=FilesystemProvider(physical,resource_root=root)
+    try:
+        info=link.lstat()
+        assert info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        assert info.st_reparse_tag == stat.IO_REPARSE_TAG_SYMLINK
+        result=scan(root,provider=provider,symlink_policy="accept")
+        assert result.count == 1 and Path(result.discovered[0].target) == target
+    finally: provider.close()
+

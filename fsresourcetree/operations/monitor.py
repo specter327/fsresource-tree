@@ -282,7 +282,15 @@ class PollingMonitor:
             for path, reason in result.skipped:
                 if reason.startswith("model/physical type conflict"):
                     type_conflicts.append((path, reason))
-                elif reason not in recoverable_skips and reason != "excluded by scan policy":
+                elif (
+                    reason not in recoverable_skips
+                    and not reason.startswith((
+                        "Windows mount-point reparse point",
+                        "Windows other reparse point",
+                        "Windows reparse point tag unavailable",
+                    ))
+                    and reason != "excluded by scan policy"
+                ):
                     # A partial snapshot after an I/O/race error could make
                     # resources look deleted. Preserve the previous snapshot
                     # instead of dispatching false deletion events.
