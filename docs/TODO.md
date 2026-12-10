@@ -129,16 +129,16 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 
 ### 8.6 — Tree and resource representations
 
-Design proposal: `docs/design/tree-resource-representations.md` (PR #45). Initial implementation is tracked in PR #46. Text/Mermaid rendering and bounded traversal are implemented; the video-search example is an additional consumer of the in-memory extension query.
+Design proposal: `docs/design/tree-resource-representations.md` (PR #45). Text/Mermaid rendering and bounded traversal are implemented; the video-search example is an additional consumer of the in-memory extension query.
 
-- [x] Implement a configurable, dependency-free text-tree renderer with explicit depth, style, resource-label and filtering semantics (`text_tree()`).
-- [x] Extend Mermaid rendering with explicit resource-type styling, terminal symbolic-link representation, depth limits, filtering and safe label escaping (`mermaid()`).
-- [ ] Define and implement a versioned filesystem-specific JSON representation without changing generic `resourcetree` serialization.
+- [x] Implement a configurable, dependency-free text-tree renderer with explicit depth, style, resource-label and filtering semantics (`text_tree()`, PR #46).
+- [x] Extend Mermaid rendering with explicit resource-type styling, terminal symbolic-link representation, depth limits, filtering and safe label escaping (`mermaid()`, PR #46).
+- [x] Define and implement a versioned filesystem-specific JSON representation without changing generic `resourcetree` serialization (design PR #47, implementation PR #48).
 - [ ] Evaluate Graphviz/DOT and standalone HTML; implement only if they provide distinct value and pass their own escaping/security review.
-- [x] Keep text and Mermaid rendering deterministic and model-only; cached observations are not read or represented as live state.
+- [x] Keep text, Mermaid and JSON export deterministic and model-only; cached observations are not read or represented as live state.
 - [x] Validate the renderer, bounded traversal and query changes in Linux/Windows CI (6/6 jobs; Ubuntu/Python 3.11–3.13: 311 passed, 9 skipped; Windows/Python 3.11–3.13: 276 passed, 44 skipped).
-- [x] Validate the full renderer/query/example test suite on real Termux/Python 3.14 (304 passed, 24 skipped); manually verify video discovery under Termux shared storage, including the root-symlink opt-in.
-
+- [x] Validate the renderer/query/example suite on real Termux/Python 3.14 (305 passed, 92 skipped, 27 pytest temporary-directory cleanup warnings; 0 failed).
+- [x] Validate the JSON exporter before rebasing: GitHub Actions 6/6 on Ubuntu/Windows and Python 3.11–3.13; Termux/Python 3.14: 305 passed, 24 skipped, 0 failed. Revalidation is required against the current `main` after rebasing.
 ### 8.7 — Additional explicit filesystem-management operations
 
 - [x] Implement the initial GNU/Linux-only `set_times()` operation (`docs/set-times.md`): descriptor-bound mutation, UTC integer-nanosecond conversion, mount-scoped filesystem rejection tracking, explicit unsupported behavior and cache invalidation. Android/Termux and Windows remain unsupported; no path-based fallback.

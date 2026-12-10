@@ -22,6 +22,7 @@ from .providers import (
     detect_runtime_platform,
 )
 from .profile import FilesystemProfile, PhysicalFileIdentity, PhysicalProfile
+from .serialization import SCHEMA_ID, SCHEMA_VERSION, filesystem_to_dict, filesystem_to_json
 from .operations.hard_links import HardLinkGroup, hard_link_groups
 from .exceptions import (
     InvalidParentError, ResourceAlreadyRegisteredError, UnsupportedOperationError,
@@ -38,6 +39,7 @@ __all__ = [
     "ProviderCapabilities", "PhysicalProfile", "PhysicalFileIdentity",
     "HardLinkGroup", "hard_link_groups", "FilesystemProfile",
     "FilesystemResourceType", "resource_from_path", "validate_path",
+    "SCHEMA_ID", "SCHEMA_VERSION", "filesystem_to_dict", "filesystem_to_json",
     "operations", "scan", "compare", "ComparisonResult", "ComparisonError",
     "ComparisonTypeConflict", "PhysicalEntryObservation", "readable", "writable",
     "executable", "copy", "move", "rename", "set_times", "set_permissions", "set_ownership", "ScanResult", "ScanEntryError",
