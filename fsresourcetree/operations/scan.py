@@ -10,6 +10,7 @@ from pathlib import Path
 from ..core.directory import Directory
 from ..core.file import File
 from ..core.symbolic_link import SymbolicLink
+from ..core.special_entry import SpecialEntry, SpecialEntryKind
 from ..providers import (
     DirectoryScanObservation, FilesystemProviderProtocol,
     require_provider_operation,
@@ -41,6 +42,14 @@ def _normalize_symlink_target(target: str, *, windows: bool | None = None) -> st
 
 class _SymlinkPolicyError(ValueError):
     """Raised when the configured symlink policy rejects an entry."""
+
+
+class _SpecialEntryPolicyError(ValueError):
+    """Raised when the configured special-entry policy rejects an entry."""
+
+
+class _SpecialEntryClassificationError(ValueError):
+    """Raised when a POSIX entry cannot be classified safely."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,10 +93,10 @@ class ScanEntryError:
 class ScanResult:
     """Immutable summary of one physical directory scan."""
     directory: Directory
-    discovered: tuple[Directory | File | SymbolicLink, ...]
+    discovered: tuple[Directory | File | SymbolicLink | SpecialEntry, ...]
     skipped: tuple[tuple[str, str], ...]
     mount_boundaries: tuple[MountBoundary, ...] = ()
-    reused: tuple[Directory | File | SymbolicLink, ...] = ()
+    reused: tuple[Directory | File | SymbolicLink | SpecialEntry, ...] = ()
     errors: tuple[ScanEntryError, ...] = ()
     examined_count: int = 0
     completed: bool = True
@@ -116,7 +125,7 @@ def _existing_child(directory: Directory, name: str):
             if (
                 child.name
                 if isinstance(child, (Directory, SymbolicLink))
-                else child.filename()
+                else child.filename() if isinstance(child, File) else child.name
             ) == name
         ),
         None,
@@ -128,7 +137,8 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
          excluded_names: set[str] | frozenset[str] = frozenset(),
          exclude: Callable[[str, bool], bool] | None = None,
          on_error: str = "raise",
-         symlink_policy: str = "skip") -> ScanResult:
+         symlink_policy: str = "skip",
+         special_entry_policy: str = "skip") -> ScanResult:
     """Discover descendants through the configured filesystem provider.
 
     Physical enumeration is provider-owned: POSIX providers enumerate relative
@@ -144,6 +154,8 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
         raise ValueError("on_error must be 'raise' or 'skip'")
     if symlink_policy not in {"skip", "accept", "raise"}:
         raise ValueError("symlink_policy must be 'skip', 'accept' or 'raise'")
+    if special_entry_policy not in {"skip", "accept", "raise"}:
+        raise ValueError("special_entry_policy must be 'skip', 'accept' or 'raise'")
     if not isinstance(excluded_names, (set, frozenset)) or any(
         not isinstance(name, str) or not name for name in excluded_names
     ):
@@ -160,8 +172,8 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
         raise TypeError("provider must expose resolve(resource) for diagnostics")
 
     started_at = time.monotonic()
-    discovered: list[Directory | File | SymbolicLink] = []
-    reused: list[Directory | File | SymbolicLink] = []
+    discovered: list[Directory | File | SymbolicLink | SpecialEntry] = []
+    reused: list[Directory | File | SymbolicLink | SpecialEntry] = []
     skipped: list[tuple[str, str]] = []
     errors: list[ScanEntryError] = []
     mount_boundaries: list[MountBoundary] = []
@@ -247,9 +259,32 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
 
                 is_directory = stat.S_ISDIR(info.st_mode)
                 is_file = stat.S_ISREG(info.st_mode)
+                special_kind = None
                 if not (is_directory or is_file):
-                    skipped.append((entry_path, "unsupported filesystem entry type"))
-                    continue
+                    mode = info.st_mode
+                    if stat.S_ISFIFO(mode):
+                        special_kind = SpecialEntryKind.FIFO
+                    elif stat.S_ISSOCK(mode):
+                        special_kind = SpecialEntryKind.SOCKET
+                    elif stat.S_ISCHR(mode):
+                        special_kind = SpecialEntryKind.CHARACTER_DEVICE
+                    elif stat.S_ISBLK(mode):
+                        special_kind = SpecialEntryKind.BLOCK_DEVICE
+                    else:
+                        skipped.append((entry_path, "unsupported filesystem entry type"))
+                        continue
+
+                    if special_entry_policy == "raise":
+                        raise _SpecialEntryPolicyError(
+                            f"POSIX special entry ({special_kind.value}): {entry_path}"
+                        )
+                    if special_entry_policy == "skip":
+                        skipped.append((
+                            entry_path,
+                            f"POSIX special entry ({special_kind.value})",
+                        ))
+                        continue
+
                 if name in excluded_names or (
                     exclude is not None and exclude(name, is_directory)
                 ):
@@ -257,6 +292,42 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                     continue
 
                 existing = _existing_child(current_model, name)
+                if special_kind is not None:
+                    device_major = device_minor = None
+                    if special_kind in {
+                        SpecialEntryKind.CHARACTER_DEVICE,
+                        SpecialEntryKind.BLOCK_DEVICE,
+                    }:
+                        try:
+                            device_number = info.st_rdev
+                            device_major = os.major(device_number)
+                            device_minor = os.minor(device_number)
+                        except (AttributeError, TypeError, ValueError, OverflowError) as error:
+                            raise _SpecialEntryClassificationError(
+                                f"device number unavailable for {entry_path}: {error}"
+                            ) from error
+                    if existing is not None:
+                        if not isinstance(existing, SpecialEntry):
+                            raise TypeError(f"model/physical type conflict at {entry_path!r}")
+                        if (
+                            existing.kind is not special_kind
+                            or existing.device_major != device_major
+                            or existing.device_minor != device_minor
+                        ):
+                            raise TypeError(
+                                f"model/physical special-entry conflict at {entry_path!r}"
+                            )
+                        reused.append(existing)
+                    else:
+                        discovered.append(SpecialEntry(
+                            name=name,
+                            kind=special_kind,
+                            device_major=device_major,
+                            device_minor=device_minor,
+                            parent=current_model,
+                        ))
+                    continue
+
                 expected_type = Directory if is_directory else File
                 if existing is not None:
                     if not isinstance(existing, expected_type):
@@ -293,7 +364,7 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                 if is_directory and recursive:
                     stack.append(resource)
             except (OSError, ValueError, TypeError) as error:
-                if isinstance(error, _SymlinkPolicyError):
+                if isinstance(error, (_SymlinkPolicyError, _SpecialEntryPolicyError)):
                     raise
                 if on_error == "raise":
                     raise
