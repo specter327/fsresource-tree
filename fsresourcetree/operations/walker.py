@@ -64,7 +64,7 @@ def walk(
             children = node.children
             child_ids: set[int] = set()
             for child in children:
-                if not isinstance(child, (Directory, File, SymbolicLink)):
+                if not isinstance(child, (Directory, File, SymbolicLink, SpecialEntry)):
                     raise TypeError(
                         "filesystem hierarchies can contain only Directory, File, SymbolicLink "
                         "or SpecialEntry resources"
