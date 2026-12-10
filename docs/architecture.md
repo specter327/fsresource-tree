@@ -144,7 +144,7 @@ root to its canonical target before configuring the provider. This does not
 change descendant policy.
 
 Following descendant links is not supported. It requires provider-level
-logical-to-physical alias mapping and race-resistant root confinement; checking
+logical-to-physical alias mapping and descriptor-relative root anchoring; checking
 `Path.resolve()` alone is not a security boundary. Until that provider
 work is implemented, no scan policy follows descendant links.
 
