@@ -69,20 +69,7 @@ pattern = re.compile(r'^__version__ = "[^"]+"if updated == source:
 path.write_text(updated, encoding="utf-8")
 PY
 
-echo "[1/6] Refresh installed package metadata and run the complete test suite"
-python3 -m pip install --no-deps --force-reinstall .
-python3 -m pytest -q
-
-echo "[2/6] Run the public end-to-end demonstration"
-python3 examples/complete_demo.py
-
-echo "[3/6] Build and inspect wheel and sdist"
-git diff --check
-rm -rf dist build
-python3 -m build --sdist --wheel
-python3 -m twine check dist/*
-
-echo "[4/6] Build the pinned generic-core wheel"
+echo "[1/7] Build the pinned generic-core wheel"
 mkdir -p "$TEMP_DIR/core-dist"
 python3 -m pip wheel --no-deps --wheel-dir "$TEMP_DIR/core-dist" \
     "git+https://github.com/specter327/resourcetree.git@$CORE_COMMIT"
@@ -91,11 +78,25 @@ if [[ "${#CORE_WHEELS[@]}" -ne 1 ]]; then
     echo "Expected exactly one generic-core wheel, found: ${CORE_WHEELS[*]}" >&2
     exit 1
 fi
+python3 -m pip install --no-deps --force-reinstall "${CORE_WHEELS[0]}"
 
-echo "[5/6] Install and verify both artifacts in isolated environments"
+echo "[2/7] Refresh installed package metadata and run the complete test suite"
+python3 -m pip install --no-deps --force-reinstall .
+python3 -m pytest -q
+
+echo "[3/7] Run the public end-to-end demonstration"
+python3 examples/complete_demo.py
+
+echo "[4/7] Build and inspect wheel and sdist"
+git diff --check
+rm -rf dist build
+python3 -m build --sdist --wheel
+python3 -m twine check dist/*
+
+echo "[5/7] Install and verify both artifacts in isolated environments"
 python3 scripts/verify_distribution.py --core-wheel "${CORE_WHEELS[0]}"
 
-echo "[6/6] Commit and tag only after every validation succeeds"
+echo "[7/7] Commit and tag only after every validation succeeds"
 git add fsresourcetree/__init__.py
 git commit -m "Release $VERSION"
 RELEASE_COMMIT_CREATED=1
