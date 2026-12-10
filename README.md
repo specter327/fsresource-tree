@@ -366,6 +366,8 @@ A GitHub fork is not a software-use license and does not authorize running or in
 
 ## Installation
 
+**Authorization required.** Installation and execution are permitted only for recipients who have prior, express, written authorization from Specter327. The command below is intended exclusively for authorized licensees; public source availability does not grant installation or use rights.
+
 ```bash
 pip install fsresource-tree
 ```
