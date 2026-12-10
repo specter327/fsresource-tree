@@ -199,7 +199,7 @@ def test_windows_profile_does_not_fabricate_posix_extended_metadata(tmp_path):
 
 
 
-def test_profile_preserves_epoch_zero_birth_time(tmp_path, monkeypatch):
+def test_profile_preserves_epoch_zero_birth_time_and_native_attributes(tmp_path, monkeypatch):
     root = tmp_path / "sandbox"
     root.mkdir()
     model = Directory("root")
@@ -215,6 +215,7 @@ def test_profile_preserves_epoch_zero_birth_time(tmp_path, monkeypatch):
         st_dev=1,
         st_ino=2,
         st_nlink=1,
+        st_flags=0x1234,
         st_file_attributes=0,
     )
 
@@ -230,3 +231,11 @@ def test_profile_preserves_epoch_zero_birth_time(tmp_path, monkeypatch):
     observation = resource.profile()
 
     assert observation.creation_time == datetime.fromtimestamp(0, timezone.utc)
+    assert observation.native_attributes == (
+        ("st_flags", 0x1234),
+        ("st_file_attributes", 0),
+    )
+    assert observation.to_dict()["native_attributes"] == {
+        "st_flags": 0x1234,
+        "st_file_attributes": 0,
+    }
