@@ -151,10 +151,11 @@ Design proposal: `docs/design/tree-resource-representations.md` (PR #45). Text/M
 
 ### 8.8 — Provider capability evolution
 
-- [ ] Revisit `ProviderCapabilities` as new metadata, volume, resource-type and management features are proposed.
-- [ ] Prefer coherent, extensible capability groups over an unstructured collection of boolean flags.
-- [ ] Describe guarantees and limitations at the operation/feature level, including atomicity, identity guarantees and native metadata availability.
-- [ ] Keep runtime platform, filesystem format and individual capability support as distinct concepts.
+Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anchoring implementation is in progress on `feature/provider-path-anchoring-contract`.
+
+- [x] Replace the misleading provider-wide `race_resistant` boolean with the typed `PathAnchoring` mechanism (`DESCRIPTOR_RELATIVE` or `VALIDATED_PATH`).
+- [x] Keep runtime platform, filesystem format and path-anchoring mechanism as distinct concepts.
+- [ ] Define operation-specific guarantees in a separate increment, without claiming protection against hostile concurrent renames.
 - [ ] Require every new capability to have provider contract tests and platform-specific validation.
 
 ### Expansion constraints
