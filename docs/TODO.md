@@ -95,14 +95,13 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.3 — Resource model extensions
 
-- [x] Implement one terminal POSIX `SpecialEntry` model with a closed `SpecialEntryKind` for FIFO, socket, character-device and block-device entries; classify from the provider's no-follow scan observation and gate materialization with `special_entry_policy` (implementation PR #75; `docs/special-entry.md`).
+- [x] Review and define the POSIX `SpecialEntry` model, no-follow classification, provider-scoped identity and independent scan policy (design PR #74; merged).
+- [x] Implement one terminal POSIX `SpecialEntry` model with a closed `SpecialEntryKind` for FIFO, socket, character-device and block-device entries; materialization is opt-in through `special_entry_policy`, with skip as default (implementation PR #75).
+- [x] Preserve filesystem JSON version-1 output for existing resource trees and emit schema version 2 only when a `SpecialEntry` is present; generic `resourcetree` serialization remains unchanged.
+- [x] Include special-entry kinds in physical/model comparison and explicit reconciliation; exclude non-monitorable terminal resources from monitor snapshots without changing polling strategy or event semantics.
+- [x] Add POSIX classification, policy, reuse, exclusion, model-round-trip, rendering, query, comparison, reconciliation, monitor-compatibility and JSON-v2 tests.
 - [ ] Evaluate explicit representations for mount points and other platform-specific entry types; mount boundaries remain observations rather than resource classes.
-- [x] Define POSIX hard-link identity and observed shared-object grouping without introducing a hard-link resource class; distinct names remain distinct File resources. Windows identity remains unsupported pending handle-based semantics.
-- [x] Report Linux/Termux mount boundaries during `scan()` using descriptor-anchored mount IDs; keep mount points as ordinary `Directory` resources.
-- [x] Classify Windows symbolic-link, mount-point and other reparse tags from the same no-follow `lstat()` observation without following targets (implementation PR #73; Windows CI 3.11–3.13 and Termux validation passed).
-- [x] Distinguish symbolic links, Windows reparse points and mount points without silently following targets (PR #37; Windows CI and Termux validation passed).
-- [x] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory` (unsupported POSIX modes remain skipped or rejected under `special_entry_policy`).
-- [x] Add POSIX FIFO/socket classification, policy, reuse, exclusion, model, rendering, query and JSON-v2 tests; validate platform-specific behavior in CI and Termux before merge.
+- [x] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory`.
 
 ### 8.4 — Discovery results and explicit reconciliation
 
