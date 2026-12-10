@@ -83,6 +83,24 @@ class Directory(FilesystemResourceOperations, Container):
             symlink_policy=symlink_policy,
         )
 
+    def reconcile(
+        self,
+        *,
+        detach_unobserved: bool = False,
+        detach_type_conflicts: bool = False,
+        apply: bool = False,
+        on_error: str = "raise",
+    ):
+        """Preview or explicitly detach stale modeled children; never delete physical entries."""
+        from ..operations.reconcile import reconcile
+        return reconcile(
+            self,
+            detach_unobserved=detach_unobserved,
+            detach_type_conflicts=detach_type_conflicts,
+            apply=apply,
+            on_error=on_error,
+        )
+
     def purge(self) -> bool:
         from ..operations.delete import delete
         return delete(self, provider=self._require_provider(), purge=True)
