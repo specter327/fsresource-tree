@@ -11,6 +11,7 @@ from pathlib import PurePath
 from ..core.directory import Directory
 from ..core.file import File
 from ..core.symbolic_link import SymbolicLink
+from ..core.special_entry import SpecialEntry
 from ..providers import (
     DirectoryScanObservation,
     FilesystemProviderProtocol,
@@ -35,7 +36,7 @@ class PhysicalEntryObservation:
         if not isinstance(self.name, str) or not self.name:
             raise ValueError("name must be a non-empty string")
         if self.entry_type not in {
-            "directory", "file", "symbolic_link", "reparse_point", "special", "unknown"
+            "directory", "file", "symbolic_link", "reparse_point", "fifo", "socket", "character_device", "block_device", "special", "unknown"
         }:
             raise ValueError("unsupported physical entry category")
         if self.reparse_tag is not None and (
@@ -57,12 +58,12 @@ class ComparisonTypeConflict:
     """A physical entry and same-name model child with incompatible types."""
 
     physical: PhysicalEntryObservation
-    resource: Directory | File | SymbolicLink
+    resource: Directory | File | SymbolicLink | SpecialEntry
 
     def __post_init__(self) -> None:
         if not isinstance(self.physical, PhysicalEntryObservation):
             raise TypeError("physical must be a PhysicalEntryObservation")
-        if not isinstance(self.resource, (Directory, File, SymbolicLink)):
+        if not isinstance(self.resource, (Directory, File, SymbolicLink, SpecialEntry)):
             raise TypeError("resource must be a filesystem resource")
 
 
@@ -88,7 +89,7 @@ class ComparisonResult:
 
     directory: Directory
     unmodeled: tuple[PhysicalEntryObservation, ...]
-    unobserved: tuple[Directory | File | SymbolicLink, ...]
+    unobserved: tuple[Directory | File | SymbolicLink | SpecialEntry, ...]
     type_conflicts: tuple[ComparisonTypeConflict, ...]
     errors: tuple[ComparisonError, ...]
     examined_count: int
@@ -100,7 +101,7 @@ class ComparisonResult:
             raise TypeError("directory must be a Directory")
         for field, expected in (
             ("unmodeled", PhysicalEntryObservation),
-            ("unobserved", (Directory, File, SymbolicLink)),
+            ("unobserved", (Directory, File, SymbolicLink, SpecialEntry)),
             ("type_conflicts", ComparisonTypeConflict),
             ("errors", ComparisonError),
         ):
@@ -118,7 +119,7 @@ class ComparisonResult:
             raise ValueError("elapsed_seconds must be finite and non-negative")
 
 
-def _model_name(resource: Directory | File | SymbolicLink) -> str:
+def _model_name(resource: Directory | File | SymbolicLink | SpecialEntry) -> str:
     return resource.filename() if isinstance(resource, File) else resource.name
 
 
@@ -137,6 +138,16 @@ def _physical_type(info, *, reparse: bool, tag: int | None) -> str:
         return "directory"
     if stat.S_ISREG(mode):
         return "file"
+    if os.name == "posix":
+        if stat.S_ISFIFO(mode):
+            return "fifo"
+        if stat.S_ISSOCK(mode):
+            return "socket"
+        if stat.S_ISCHR(mode):
+            return "character_device"
+        if stat.S_ISBLK(mode):
+            return "block_device"
+        return "unknown"
     return "special"
 
 
@@ -167,7 +178,7 @@ def compare(
     directory_path = str(directory.path())
     errors: list[ComparisonError] = []
     unmodeled: list[PhysicalEntryObservation] = []
-    unobserved: list[Directory | File | SymbolicLink] = []
+    unobserved: list[Directory | File | SymbolicLink | SpecialEntry] = []
     conflicts: list[ComparisonTypeConflict] = []
     examined_count = 0
 
@@ -194,9 +205,9 @@ def compare(
             elapsed_seconds=max(0.0, time.monotonic() - started_at),
         )
 
-    model_by_name: dict[str, list[Directory | File | SymbolicLink]] = {}
+    model_by_name: dict[str, list[Directory | File | SymbolicLink | SpecialEntry]] = {}
     for child in directory.children:
-        if not isinstance(child, (Directory, File, SymbolicLink)):
+        if not isinstance(child, (Directory, File, SymbolicLink, SpecialEntry)):
             continue
         model_by_name.setdefault(_model_name(child), []).append(child)
 
@@ -264,6 +275,7 @@ def compare(
             (entry_type == "directory" and isinstance(resource, Directory))
             or (entry_type == "file" and isinstance(resource, File))
             or (entry_type == "symbolic_link" and isinstance(resource, SymbolicLink))
+            or (isinstance(resource, SpecialEntry) and entry_type == resource.kind.value)
         )
         if entry_type == "unknown":
             # The name is present, but its category cannot be established.

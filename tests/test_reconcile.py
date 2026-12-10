@@ -1,4 +1,5 @@
 import importlib
+import os
 from pathlib import PurePosixPath
 
 import pytest
@@ -10,6 +11,8 @@ from fsresourcetree import (
     FilesystemProvider,
     ReconciliationError,
     ReconciliationResult,
+    SpecialEntry,
+    SpecialEntryKind,
     reconcile,
 )
 
@@ -332,3 +335,21 @@ def test_directory_reconcile_requires_bound_provider():
 
     with pytest.raises(ProviderNotConfiguredError):
         Directory("unbound").reconcile()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX special-entry classification")
+def test_reconcile_can_detach_a_special_entry_kind_conflict(tmp_path):
+    physical, root, provider = make_root(tmp_path)
+    os.mkfifo(physical / "pipe")
+    modeled = SpecialEntry("pipe", SpecialEntryKind.SOCKET, parent=root)
+    try:
+        result = root.reconcile(detach_type_conflicts=True, apply=True)
+        assert result.completed is True
+        assert result.candidates == (modeled,)
+        assert result.detached == (modeled,)
+        assert result.remaining == ()
+        assert modeled.parent is None
+        assert root.children == ()
+        assert (physical / "pipe").exists()
+    finally:
+        provider.close()

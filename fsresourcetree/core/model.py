@@ -51,7 +51,7 @@ def validate_resource_payload(
         seen_objects.add(identity)
 
         kind = node.get("type")
-        if not isinstance(kind, str) or kind not in {"directory", "file", "symbolic_link"}:
+        if not isinstance(kind, str) or kind not in {"directory", "file", "symbolic_link", "special_entry"}:
             raise ValueError(f"unknown filesystem resource type: {kind!r}")
         if is_root and kind not in allowed_root_types:
             expected = ", ".join(repr(item) for item in allowed_root_types)
@@ -77,12 +77,28 @@ def validate_resource_payload(
                 raise TypeError("file extension must be a string or None")
             if "children" in node:
                 raise ValueError("file resources cannot contain children")
-        else:
+        elif kind == "symbolic_link":
             target = node.get("target")
             if not isinstance(target, str) or not target:
                 raise ValueError("symbolic-link target must be a non-empty string")
             if "children" in node or "extension" in node:
                 raise ValueError("symbolic links cannot contain children or file extensions")
+        else:
+            from .special_entry import SpecialEntryKind
+            try:
+                special_kind = SpecialEntryKind(node.get("kind"))
+            except (TypeError, ValueError) as exc:
+                raise ValueError("special-entry kind must be a supported value") from exc
+            device_kind = special_kind in {SpecialEntryKind.CHARACTER_DEVICE, SpecialEntryKind.BLOCK_DEVICE}
+            if device_kind:
+                for field in ("device_major", "device_minor"):
+                    value = node.get(field)
+                    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                        raise ValueError(f"special-entry {field} must be a non-negative integer")
+            elif "device_major" in node or "device_minor" in node:
+                raise ValueError("FIFO and socket entries cannot contain device numbers")
+            if "children" in node or "extension" in node or "target" in node:
+                raise ValueError("special entries cannot contain children, file extensions or link targets")
 
 
 def validate_tree_payload(data: dict[str, Any], tree_type: str) -> None:
@@ -121,8 +137,9 @@ def _resource_from_validated_dict(data: dict[str, Any]):
     from .directory import Directory
     from .file import File
     from .symbolic_link import SymbolicLink
+    from .special_entry import SpecialEntry, SpecialEntryKind
 
-    built: dict[int, Directory | File | SymbolicLink] = {}
+    built: dict[int, Directory | File | SymbolicLink | SpecialEntry] = {}
     stack: list[tuple[dict[str, Any], bool]] = [(data, False)]
     while stack:
         node, expanded = stack.pop()
@@ -144,6 +161,16 @@ def _resource_from_validated_dict(data: dict[str, Any]):
             resource = SymbolicLink(
                 name=node["name"],
                 target=node["target"],
+                uid=node["uid"],
+                metadata=node.get("metadata"),
+                data=node.get("data"),
+            )
+        elif node["type"] == "special_entry":
+            resource = SpecialEntry(
+                name=node["name"],
+                kind=SpecialEntryKind(node["kind"]),
+                device_major=node.get("device_major"),
+                device_minor=node.get("device_minor"),
                 uid=node["uid"],
                 metadata=node.get("metadata"),
                 data=node.get("data"),

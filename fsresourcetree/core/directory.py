@@ -7,6 +7,7 @@ from typing import Any
 
 from .resource_operations import FilesystemResourceOperations
 from .symbolic_link import SymbolicLink
+from .special_entry import SpecialEntry
 from resourcetree import Container
 
 
@@ -31,8 +32,8 @@ class Directory(FilesystemResourceOperations, Container):
 
     def _validate_attachment(self, resource) -> None:
         from .file import File
-        if not isinstance(resource, (Directory, File, SymbolicLink)):
-            raise TypeError("a Directory can contain only Directory or File resources, plus terminal SymbolicLink resources")
+        if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
+            raise TypeError("a Directory can contain only Directory or File resources, plus terminal SymbolicLink and SpecialEntry resources")
         super()._validate_attachment(resource)
 
     @classmethod
@@ -71,6 +72,7 @@ class Directory(FilesystemResourceOperations, Container):
         exclude=None,
         on_error: str = "raise",
         symlink_policy: str = "skip",
+        special_entry_policy: str = "skip",
     ):
         from ..operations.scan import scan
         return scan(
@@ -81,6 +83,7 @@ class Directory(FilesystemResourceOperations, Container):
             exclude=exclude,
             on_error=on_error,
             symlink_policy=symlink_policy,
+            special_entry_policy=special_entry_policy,
         )
 
     def reconcile(

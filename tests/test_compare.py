@@ -13,6 +13,8 @@ from fsresourcetree import (
     FilesystemProvider,
     ProviderNotConfiguredError,
     SymbolicLink,
+    SpecialEntry,
+    SpecialEntryKind,
     compare,
 )
 from fsresourcetree.providers import DirectoryEntryObservation, DirectoryScanObservation
@@ -125,7 +127,7 @@ def test_compare_reports_fifo_without_opening_it(tmp_path):
     try:
         result = compare(root, provider=provider)
         assert len(result.unmodeled) == 1
-        assert result.unmodeled[0].entry_type == "special"
+        assert result.unmodeled[0].entry_type == "fifo"
         assert result.unmodeled[0].name == "pipe"
         assert result.completed is True
     finally:
@@ -250,3 +252,41 @@ def test_compare_preserves_mount_ids_from_the_same_provider_observation(
 def test_directory_compare_requires_bound_provider():
     with pytest.raises(ProviderNotConfiguredError, match="not associated with a physical filesystem root"):
         Directory("unbound").compare()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX special-entry classification")
+def test_compare_matches_an_accepted_special_entry(tmp_path):
+    physical, root, provider = _provider(tmp_path)
+    os.mkfifo(physical / "pipe")
+    try:
+        scan_result = root.scan(special_entry_policy="accept")
+        assert len(scan_result.discovered) == 1
+        modeled = scan_result.discovered[0]
+        assert isinstance(modeled, SpecialEntry)
+        assert modeled.kind is SpecialEntryKind.FIFO
+
+        result = compare(root)
+        assert result.unmodeled == ()
+        assert result.unobserved == ()
+        assert result.type_conflicts == ()
+        assert result.errors == ()
+        assert result.completed is True
+    finally:
+        provider.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX special-entry classification")
+def test_compare_reports_special_entry_kind_conflict(tmp_path):
+    physical, root, provider = _provider(tmp_path)
+    os.mkfifo(physical / "pipe")
+    modeled = SpecialEntry("pipe", SpecialEntryKind.SOCKET, parent=root)
+    try:
+        result = compare(root)
+        assert result.unmodeled == ()
+        assert result.unobserved == ()
+        assert len(result.type_conflicts) == 1
+        conflict = result.type_conflicts[0]
+        assert conflict.physical.entry_type == "fifo"
+        assert conflict.resource is modeled
+    finally:
+        provider.close()

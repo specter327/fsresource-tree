@@ -13,13 +13,15 @@ from typing import Any
 from .core.directory import Directory
 from .core.file import File
 from .core.symbolic_link import SymbolicLink
+from .core.special_entry import SpecialEntry
 from .profile import PhysicalProfile
 
 
 SCHEMA_ID = "fsresourcetree.filesystem-resource-tree"
 SCHEMA_VERSION = 1
+SPECIAL_ENTRY_SCHEMA_VERSION = 2
 
-_RESOURCE_TYPES = (Directory, File, SymbolicLink)
+_RESOURCE_TYPES = (Directory, File, SymbolicLink, SpecialEntry)
 _PROFILE_DATETIME_FIELDS = (
     "observed_at",
     "last_access_time",
@@ -121,7 +123,7 @@ def _physical_profile_to_dict(profile: PhysicalProfile) -> dict[str, object]:
 
 def _validate_resource(resource: object) -> None:
     if type(resource) not in _RESOURCE_TYPES:
-        raise TypeError("resource must be a Directory, File or SymbolicLink instance")
+        raise TypeError("resource must be a Directory, File or SymbolicLink instance, or a SpecialEntry instance")
     if not isinstance(resource.uid, str) or not resource.uid:
         raise ValueError("resource uid must be a non-empty string")
     if not isinstance(resource.name, str) or not resource.name:
@@ -135,10 +137,22 @@ def _validate_resource(resource: object) -> None:
     elif type(resource) is SymbolicLink:
         if not isinstance(resource.target, str) or not resource.target:
             raise ValueError("symbolic-link target must be a non-empty string")
+    elif type(resource) is SpecialEntry:
+        from .core.special_entry import SpecialEntryKind
+        if not isinstance(resource.kind, SpecialEntryKind):
+            raise TypeError("special-entry kind must be a SpecialEntryKind")
+        device_kind = resource.kind in {SpecialEntryKind.CHARACTER_DEVICE, SpecialEntryKind.BLOCK_DEVICE}
+        if device_kind:
+            for field in ("device_major", "device_minor"):
+                value = getattr(resource, field)
+                if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                    raise ValueError(f"special-entry {field} must be a non-negative integer")
+        elif resource.device_major is not None or resource.device_minor is not None:
+            raise ValueError("FIFO and socket entries cannot contain device numbers")
 
 
 def filesystem_to_dict(
-    resource: Directory | File | SymbolicLink,
+    resource: Directory | File | SymbolicLink | SpecialEntry,
     *,
     include_physical_profile: bool = False,
     max_depth: int | None = None,
@@ -149,7 +163,7 @@ def filesystem_to_dict(
     are not visited; directories report whether modeled children were omitted.
     """
     if type(resource) not in _RESOURCE_TYPES:
-        raise TypeError("resource must be a Directory, File or SymbolicLink instance")
+        raise TypeError("resource must be a Directory, File or SymbolicLink instance, or a SpecialEntry instance")
     if not isinstance(include_physical_profile, bool):
         raise TypeError("include_physical_profile must be a bool")
     if max_depth is not None:
@@ -191,6 +205,7 @@ def filesystem_to_dict(
             Directory: "directory",
             File: "file",
             SymbolicLink: "symbolic_link",
+            SpecialEntry: "special_entry",
         }[type(node)]
         record: dict[str, object] = {
             "type": resource_type,
@@ -203,6 +218,11 @@ def filesystem_to_dict(
             record["filename"] = node.filename()
         elif type(node) is SymbolicLink:
             record["target"] = node.target
+        elif type(node) is SpecialEntry:
+            record["kind"] = node.kind.value
+            if node.device_major is not None:
+                record["device_major"] = node.device_major
+                record["device_minor"] = node.device_minor
         else:
             children = node.children
             at_boundary = max_depth is not None and depth >= max_depth
@@ -217,8 +237,8 @@ def filesystem_to_dict(
                 for child in children:
                     if type(child) not in _RESOURCE_TYPES:
                         raise TypeError(
-                            "filesystem hierarchies can contain only Directory, File "
-                            "or SymbolicLink instances"
+                            "filesystem hierarchies can contain only Directory, File, "
+                            "SymbolicLink or SpecialEntry instances"
                         )
                     if id(child) in child_ids:
                         raise ValueError("duplicate child reference in filesystem hierarchy")
@@ -240,15 +260,18 @@ def filesystem_to_dict(
 
         records[identity] = record
 
+    contains_special_entry = any(
+        record.get("type") == "special_entry" for record in records.values()
+    )
     return {
         "schema": SCHEMA_ID,
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": SPECIAL_ENTRY_SCHEMA_VERSION if contains_special_entry else SCHEMA_VERSION,
         "root": records[id(resource)],
     }
 
 
 def filesystem_to_json(
-    resource: Directory | File | SymbolicLink,
+    resource: Directory | File | SymbolicLink | SpecialEntry,
     *,
     include_physical_profile: bool = False,
     max_depth: int | None = None,
@@ -280,6 +303,7 @@ def filesystem_to_json(
 __all__ = [
     "SCHEMA_ID",
     "SCHEMA_VERSION",
+    "SPECIAL_ENTRY_SCHEMA_VERSION",
     "filesystem_to_dict",
     "filesystem_to_json",
 ]
