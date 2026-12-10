@@ -52,7 +52,7 @@ Directory copy reproduces the modeled subtree only. Call `scan()` first when all
 - [x] Skip symbolic links, reparse points and unsupported special entries.
 - [x] Reuse matching resources and add newly discovered entries without silently pruning stale model children.
 - [x] Keep traversal, search and logical path operations in-memory.
-- [ ] Consider an explicit reconciliation/pruning operation only with separately documented destructive semantics.
+- [x] Implement explicit preview-first model reconciliation that detaches stale model resources under caller-selected policies without deleting physical entries (design PR #69; implementation PR #70).
 
 ## Phase 6 — Monitoring
 
@@ -77,11 +77,11 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.1 — Extended physical metadata
 
-- [x] Review and extend `PhysicalProfile` with additional metadata only when it has a precise, platform-correct meaning (first increment implemented; deferred attributes remain out of scope).
-- [ ] Evaluate allocated size, block size/count, metadata-change time, birth/creation time, hidden/read-only/system/archive attributes, sparse/compressed/encrypted flags and native attributes.
-- [ ] Distinguish POSIX metadata-change time (`ctime`) from birth/creation time; never expose `ctime` as creation time.
-- [ ] Preserve native metadata where a portable interpretation is not reliable; represent unsupported or unavailable fields explicitly rather than fabricating values.
-- [x] Define tests for field availability, timestamp semantics, serialization and platform differences; cache behavior remains covered by the existing explicit-cache tests.
+- [x] Implement the first extended `PhysicalProfile` increment: POSIX allocated size (`st_blocks * 512`), metadata-change time (`st_ctime`) and preferred I/O block size (`st_blksize`), with independent provider capability declarations, serialization and tests (`docs/design/extended-physical-metadata.md`).
+- [x] Keep POSIX `ctime` distinct from creation/birth time; do not use it as `creation_time`.
+- [x] Preserve raw native integer attributes (`st_flags` / `st_file_attributes`) without assigning portable meanings.
+- [ ] Evaluate remaining per-entry attributes only under a platform-specific semantic contract: hidden, read-only, system/archive, sparse, compressed and encrypted (`docs/design/extended-physical-metadata-attributes.md`).
+- [x] Define tests for first-increment field availability, timestamp semantics, serialization and platform differences; cache behavior remains covered by explicit-cache tests.
 
 ### 8.2 — Filesystem and volume profile
 
@@ -110,11 +110,11 @@ Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is 
 - [x] Add examined-entry counts, derive resource-type counts from immutable resource tuples, report elapsed duration and whether the scan completed.
 - [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
 - [x] Define and implement the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`, PR #40).
-Design proposal: `docs/design/explicit-model-reconciliation.md` (PR #69). Initial implementation: `reconcile()` and `Directory.reconcile()` on branch `feature/explicit-model-reconciliation`; validation is pending in PR #70.
+Design and implementation: `docs/design/explicit-model-reconciliation.md` (PR #69) and `reconcile()` / `Directory.reconcile()` (PR #70), both merged into `main`.
 
 - [x] Implement preview-first, policy-driven model detachment with no physical deletion, fresh comparison before apply, monitor safeguards, mounted-index consistency and structured partial-failure reporting.
-- [x] Complete Linux/Windows CI and real Termux validation for explicit model reconciliation (PR #70, GitHub Actions run #649: 7/7 jobs passed across Ubuntu/Windows and Python 3.11–3.13, including CAP_CHOWN; Termux/Python 3.14: 372 passed, 92 skipped; focused reconciliation tests: 15 passed).
-- [ ] Never make scanning, comparison or ordinary traversal silently remove stale model resources or physical entries.
+- [x] Complete Linux/Windows CI and real Termux validation (PR #70: 7/7 CI jobs passed across Ubuntu/Windows and Python 3.11–3.13, including CAP_CHOWN; Termux/Python 3.14: 372 passed, 92 skipped; focused reconciliation tests: 15 passed).
+- [x] Preserve additive, non-pruning scan semantics; ordinary traversal and comparison do not silently remove stale model resources or physical entries.
 
 ### 8.5 — Inspection and in-memory queries
 
@@ -141,7 +141,7 @@ Design proposal: `docs/design/tree-resource-representations.md` (PR #45). Text/M
 - [x] Keep text, Mermaid and JSON export deterministic and model-only; cached observations are not read or represented as live state.
 - [x] Validate the renderer, bounded traversal and query changes in Linux/Windows CI (6/6 jobs; Ubuntu/Python 3.11–3.13: 311 passed, 9 skipped; Windows/Python 3.11–3.13: 276 passed, 44 skipped).
 - [x] Validate the renderer/query/example suite on real Termux/Python 3.14 (305 passed, 92 skipped, 27 pytest temporary-directory cleanup warnings; 0 failed).
-- [x] Validate the JSON exporter before rebasing: GitHub Actions 6/6 on Ubuntu/Windows and Python 3.11–3.13; Termux/Python 3.14: 305 passed, 24 skipped, 0 failed. Revalidation is required against the current `main` after rebasing.
+- [x] Validate the JSON exporter after integration: GitHub Actions passed on Ubuntu/Windows and Python 3.11–3.13; subsequent full Termux/Python 3.14 regression suites passed, including the current 372-pass suite.
 ### 8.7 — Additional explicit filesystem-management operations
 
 - [x] Implement the initial GNU/Linux-only `set_times()` operation (`docs/set-times.md`): descriptor-bound mutation, UTC integer-nanosecond conversion, mount-scoped filesystem rejection tracking, explicit unsupported behavior and cache invalidation. Android/Termux and Windows remain unsupported; no path-based fallback.
@@ -158,7 +158,7 @@ Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anch
 
 - [x] Replace the misleading provider-wide `race_resistant` boolean with the typed `PathAnchoring` mechanism (`DESCRIPTOR_RELATIVE` or `VALIDATED_PATH`).
 - [x] Keep runtime platform, filesystem format and path-anchoring mechanism as distinct concepts.
-- [x] Define the proposed operation-specific guarantee contract for `copy`, `move` and `delete` (`docs/design/operation-guarantees-copy-move-delete.md`); implementation and provider validation remain pending.
+- [x] Define the operation-specific guarantee contract for `copy`, `move` and `delete` (`docs/design/operation-guarantees-copy-move-delete.md`, PR #67) and implement typed provider guarantees (PR #68).
 - [x] Add immutable typed operation guarantee records to `ProviderCapabilities` and declare local-provider guarantees per operation.
 - [x] Complete Linux/Windows CI (7/7 jobs passed) and on-device Termux validation for the operation guarantee records (357 passed, 92 skipped, 27 pytest temporary-directory cleanup warnings, 0 failed).
 
