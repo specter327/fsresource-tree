@@ -16,12 +16,12 @@ def test_distribution_verifier_rejects_duplicate_version_declarations(tmp_path, 
     package = tmp_path / "fsresourcetree"
     package.mkdir()
     (package / "__init__.py").write_text(
-        '__version__ = "0.4.0"\\n__version__ = "0.4.1"\\n',
+        '__version__ = "0.4.0"\n__version__ = "0.4.1"\n',
         encoding="utf-8",
     )
     (tmp_path / "pyproject.toml").write_text(
-        '[project]\\ndynamic = ["version"]\\n'
-        '[tool.setuptools.dynamic.version]\\nattr = "fsresourcetree.__version__"\\n',
+        '[project]\ndynamic = ["version"]\n'
+        '[tool.setuptools.dynamic.version]\nattr = "fsresourcetree.__version__"\n',
         encoding="utf-8",
     )
     verifier = runpy.run_path(
