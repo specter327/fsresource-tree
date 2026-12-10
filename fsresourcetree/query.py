@@ -11,11 +11,12 @@ from typing import TypeAlias
 from .core.directory import Directory
 from .core.file import File
 from .core.symbolic_link import SymbolicLink
+from .core.special_entry import SpecialEntry
 from .operations.walker import walk
 from .profile import PhysicalProfile
 
 
-Resource = Directory | File | SymbolicLink
+Resource = Directory | File | SymbolicLink | SpecialEntry
 _OPERATORS = frozenset({
     "eq", "ne", "lt", "lte", "gt", "gte", "in",
     "contains", "starts_with", "ends_with", "glob", "has_bits",
@@ -123,7 +124,7 @@ def _normalize_operand(field: str, value: object) -> object:
         if field == "format":
             if value not in frozenset(_FORMATS.values()):
                 raise ValueError(f"unknown built-in format category: {value!r}")
-        if field == "resource_type" and value not in {"directory", "file", "symbolic_link"}:
+        if field == "resource_type" and value not in {"directory", "file", "symbolic_link", "special_entry"}:
             raise ValueError(f"unknown resource type: {value!r}")
         return value
     raise ValueError(f"operator is not supported for field {field!r}")
@@ -169,7 +170,7 @@ class IndeterminateMatch:
     fields: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        if not isinstance(self.resource, (Directory, File, SymbolicLink)):
+        if not isinstance(self.resource, (Directory, File, SymbolicLink, SpecialEntry)): 
             raise TypeError("resource must be a filesystem resource")
         if not self.fields or any(not isinstance(field, str) for field in self.fields):
             raise ValueError("fields must contain at least one field name")
@@ -307,8 +308,8 @@ def query_resources(
     walker's depth-first preorder. Physical fields are read only from an
     existing cached PhysicalProfile; absent or inapplicable values are UNKNOWN.
     """
-    if not isinstance(resource, (Directory, File, SymbolicLink)):
-        raise TypeError("resource must be a Directory, File or SymbolicLink")
+    if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
+        raise TypeError("resource must be a Directory, File, SymbolicLink or SpecialEntry")
     if not isinstance(expression, (FieldPredicate, AllOf, AnyOf)):
         raise TypeError("expression must be a FieldPredicate, AllOf or AnyOf")
     if max_depth is not None and (
