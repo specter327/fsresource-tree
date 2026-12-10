@@ -82,6 +82,8 @@ Do not infer encryption from filesystem type, mount options, filename, permissio
 
 The provider currently maps a true `st_birthtime` where exposed and retains the existing Windows `st_ctime` fallback. POSIX `st_ctime` is metadata-change time and must never be used as creation time. The existing Windows fallback must be covered by platform/runtime-specific tests and must not be generalized to POSIX.
 
+Timestamp presence must be tested with an explicit `None` check, not truthiness: Unix timestamp zero is a valid birth-time observation and must not be discarded as though the field were absent. A regression fix for this case is tracked independently in PR #72.
+
 A future change to the Windows source mapping is a separate compatibility decision because it can alter serialized observations. No fallback to file modification time or inode-generation guesses is permitted.
 
 ## 4. Raw native attributes contract
