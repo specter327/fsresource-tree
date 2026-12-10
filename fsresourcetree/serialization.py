@@ -123,7 +123,7 @@ def _physical_profile_to_dict(profile: PhysicalProfile) -> dict[str, object]:
 
 def _validate_resource(resource: object) -> None:
     if type(resource) not in _RESOURCE_TYPES:
-        raise TypeError("resource must be a Directory, File, SymbolicLink or SpecialEntry instance")
+        raise TypeError("resource must be a Directory, File or SymbolicLink instance, or a SpecialEntry instance")
     if not isinstance(resource.uid, str) or not resource.uid:
         raise ValueError("resource uid must be a non-empty string")
     if not isinstance(resource.name, str) or not resource.name:
