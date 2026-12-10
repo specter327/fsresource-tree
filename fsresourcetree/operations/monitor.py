@@ -85,8 +85,8 @@ def _resource_path(resource: Directory | File) -> str:
 def _walk(directory: Directory, *, recursive: bool) -> tuple[Directory | File, ...]:
     resources: list[Directory | File] = [directory]
     if not recursive:
-        # Symbolic links are terminal metadata resources, not monitorable
-        # filesystem objects: they intentionally expose no profile().
+        # Terminal metadata resources are not monitorable filesystem objects;
+        # only Directory and File resources expose the required profile().
         return (
             directory,
             *(child for child in directory.children
