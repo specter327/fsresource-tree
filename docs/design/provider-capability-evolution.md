@@ -75,9 +75,7 @@ An operation is advertised only if the provider has both declared support and a 
 
 Operation names alone are not a complete safety contract. Each advertised operation should optionally have a typed guarantee record describing only properties that are meaningful for that operation.
 
-The guarantee vocabulary should cover, where applicable:
-
-The initial vocabulary should be deliberately narrow:
+The initial guarantee vocabulary should be deliberately narrow:
 
 - **Path anchoring/confinement mechanism:** descriptor-relative operations anchored to the configured root, validated path-based operations, or unsupported. This must describe the actual mechanism, not imply complete protection against hostile concurrent mutation.
 - **Final-entry handling:** no-follow, explicit follow, or not applicable.
@@ -125,7 +123,7 @@ The preferred direction is a small number of immutable, typed capability records
 
 A candidate conceptual shape is:
 
-`ProviderCapabilities`: runtime identity plus grouped operation, entry-metadata and volume-observation capabilities.
+- `ProviderCapabilities`: runtime identity plus grouped operation, entry-metadata and volume-observation capabilities.
 - `OperationGuarantees`: optional per-operation guarantee dimensions from section 4.2.
 - A closed set of string enums or equivalent validated literals for guarantee values; no arbitrary free-form strings for security claims.
 - Immutable mappings/sets, defensively copied during construction.
@@ -178,11 +176,10 @@ A future implementation PR must include tests proving:
 7. Runtime platform, configured filesystem format and directory-scoped mount observations remain distinct.
 8. Entry metadata and volume fields remain independent groups.
 9. A supported observation field may still be unavailable for an individual query without falsifying the provider capability.
-10. Resource-entry classifications never imply following symbolic links, junctions, mount points or other reparse targets.
-11. Unsupported special entries remain skipped or explicitly unresolved; they are never coerced into File or Directory.
-12. Capability inspection does not mutate the filesystem, scan descendants, read file contents or refresh resource caches.
-13. Existing Linux, Windows and Termux provider behavior and all existing public operation semantics remain unchanged.
-14. The complete CI matrix and real Termux suite pass.
+10. Existing scanner tests continue to prove that symbolic links/reparse points are not followed and unsupported special entries are not coerced into File or Directory.
+11. Capability inspection does not mutate the filesystem, scan descendants, read file contents or refresh resource caches.
+12. Existing Linux, Windows and Termux provider behavior and all existing public operation semantics remain unchanged.
+13. The complete CI matrix and real Termux suite pass.
 
 ## 9. Implementation sequence
 
