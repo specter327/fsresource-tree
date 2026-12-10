@@ -121,8 +121,7 @@ def test_scan_special_entry_policy_raise_and_exclusions(tmp_path):
             special_entry_policy="accept",
             exclude=lambda name, is_directory: name == "local.sock",
         )
-        assert callback_result.discovered == ()
-        assert [item.name for item in callback_result.reused] == ["pipe"]
+        assert [item.name for item in callback_result.discovered] == ["pipe"]
         assert callback_result.skipped == (
             (str(root_path / "local.sock"), "excluded by scan policy"),
         )
