@@ -3,9 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from typing import Protocol, runtime_checkable
 
 from ..exceptions import UnsupportedOperationError
+
+
+class PathAnchoring(str, Enum):
+    """Path-resolution mechanism used by a configured filesystem provider."""
+
+    DESCRIPTOR_RELATIVE = "descriptor_relative"
+    VALIDATED_PATH = "validated_path"
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,7 +27,7 @@ class ProviderCapabilities:
 
     platform: str
     filesystem: str | None
-    race_resistant: bool
+    path_anchoring: PathAnchoring
     operations: frozenset[str]
     metadata_fields: frozenset[str]
     filesystem_fields: frozenset[str] = frozenset()
@@ -29,6 +37,8 @@ class ProviderCapabilities:
             raise ValueError("platform must be a non-empty string")
         if self.filesystem is not None and not isinstance(self.filesystem, str):
             raise TypeError("filesystem must be a string or None")
+        if not isinstance(self.path_anchoring, PathAnchoring):
+            raise TypeError("path_anchoring must be a PathAnchoring value")
         object.__setattr__(self, "operations", frozenset(self.operations))
         object.__setattr__(self, "metadata_fields", frozenset(self.metadata_fields))
         object.__setattr__(self, "filesystem_fields", frozenset(self.filesystem_fields))
@@ -108,6 +118,7 @@ __all__ = [
     "DirectoryEntryObservation",
     "DirectoryScanObservation",
     "FilesystemProviderProtocol",
+    "PathAnchoring",
     "ProviderCapabilities",
     "require_provider_operation",
 ]

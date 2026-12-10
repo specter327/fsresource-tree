@@ -17,7 +17,7 @@ def test_public_exports_are_importable():
         "Resource", "File", "Directory", "SymbolicLink", "FSResourceTree",
         "FilesystemProvider", "LinuxProvider", "TermuxProvider", "WindowsProvider",
         "ProviderLoader", "detect_runtime_platform", "FilesystemProviderProtocol",
-        "ProviderCapabilities", "PhysicalProfile", "PhysicalFileIdentity",
+        "ProviderCapabilities", "PathAnchoring", "PhysicalProfile", "PhysicalFileIdentity",
         "HardLinkGroup", "hard_link_groups", "FilesystemProfile",
         "FilesystemResourceType", "resource_from_path", "validate_path", "scan",
         "compare", "ComparisonResult", "ComparisonError", "ComparisonTypeConflict",

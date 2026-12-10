@@ -2,7 +2,7 @@
 
 from .contract import (
     DirectoryEntryObservation, DirectoryScanObservation,
-    FilesystemProviderProtocol, ProviderCapabilities, require_provider_operation,
+    FilesystemProviderProtocol, PathAnchoring, ProviderCapabilities, require_provider_operation,
 )
 from .local import FilesystemProvider
 from .platforms import LinuxProvider, TermuxProvider, WindowsProvider, detect_runtime_platform
@@ -18,6 +18,7 @@ __all__ = [
     "ProviderLoader",
     "detect_runtime_platform",
     "FilesystemProviderProtocol",
+    "PathAnchoring",
     "ProviderCapabilities",
     "require_provider_operation",
 ]

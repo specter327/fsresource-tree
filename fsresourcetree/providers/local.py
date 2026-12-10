@@ -43,7 +43,8 @@ def _datetime_timespec(value: datetime) -> _Timespec:
 from ..profile import FilesystemProfile, PhysicalFileIdentity, PhysicalProfile
 from ..exceptions import UnsupportedOperationError, UnsupportedPlatformError
 from .contract import (
-    DirectoryEntryObservation, DirectoryScanObservation, ProviderCapabilities,
+    DirectoryEntryObservation, DirectoryScanObservation, PathAnchoring,
+    ProviderCapabilities,
 )
 
 if TYPE_CHECKING:
@@ -189,9 +190,13 @@ class FilesystemProvider:
         resource_root.bind_provider(self)
 
     @property
-    def race_resistant(self) -> bool:
-        """Whether physical operations are anchored to a POSIX directory descriptor."""
-        return self._descriptor_mode
+    def path_anchoring(self) -> PathAnchoring:
+        """Return the configured provider's actual path-resolution mechanism."""
+        return (
+            PathAnchoring.DESCRIPTOR_RELATIVE
+            if self._descriptor_mode
+            else PathAnchoring.VALIDATED_PATH
+        )
 
     @property
     def capabilities(self) -> ProviderCapabilities:
@@ -219,7 +224,7 @@ class FilesystemProvider:
         if hasattr(os.stat_result, "st_file_attributes"):
             metadata_fields.add("native_attributes")
         filesystem_fields: set[str] = set()
-        if self.race_resistant and os.name == "posix" and hasattr(os, "fstatvfs"):
+        if self._descriptor_mode and os.name == "posix" and hasattr(os, "fstatvfs"):
             statvfs_result = getattr(os, "statvfs_result", None)
             if statvfs_result is not None:
                 if hasattr(os.stat_result, "st_dev"):
@@ -256,7 +261,7 @@ class FilesystemProvider:
         }
         if filesystem_fields:
             operations.add("filesystem_profile")
-        if self.race_resistant and os.name == "posix" and (
+        if self._descriptor_mode and os.name == "posix" and (
             hasattr(os.stat_result, "st_dev") and hasattr(os.stat_result, "st_ino")
         ):
             operations.add("file_identity")
@@ -271,7 +276,7 @@ class FilesystemProvider:
         return ProviderCapabilities(
             platform=self._platform,
             filesystem=None,
-            race_resistant=self.race_resistant,
+            path_anchoring=self.path_anchoring,
             operations=frozenset(operations),
             metadata_fields=frozenset(metadata_fields),
             filesystem_fields=frozenset(filesystem_fields),
@@ -458,7 +463,7 @@ class FilesystemProvider:
         """Whether the validated GNU/Linux fchmodat2 syscall ABI is callable."""
         return (
             self._platform == "linux"
-            and self.race_resistant
+            and self._descriptor_mode
             and not self._set_permissions_disabled
             and self._fchmodat2 is not None
             and self._fchmodat2_number == 452
@@ -505,7 +510,7 @@ class FilesystemProvider:
         return (
             self._platform == "linux"
             and sys.platform == "linux"
-            and self.race_resistant
+            and self._descriptor_mode
             and not self._set_ownership_disabled
             and self._fchownat is not None
             and ctypes.sizeof(ctypes.c_void_p) == 8
@@ -540,7 +545,7 @@ class FilesystemProvider:
     @property
     def _supports_access_checks(self) -> bool:
         """Whether access checks can preserve this provider's confinement model."""
-        if not self.race_resistant:
+        if not self._descriptor_mode:
             # The Windows/path-based implementation already uses path checks.
             return True
         return (
@@ -676,7 +681,7 @@ class FilesystemProvider:
         relative = self.relative_path(directory)
         entries: list[DirectoryEntryObservation] = []
 
-        if self.race_resistant:
+        if self._descriptor_mode:
             directory_fd = self._open_directory_fd(relative)
             try:
                 parent_mount_id = self._filesystem_mount_id(directory_fd)
@@ -845,7 +850,7 @@ class FilesystemProvider:
         Path validation is inherently subject to TOCTOU races. Call create(),
         exists(), delete(), delete_tree() or purge() for physical operations.
         """
-        if not self.race_resistant:
+        if not self._descriptor_mode:
             self._validate_path_based_root()
         relative = self.relative_path(resource)
         candidate = self._root.joinpath(relative)
@@ -871,7 +876,7 @@ class FilesystemProvider:
 
     def exists(self, resource: Directory | File) -> bool:
         relative = self.relative_path(resource)
-        if self.race_resistant:
+        if self._descriptor_mode:
             return self._exists_relative(relative)
         return self.resolve(resource).exists()
 
@@ -880,11 +885,11 @@ class FilesystemProvider:
         from ..core.file import File
 
         relative = self.relative_path(resource)
-        if not self.race_resistant:
+        if not self._descriptor_mode:
             self.resolve(resource)
         target = self._root / relative
         if isinstance(resource, Directory):
-            if self.race_resistant:
+            if self._descriptor_mode:
                 if not relative.parts:
                     if self._root_fd is None:
                         raise RuntimeError("provider descriptor is closed")
@@ -910,7 +915,7 @@ class FilesystemProvider:
                 if target.is_symlink() or not target.is_dir():
                     raise NotADirectoryError(target)
         elif isinstance(resource, File):
-            if self.race_resistant:
+            if self._descriptor_mode:
                 parent_fd, name = self._open_parent_fd(relative)
                 try:
                     try:
@@ -1046,9 +1051,9 @@ class FilesystemProvider:
         target = self._root / relative
         if not relative.parts:
             raise PermissionError("the provider root cannot be deleted")
-        if not self.race_resistant:
+        if not self._descriptor_mode:
             self.resolve(resource)
-        if self.race_resistant:
+        if self._descriptor_mode:
             parent_fd, name = self._open_parent_fd(relative)
             try:
                 try:
@@ -1105,7 +1110,7 @@ class FilesystemProvider:
         from ..operations.walker import walk
 
         nodes = list(walk(resource, inverse=True))
-        if not self.race_resistant:
+        if not self._descriptor_mode:
             for node in nodes:
                 relative = self.relative_path(node)
                 target = self.resolve(node)
@@ -1220,7 +1225,7 @@ class FilesystemProvider:
         if not relative.parts:
             raise PermissionError("the provider root cannot be purged")
 
-        if self.race_resistant:
+        if self._descriptor_mode:
             parent_fd, name = self._open_parent_fd(relative)
             target_fd = None
             opened: list[int] = []
@@ -1338,7 +1343,7 @@ class FilesystemProvider:
         if not relative.parts:
             raise PermissionError("the provider root already exists")
         target = self._root / relative
-        if self.race_resistant:
+        if self._descriptor_mode:
             parent_fd, name = self._open_parent_fd(relative)
             temporary_name = f".fsresourcetree-create-{secrets.token_hex(16)}"
             temporary_fd = None
@@ -1390,7 +1395,7 @@ class FilesystemProvider:
         """
         from ..core.directory import Directory
 
-        if not self.race_resistant or self._platform not in {"linux", "termux"}:
+        if not self._descriptor_mode or self._platform not in {"linux", "termux"}:
             raise UnsupportedOperationError(
                 "identity-bound rollback is unavailable on this provider backend"
             )
@@ -1504,7 +1509,7 @@ class FilesystemProvider:
             return self._root / new_relative
         if isinstance(resource, Directory) and old_relative in new_relative.parents:
             raise ValueError("a directory cannot be moved into itself or one of its descendants")
-        if self.race_resistant:
+        if self._descriptor_mode:
             source_parent_fd, source_name = self._open_parent_fd(old_relative)
             destination_parent_fd = None
             try:
@@ -1547,7 +1552,7 @@ class FilesystemProvider:
         destination_relative = self.relative_path(destination)
         target_component = self._segment(new_name + (("." + source.extension) if source.extension else ""))
         target_relative = destination_relative / target_component
-        if self.race_resistant:
+        if self._descriptor_mode:
             source_parent_fd, source_name = self._open_parent_fd(source_relative)
             destination_parent_fd = None
             source_fd = target_fd = None
@@ -1646,7 +1651,7 @@ class FilesystemProvider:
             raise TypeError("directory must be a Directory")
         relative = self.relative_path(directory)
 
-        if self.race_resistant:
+        if self._descriptor_mode:
             if not hasattr(os, "fstatvfs"):
                 raise UnsupportedOperationError(
                     "descriptor-relative filesystem statistics are unavailable"
@@ -1736,7 +1741,7 @@ class FilesystemProvider:
 
         if not isinstance(resource, File):
             raise TypeError("file_identity requires a File resource")
-        if not self.race_resistant or os.name != "posix":
+        if not self._descriptor_mode or os.name != "posix":
             raise UnsupportedOperationError(
                 "descriptor-relative POSIX file identity is unavailable"
             )
@@ -1981,7 +1986,7 @@ class FilesystemProvider:
             raise TypeError("resource must be a Directory or File")
         relative = self.relative_path(resource)
         try:
-            if self.race_resistant:
+            if self._descriptor_mode:
                 info = self._stat_relative(relative)
             else:
                 info = self.resolve(resource).lstat()
@@ -2059,7 +2064,7 @@ class FilesystemProvider:
         try:
             info = self._stat_relative(
                 relative, search_only=True
-            ) if self.race_resistant else self.resolve(
+            ) if self._descriptor_mode else self.resolve(
                 resource, allow_missing=False
             ).lstat()
         except FileNotFoundError:
@@ -2076,7 +2081,7 @@ class FilesystemProvider:
             kwargs["effective_ids"] = True
 
         if (
-            self.race_resistant
+            self._descriptor_mode
             and os.access in os.supports_dir_fd
             and os.access in os.supports_follow_symlinks
         ):
@@ -2096,7 +2101,7 @@ class FilesystemProvider:
                 follow_symlinks=False, **kwargs
             )
 
-        if self.race_resistant:
+        if self._descriptor_mode:
             # Falling back to a path here would bypass the pinned root
             # descriptor and could observe a replacement of the configured
             # root. Fail closed when this runtime lacks descriptor-relative

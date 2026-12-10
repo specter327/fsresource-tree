@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider
+from fsresourcetree import Directory, FSResourceTree, File, FilesystemProvider, PathAnchoring
 from fsresourcetree.operations import copy, move, rename
 
 
@@ -237,7 +237,7 @@ def test_copy_rollback_preserves_replacement_destination(tmp_path, monkeypatch):
     File("data", extension="bin", parent=source)
     destination = Directory("destination", parent=root)
     provider = FilesystemProvider(physical, resource_root=root)
-    if not provider.race_resistant:
+    if provider.path_anchoring is not PathAnchoring.DESCRIPTOR_RELATIVE:
         pytest.skip("requires descriptor-relative provider")
     target = physical / "destination" / "source" / "data.bin"
     original_copy_file = provider.copy_file
@@ -269,7 +269,7 @@ def test_copy_rollback_removes_its_own_partial_destination(tmp_path, monkeypatch
     File("data", extension="bin", parent=source)
     destination = Directory("destination", parent=root)
     provider = FilesystemProvider(physical, resource_root=root)
-    if not provider.race_resistant:
+    if provider.path_anchoring is not PathAnchoring.DESCRIPTOR_RELATIVE:
         pytest.skip("requires descriptor-relative provider")
     original_read = os.read
     target = physical / "destination" / "source" / "data.bin"
