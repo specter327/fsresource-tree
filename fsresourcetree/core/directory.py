@@ -33,7 +33,7 @@ class Directory(FilesystemResourceOperations, Container):
     def _validate_attachment(self, resource) -> None:
         from .file import File
         if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
-            raise TypeError("a Directory can contain only Directory, File, SymbolicLink or SpecialEntry resources")
+            raise TypeError("a Directory can contain only Directory or File resources, plus terminal SymbolicLink and SpecialEntry resources")
         super()._validate_attachment(resource)
 
     @classmethod
