@@ -112,9 +112,19 @@ def test_scan_special_entry_policy_raise_and_exclusions(tmp_path):
             exclude=lambda name, is_directory: observed.append((name, is_directory)) or False,
         )
         assert [item.name for item in result.discovered] == ["local.sock"]
-        assert ("pipe", False) in observed
-        assert ("local.sock", False) in observed
+        assert observed == [("local.sock", False)]
         assert result.skipped == ((str(root_path / "pipe"), "excluded by scan policy"),)
+
+        callback_result = scan(
+            root,
+            provider=provider,
+            special_entry_policy="accept",
+            exclude=lambda name, is_directory: name == "local.sock",
+        )
+        assert callback_result.discovered == ()
+        assert callback_result.skipped == (
+            (str(root_path / "local.sock"), "excluded by scan policy"),
+        )
     finally:
         endpoint.close()
         provider.close()
