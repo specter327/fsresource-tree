@@ -168,7 +168,7 @@ Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anch
 ### 8.9 — High-level, ergonomic public API
 
 Design proposal: `docs/design/high-level-public-api.md` (this proposal is documentation-only; no runtime API changes are included).
-Initial API audit, documentation corrections, canonical workflow example and regression test are included in PR #79. The initial implementation passed GitHub CI (7/7); follow-up documentation audit fixes are awaiting CI rerun and real Termux validation.
+Initial API audit, documentation corrections, canonical workflow example and regression test are included in PR #79. The updated head passed GitHub CI (7/7) and real Termux validation (411 passed, 94 skipped); the complete and high-level workflow examples both completed successfully.
 
 - [ ] Design and implement a cohesive high-level API that makes common filesystem-resource workflows simple to discover, understand and execute without requiring callers to coordinate low-level primitives manually.
 - [ ] Identify the principal user workflows and define concise, consistent entry points and sensible defaults for construction/binding, discovery, traversal, filtering/querying, inspection, comparison/reconciliation and explicit management operations.
