@@ -31,7 +31,7 @@ This policy is independent of `symlink_policy`. Exclusions still apply; the excl
 
 `SpecialEntry` is terminal and has no filesystem operation mixins. It does not expose open/read/write, copy, move, rename, delete, permission, ownership or timestamp operations. The initial implementation does not add physical profiling, inspection, hard-link grouping, or provider capabilities for these entries.
 
-`SpecialEntry` participates in filesystem model traversal, text/Mermaid rendering, and the existing model-only query fields such as `name`, `depth` and `resource_type`. File-specific fields are inapplicable.
+`SpecialEntry` participates in filesystem model traversal, text/Mermaid rendering, and the existing model-only query fields such as `name`, `depth` and `resource_type`. File-specific fields are inapplicable. `compare()` recognizes each POSIX kind and reports a kind mismatch as a type conflict; `reconcile()` can preview or explicitly detach that model-side conflict.
 
 ## Filesystem JSON
 
@@ -42,4 +42,4 @@ The filesystem JSON exporter remains model-only and export-only:
 - Version 2 preserves all existing v1 records and adds `special_entry` records with `kind`; device major/minor are present only for character/block devices.
 - The generic `resourcetree` serializer is not changed. Filesystem model dictionary reconstruction is extended for `SpecialEntry`; this is separate from adding an importer for the versioned filesystem JSON envelope, which remains out of scope.
 
-No polling or monitor behavior is changed.
+Polling schedule, lifecycle, event types, and snapshots of monitorable `Directory` and `File` resources are unchanged. Like `SymbolicLink`, `SpecialEntry` is excluded from monitor snapshots because it has no `profile()` operation and is not a monitorable resource.
