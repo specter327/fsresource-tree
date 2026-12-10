@@ -9,13 +9,14 @@ from resourcetree import ResourceTree
 from .directory import Directory
 from .file import File
 from .symbolic_link import SymbolicLink
+from .special_entry import SpecialEntry
 
 
 class FSResourceTree(ResourceTree):
     """ResourceTree whose roots and descendants are filesystem resources.
 
     A filesystem forest consists of one or more Directory roots. Its hierarchy
-    may contain Directory, File and SymbolicLink instances.
+    may contain Directory, File, SymbolicLink and SpecialEntry instances.
     """
 
     def __init__(
@@ -28,9 +29,9 @@ class FSResourceTree(ResourceTree):
         super().__init__(roots=roots, name=name, uid=uid)
 
     def _validate_node(self, resource) -> None:
-        if not isinstance(resource, (Directory, File, SymbolicLink)):
+        if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
             raise TypeError(
-                "filesystem trees can contain only Directory or File resources, plus terminal SymbolicLink resources"
+                "filesystem trees can contain only Directory, File, SymbolicLink or SpecialEntry resources"
             )
 
     def add_roots(self, resources: Iterable[Directory]) -> tuple[Directory, ...]:
