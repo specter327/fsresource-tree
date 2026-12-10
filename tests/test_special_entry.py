@@ -32,9 +32,16 @@ def _special_filesystem(tmp_path):
     root_path.mkdir()
     fifo_path = root_path / "pipe"
     os.mkfifo(fifo_path)
-    socket_path = root_path / "local.sock"
+    # AF_UNIX pathname limits are commonly ~108 bytes. Termux pytest paths
+    # can exceed that limit, so bind a short relative name from inside root.
+    socket_path = root_path / "s"
     endpoint = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    endpoint.bind(str(socket_path))
+    previous_directory = os.getcwd()
+    try:
+        os.chdir(root_path)
+        endpoint.bind("s")
+    finally:
+        os.chdir(previous_directory)
     return root_path, fifo_path, socket_path, endpoint
 
 
@@ -70,7 +77,7 @@ def test_scan_skips_special_entries_by_default(tmp_path):
         assert result.count == 0
         assert set(result.skipped) == {
             (str(root_path / "pipe"), "unsupported filesystem entry type"),
-            (str(root_path / "local.sock"), "unsupported filesystem entry type"),
+            (str(root_path / "s"), "unsupported filesystem entry type"),
         }
         assert root.children == ()
     finally:
@@ -88,7 +95,7 @@ def test_scan_accepts_and_reuses_fifo_and_socket_without_traversing_them(tmp_pat
         assert len(first.discovered) == 2
         by_name = {item.name: item for item in first.discovered}
         assert by_name["pipe"].kind is SpecialEntryKind.FIFO
-        assert by_name["local.sock"].kind is SpecialEntryKind.SOCKET
+        assert by_name["s"].kind is SpecialEntryKind.SOCKET
         assert all(item.parent is root for item in first.discovered)
 
         second = scan(root, provider=provider, special_entry_policy="accept")
@@ -117,19 +124,19 @@ def test_scan_special_entry_policy_raise_and_exclusions(tmp_path):
             excluded_names={"pipe"},
             exclude=lambda name, is_directory: observed.append((name, is_directory)) or False,
         )
-        assert [item.name for item in result.discovered] == ["local.sock"]
-        assert observed == [("local.sock", False)]
+        assert [item.name for item in result.discovered] == ["s"]
+        assert observed == [("s", False)]
         assert result.skipped == ((str(root_path / "pipe"), "excluded by scan policy"),)
 
         callback_result = scan(
             root,
             provider=provider,
             special_entry_policy="accept",
-            exclude=lambda name, is_directory: name == "local.sock",
+            exclude=lambda name, is_directory: name == "s",
         )
         assert [item.name for item in callback_result.discovered] == ["pipe"]
         assert callback_result.skipped == (
-            (str(root_path / "local.sock"), "excluded by scan policy"),
+            (str(root_path / "s"), "excluded by scan policy"),
         )
     finally:
         endpoint.close()
