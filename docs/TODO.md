@@ -95,13 +95,17 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.3 — Resource model extensions
 
-- [ ] Evaluate explicit representations for hard links, named pipes, device entries, mount points and other relevant filesystem entry types.
+Design proposal: `docs/design/posix-special-entry-model.md`. This proposal defines a dedicated terminal `SpecialEntry` representation and an opt-in scan policy for POSIX FIFO, socket, character-device and block-device entries. It is design-only; implementation, filesystem JSON schema v2, and operation support remain pending separate review.
+
 - [x] Define POSIX hard-link identity and observed shared-object grouping without introducing a hard-link resource class; distinct names remain distinct File resources. Windows identity remains unsupported pending handle-based semantics.
 - [x] Report Linux/Termux mount boundaries during `scan()` using descriptor-anchored mount IDs; keep mount points as ordinary `Directory` resources.
-- [x] Classify Windows symbolic-link, mount-point and other reparse tags from the same no-follow `lstat()` observation without following targets (PR #37; Windows CI 3.11–3.13 and Termux validation passed).
-- [x] Distinguish symbolic links, Windows reparse points and mount points without silently following targets (PR #37; Windows CI and Termux validation passed).
+- [x] Classify Windows symbolic-link, mount-point and other reparse tags from the same no-follow `lstat()` observation without following targets (implementation PR #73; Windows CI 3.11–3.13 and Termux validation passed).
+- [x] Distinguish symbolic links, Windows reparse points and mount points without silently following targets (implementation PR #73).
+- [ ] Review and approve the POSIX `SpecialEntry` model, classification, identity and scan-policy contract.
+- [ ] Decide and implement filesystem JSON schema v2 support without changing generic `resourcetree` serialization or version-1 semantics.
+- [ ] Implement FIFO/socket/device materialization behind an explicit opt-in scan policy, preserving skip as the default.
+- [ ] Add platform-specific model, scan, serialization and safety tests before enabling each kind.
 - [ ] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory`.
-- [ ] Add platform-specific contract and identity tests before enabling each type.
 
 ### 8.4 — Discovery results and explicit reconciliation
 
