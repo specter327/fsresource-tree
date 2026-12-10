@@ -96,7 +96,7 @@ Fields are explicitly whitelisted. Arbitrary attribute traversal or Python `geta
 
 Name and filename matching is case-sensitive by default. Extension normalization is case-insensitive and accepts an optional leading dot. Format classification is a convenience based only on the modeled extension; it is not evidence that file contents conform to a format.
 
-The implementation uses an immutable built-in extension registry with the categories `text`, `document`, `image`, `audio`, `video`, `archive` and `code`. Unknown or absent extensions produce UNKNOWN for `format`. The registry is a convenience classification, not an authoritative MIME database; application-supplied registries are deferred.
+The implementation uses an immutable built-in extension registry with the primary categories `text`, `document`, `image`, `audio`, `video`, `archive` and `code`. The `document` query category is also an explicit umbrella alias for both `text` and `document`, so plain-text files remain primarily classified as `text` while matching broad document searches. `eq`, `ne` and `in` expand category aliases; existing string-matching operators continue to compare the primary category label. Unknown or absent extensions produce UNKNOWN for `format`. The registry is a convenience classification, not an authoritative MIME database; application-supplied registries are deferred.
 
 ### 6.2 Cached physical-profile fields
 
