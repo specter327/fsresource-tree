@@ -56,7 +56,7 @@ The methods are available on both `File` and `Directory`; `is_readable()`, `is_w
 
 ## Filesystem-specific JSON representation
 
-The filesystem package provides a versioned JSON export that is separate from the generic `resourcetree` serializer. It represents one already-modeled `Directory`, `File` or `SymbolicLink` subtree:
+The filesystem package provides a versioned JSON export that is separate from the generic `resourcetree` serializer. It represents one already-modeled subtree containing `Directory`, `File`, `SymbolicLink` and, when present, POSIX `SpecialEntry` resources:
 
 ```python
 from fsresourcetree import (
@@ -74,11 +74,11 @@ json_text = filesystem_to_json(
 )
 ```
 
-The document uses the schema identifier `fsresourcetree.filesystem-resource-tree` and schema version `1`. It preserves resource UIDs, modeled names, child order, file extensions and symbolic-link targets. A depth limit marks directories whose modeled children were omitted; it does not imply that a physical scan was complete.
+The document uses the schema identifier `fsresourcetree.filesystem-resource-tree`. Trees containing only `Directory`, `File` and `SymbolicLink` retain schema version `1`; a tree containing one or more `SpecialEntry` resources uses schema version `2`. Version 2 preserves the version-1 records and adds the special-entry kind plus device major/minor values for character and block devices. See [POSIX special filesystem entries](docs/special-entry.md). Both versions preserve resource UIDs, modeled names, child order, file extensions and symbolic-link targets. A depth limit marks directories whose modeled children were omitted; it does not imply that a physical scan was complete.
 
-Cached `PhysicalProfile` snapshots are excluded by default. Set `include_physical_profile=True` to include existing snapshots without refreshing them. These values remain timestamped, point-in-time observations, not live filesystem state. Arbitrary resource metadata and `FilesystemProfile` are not part of version 1.
+Cached `PhysicalProfile` snapshots are excluded by default. Set `include_physical_profile=True` to include existing snapshots without refreshing them. These values remain timestamped, point-in-time observations, not live filesystem state. Arbitrary resource metadata and `FilesystemProfile` are not part of either schema version.
 
-Both functions are model-only: they do not resolve providers, scan directories, refresh caches, follow symbolic links, read file contents or mutate the model. `filesystem_to_json()` returns text; writing it to a file is the caller's responsibility. Version 1 intentionally defines no importer.
+Both functions are model-only: they do not resolve providers, scan directories, refresh caches, follow symbolic links, read file contents or mutate the model. `filesystem_to_json()` returns text; writing it to a file is the caller's responsibility. The versioned filesystem JSON envelope is export-only and intentionally defines no importer. Generic model dictionary reconstruction is a separate API and supports the modeled resource types, including `SpecialEntry`.
 
 ## Scope and non-goals
 
