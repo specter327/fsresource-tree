@@ -167,6 +167,8 @@ Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anch
 
 ### 8.9 — High-level, ergonomic public API
 
+Design proposal: `docs/design/high-level-public-api.md` (this proposal is documentation-only; no runtime API changes are included).
+
 - [ ] Design and implement a cohesive high-level API that makes common filesystem-resource workflows simple to discover, understand and execute without requiring callers to coordinate low-level primitives manually.
 - [ ] Identify the principal user workflows and define concise, consistent entry points and sensible defaults for construction/binding, discovery, traversal, filtering/querying, inspection, comparison/reconciliation and explicit management operations.
 - [ ] Provide enriched results that combine relevant resource context, operation outcomes, skipped items, warnings and structured errors where appropriate, without obscuring partial failures or unsupported capabilities.
