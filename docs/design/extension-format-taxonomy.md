@@ -70,11 +70,11 @@ The implementation should review and expand the built-in mapping using a curated
 | document | `pdf`, `doc`, `docx`, `odt`, `rtf`, `xls`, `xlsx`, `ods`, `ppt`, `pptx`, `odp`, `epub`, `mobi` |
 | image | `png`, `jpg`, `jpeg`, `gif`, `webp`, `bmp`, `svg`, `tif`, `tiff`, `ico`, `heic`, `heif`, `avif` |
 | audio | `mp3`, `wav`, `ogg`, `flac`, `m4a`, `aac`, `opus`, `wma`, `aiff`, `aif`, `mid`, `midi`, `amr` |
-| video | `mp4`, `mkv`, `mov`, `avi`, `webm`, `wmv`, `m4v`, `mpg`, `mpeg`, `3gp`, `ogv`, `ts`, `m2ts` |
+| video | `mp4`, `mkv`, `mov`, `avi`, `webm`, `wmv`, `m4v`, `mpg`, `mpeg`, `3gp`, `ogv`, `m2ts` |
 | archive | `zip`, `tar`, `gz`, `bz2`, `xz`, `7z`, `rar`, `zst`, `tgz`, `tbz2`, `txz` |
 | code | Existing source/script/configuration extensions plus common additions such as `php`, `rb`, `swift`, `kt`, `kts`, `cs`, `scala`, `pl`, `ex`, `exs`, `hs`, `lua` |
 
-Extension assignment must be reviewed rather than guessed from a MIME database. Ambiguous extensions must either retain one documented primary category or remain unknown until a stable useful assignment is justified. The implementation must not classify an extension into multiple primary categories.
+Extension assignment must be reviewed rather than guessed from a MIME database. Ambiguous extensions must either retain one documented primary category or remain unknown until a stable useful assignment is justified. In particular, `.ts` is retained as TypeScript source in the `code` category and is not also assigned to MPEG transport-stream video; `.m2ts` is available for that video family. The implementation must not classify an extension into multiple primary categories.
 
 ## 5. Query semantics
 
