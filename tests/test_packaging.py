@@ -14,7 +14,7 @@ def test_distribution_declares_the_supported_core_dependency():
 
 def test_public_exports_are_importable():
     expected = {
-        "Resource", "File", "Directory", "SymbolicLink", "FSResourceTree",
+        "Resource", "File", "Directory", "SymbolicLink", "SpecialEntry", "SpecialEntryKind", "FSResourceTree",
         "FilesystemProvider", "LinuxProvider", "TermuxProvider", "WindowsProvider",
         "ProviderLoader", "detect_runtime_platform", "FilesystemProviderProtocol",
         "ProviderCapabilities", "PathAnchoring", "FinalEntryHandling", "ObjectIdentity",
@@ -33,7 +33,7 @@ def test_public_exports_are_importable():
         "UnsupportedPlatformError", "Observation", "ResourceInspection",
         "inspect_resource", "FieldPredicate", "AllOf", "AnyOf",
         "QueryExpression", "QueryResult", "IndeterminateMatch", "query_resources",
-        "SCHEMA_ID", "SCHEMA_VERSION", "filesystem_to_dict", "filesystem_to_json",
+        "SCHEMA_ID", "SCHEMA_VERSION", "SPECIAL_ENTRY_SCHEMA_VERSION", "filesystem_to_dict", "filesystem_to_json",
     }
     assert set(fs.__all__) == expected
     for name in expected:
