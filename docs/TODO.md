@@ -97,8 +97,9 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 - [ ] Evaluate explicit representations for hard links, named pipes, device entries, mount points and other relevant filesystem entry types.
 - [x] Define POSIX hard-link identity and observed shared-object grouping without introducing a hard-link resource class; distinct names remain distinct File resources. Windows identity remains unsupported pending handle-based semantics.
-- [x] Report Linux/Termux mount boundaries during `scan()` using descriptor-anchored mount IDs; keep mount points as ordinary `Directory` resources and leave Windows classification deferred.
-- [ ] Distinguish symbolic links, Windows reparse points and mount points without silently following targets.
+- [x] Report Linux/Termux mount boundaries during `scan()` using descriptor-anchored mount IDs; keep mount points as ordinary `Directory` resources.
+- [x] Classify Windows symbolic-link, mount-point and other reparse tags from the same no-follow `lstat()` observation without following targets (PR #37; Windows CI 3.11–3.13 and Termux validation passed).
+- [x] Distinguish symbolic links, Windows reparse points and mount points without silently following targets (PR #37; Windows CI and Termux validation passed).
 - [ ] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory`.
 - [ ] Add platform-specific contract and identity tests before enabling each type.
 
