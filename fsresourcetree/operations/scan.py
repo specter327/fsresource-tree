@@ -262,13 +262,13 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                 special_kind = None
                 if not (is_directory or is_file):
                     mode = info.st_mode
-                    if stat.S_ISFIFO(mode):
+                    if os.name == "posix" and stat.S_ISFIFO(mode):
                         special_kind = SpecialEntryKind.FIFO
-                    elif stat.S_ISSOCK(mode):
+                    elif os.name == "posix" and stat.S_ISSOCK(mode):
                         special_kind = SpecialEntryKind.SOCKET
-                    elif stat.S_ISCHR(mode):
+                    elif os.name == "posix" and stat.S_ISCHR(mode):
                         special_kind = SpecialEntryKind.CHARACTER_DEVICE
-                    elif stat.S_ISBLK(mode):
+                    elif os.name == "posix" and stat.S_ISBLK(mode):
                         special_kind = SpecialEntryKind.BLOCK_DEVICE
                     else:
                         skipped.append((entry_path, "unsupported filesystem entry type"))
