@@ -105,17 +105,15 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.4 — Discovery results and explicit reconciliation
 
-Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is documentation only; implementation remains blocked pending review.
+Design and implementation are complete:
 
-- [x] Enrich `ScanResult` to distinguish newly discovered resources from reused resources and to report skipped entries and per-entry errors.
-- [x] Add examined-entry counts, derive resource-type counts from immutable resource tuples, report elapsed duration and whether the scan completed.
-- [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
-- [x] Define and implement the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`, PR #40).
-Design and implementation: `docs/design/explicit-model-reconciliation.md` (PR #69) and `reconcile()` / `Directory.reconcile()` (PR #70), both merged into `main`.
+- Discovery accounting: `docs/design/discovery-result-accounting.md`; enriched `ScanResult` distinguishes discovered/reused resources, skipped entries and per-entry errors, and reports examined counts, elapsed duration and completion state.
+- Read-only comparison: `docs/design/read-only-tree-comparison.md` and `compare()` / `Directory.compare()` (PR #40).
+- Explicit reconciliation: `docs/design/explicit-model-reconciliation.md` and `reconcile()` / `Directory.reconcile()` (PR #69 design and PR #70 implementation, merged into `main`).
 
+- [x] Preserve additive, non-pruning semantics of `scan()`; scanning, traversal and comparison do not silently detach model resources or delete physical entries.
 - [x] Implement preview-first, policy-driven model detachment with no physical deletion, fresh comparison before apply, monitor safeguards, mounted-index consistency and structured partial-failure reporting.
 - [x] Complete Linux/Windows CI and real Termux validation (PR #70: 7/7 CI jobs passed across Ubuntu/Windows and Python 3.11–3.13, including CAP_CHOWN; Termux/Python 3.14: 372 passed, 92 skipped; focused reconciliation tests: 15 passed).
-- [x] Preserve additive, non-pruning scan semantics; ordinary traversal and comparison do not silently remove stale model resources or physical entries.
 
 ### 8.5 — Inspection and in-memory queries
 
@@ -127,7 +125,7 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 - [x] Implement `Directory.inspect()` and `File.inspect()` with immutable structured results and no implicit cache update (PR #42).
 - [x] Keep model-only queries separate from operations that inspect the live filesystem; query execution must not introduce hidden physical mutations.
 - [x] Define composable in-memory predicates for resource type, names, extension/format, cached physical size, timestamps, permissions, ownership, native attributes and relative depth (`docs/design/in-memory-resource-queries.md`, PR #43).
-- [ ] Expand the existing extension-based `format` classification into a documented, extensible high-level file taxonomy for search and filtering (for example `DOCUMENT`, `VIDEO`, `AUDIO`, `IMAGE`, `ARCHIVE`, `CODE` and `TEXT`): review and broaden the extension-to-category registry, define category/alias and unknown-extension behavior, and evaluate application-supplied registries. Classification must use only the modeled filename/extension; it must never read file contents, inspect headers, sniff MIME types or claim to verify the actual format. Keep media categories distinct (for example, `.mp4` is video while `.wav` and `.ogg` are audio).
+- [ ] Expand the existing extension-based `format` classification into a documented semantic taxonomy for search and filtering (`docs/design/extension-format-taxonomy.md`): preserve primary categories, add explicit umbrella aliases, broaden curated extension coverage and define unknown-extension behavior. Application-supplied registries are evaluated separately. Classification must use only the modeled filename/extension; it must never read file contents, inspect headers, sniff MIME types or claim to verify the actual format. Keep media categories distinct (for example, `.mp4` is video while `.wav` and `.ogg` are audio).
 - [x] Define AND/OR composition, three-valued handling of unavailable cached data, validation and deterministic result ordering (PR #43).
 - [x] Implement the immutable query API with provider-call isolation and regression tests (`feature/in-memory-resource-queries`). GitHub Actions: 6/6 Ubuntu/Windows jobs passed on Python 3.11–3.13; Termux/Python 3.14: 282 passed, 24 skipped, 0 failed.
 - [x] Validate the inspection API on GNU/Linux, Windows and real Termux; complete provider-contract and regression test matrices (PR #42 CI 6/6; Termux: 255 passed, 24 skipped).
