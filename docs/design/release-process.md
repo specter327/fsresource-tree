@@ -1,6 +1,6 @@
 # Design: Release preparation and distribution verification
 
-**Status:** Implemented in the release-readiness branch; pending CI and maintainer validation  
+**Status:** Tooling implemented; CI distribution gates passed on current `main`; real Termux test/demo validation passed. No release has been prepared or published.  
 **Scope:** Phase 7 — release engineering and completion  
 **Runtime scope:** Release tooling only; no runtime API changes
 
