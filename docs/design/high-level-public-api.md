@@ -164,11 +164,11 @@ Do not add a catch-all mode that converts every exception into a warning. Do not
 Every public entry point and example should identify which category it belongs to:
 
 1. **Model-only:** hierarchy, traversal, query, rendering and serialization. No provider calls.
-2. **Physical observation:** scan, profile, inspect, filesystem profile and compare. Reads metadata/namespace through the provider; no intended physical mutation.
+2. **Physical observation:** profile, inspect, filesystem profile and compare. These read metadata/namespace through the provider and do not intentionally mutate the physical filesystem.
 3. **Model mutation:** attach/detach/rename/reparent in the in-memory model, including explicit reconciliation. No physical mutation unless a separately named physical operation is invoked.
 4. **Physical mutation:** create, copy, move, rename, delete, purge, set-times, set-permissions and set-ownership. Provider-backed effects with operation-specific guarantees.
 
-A method that spans categories must say so in its docstring and return a report for each stage.
+**Composite boundary:** `scan()` spans physical observation and model mutation: it enumerates the physical namespace, then additively materializes discovered entries in the model. It is not model-only, does not prune existing children, and does not mutate physical entries. `resource_from_path()` likewise observes/materializes the selected entry and may establish the root provider binding. Such composite entry points must document each stage and retain a result that exposes discovery outcomes and diagnostics.
 
 ### 6.4 Provider lifecycle
 
