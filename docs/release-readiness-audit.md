@@ -6,7 +6,7 @@
 
 ## Executive result
 
-The functional implementation is mature and the current main commit is validated, but the repository is **not ready for a first stable publication** until the licensing decision and release-candidate preparation are completed. No runtime defect was identified by this documentation/package/release audit. This is not a substitute for a source-level security review of every provider operation.
+The functional implementation is mature and the current main commit is validated. A proprietary license naming Specter327 has now been added on this audit branch; the repository remains **not ready for a first stable publication** until the release-candidate and remaining metadata decisions are completed. No runtime defect was identified by this documentation/package/release audit. This is not a substitute for a source-level security review of every provider operation.
 
 ## Verified baseline
 
@@ -23,13 +23,17 @@ The functional implementation is mature and the current main commit is validated
 
 ## Findings and dispositions
 
-### 1. Blocking: license is not declared
+### 1. License: proprietary, authorization required
 
-The repository root has no `LICENSE` file, and `pyproject.toml` does not declare license metadata. A public repository is not itself a license grant. The maintainer must select the intended license and confirm the rights/conditions before adding a license file and SPDX metadata. **Do not infer or generate a license without that decision.**
+The maintainer selected a proprietary, all-rights-reserved model with **Specter327** identified as the rights holder. This branch adds a root `LICENSE` notice and declares `LicenseRef-Proprietary` plus the license file in `pyproject.toml`. The README states that public visibility does not authorize software use.
+
+Important platform limitation: GitHub's Terms of Service grant users of GitHub limited rights to view and fork public repositories through the GitHub Service. The proprietary notice expressly preserves those platform rights while withholding any additional permission to install, execute, deploy, integrate, modify or redistribute the Software outside those rights without prior, express, written authorization from Specter327. A public GitHub repository therefore cannot promise that no one can view or fork its contents. See the current [GitHub Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) and [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
+
+The notice applies to materials owned or controlled by Specter327 and does not purport to relicense third-party materials. This is a project-specific draft notice, not a substitute for jurisdiction-specific legal review.
 
 ### 2. Package metadata should be completed before publication
 
-`pyproject.toml` currently contains the package name, description, README, Python requirement, runtime dependency, dynamic version source, package discovery and build backend. It does not declare project URLs, maintainer/author metadata, classifiers or a license expression. License is blocking; URLs and classifiers are publication-quality improvements and should be added with verified values.
+`pyproject.toml` now declares `LicenseRef-Proprietary`, includes `LICENSE`, and raises the isolated build requirement to setuptools 77+ for PEP 639 license metadata. Verified project URLs can be added; no unverified personal email or legal identity has been invented. Classifiers should be added only when the maintainer approves their exact claims.
 
 ### 3. Distribution verification tooling is implemented, but release execution remains pending
 
@@ -69,8 +73,8 @@ These are repository hygiene candidates, not blockers to the runtime package. Cl
 
 ## Release checklist still requiring maintainer decisions
 
-- [ ] Select and approve the project license; add the corresponding `LICENSE` file and SPDX metadata.
-- [ ] Add verified project URLs and appropriate PyPI classifiers/maintainer metadata.
+- [x] Select proprietary, all-rights-reserved terms naming Specter327; add `LICENSE`, `LicenseRef-Proprietary` metadata and README authorization notice. Review the GitHub public-repository view/fork limitation before relying on this model.
+- [ ] Add any remaining verified PyPI project URLs/classifiers; do not invent maintainer contact details.
 - [ ] Decide whether the draft taxonomy PRs #77/#78 belong in the first release; if yes, review, validate and integrate them before freezing the release candidate.
 - [ ] Decide which historical open PRs to close, retarget or preserve after inspecting unique branch content.
 - [ ] Choose the release version and confirm PyPI credentials/account readiness.
