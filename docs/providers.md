@@ -12,6 +12,9 @@ Operation services depend on `FilesystemProviderProtocol`, a runtime-checkable s
 - `operations`: supported physical operation names.
 - `metadata_fields`: per-entry metadata fields actually exposed by the provider.
 - `filesystem_fields`: volume-level fields actually exposed by the provider. This capability group is independent of per-entry metadata.
+- `operation_guarantees`: immutable records keyed by exact provider operation names. Each record states its path-anchoring mechanism and only the final-entry, identity, atomicity and partial-effect dimensions that the provider can substantiate. The mapping is immutable and must contain exactly the operation names advertised in `operations`; missing and unsupported keys are rejected.
+
+Operation guarantee records use the public enums `FinalEntryHandling`, `ObjectIdentity`, `NamespaceAtomicity` and `PartialEffects`, grouped in `OperationGuarantees`. The provider must declare the record for the exact operation it describes; guarantees are not inherited from another operation or inferred from the platform. A missing optional dimension means no claim is made. In particular, `PINNED_FOR_MUTATION` is distinct from `PATH_LOOKUP_ONLY`, and `SINGLE_NAMESPACE_TRANSITION` does not make a multi-step public operation transactional. Every provider, including structural third-party providers, must report one record for each advertised operation; a provider may advertise only a subset of operations. Non-mutating operations leave inapplicable dimensions unspecified.
 
 Operating-system identity and filesystem format are separate. The loader does not infer ext4, NTFS, FAT or another format from the operating system.
 
