@@ -97,6 +97,7 @@ def test_scan_accepts_and_reuses_fifo_and_socket_without_traversing_them(tmp_pat
         assert by_name["pipe"].kind is SpecialEntryKind.FIFO
         assert by_name["s"].kind is SpecialEntryKind.SOCKET
         assert all(item.parent is root for item in first.discovered)
+        assert len({item.uid for item in first.discovered}) == 2
 
         second = scan(root, provider=provider, special_entry_policy="accept")
         assert second.discovered == ()
@@ -173,6 +174,66 @@ def test_scan_extracts_device_numbers_from_the_same_no_follow_observation(
         assert (entry.device_major, entry.device_minor) == (major, minor)
     finally:
         provider.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX unknown-mode policy")
+@pytest.mark.parametrize("policy", ["skip", "raise"])
+def test_scan_does_not_coerce_unknown_posix_modes(tmp_path, monkeypatch, policy):
+    root_path = tmp_path / "root"
+    root_path.mkdir()
+    root = Directory("root")
+    provider = FilesystemProvider(root_path, resource_root=root)
+    info = SimpleNamespace(st_mode=0)
+    observation = DirectoryScanObservation(
+        parent_mount_id=None,
+        entries=(DirectoryEntryObservation(name="unknown", info=info),),
+    )
+    monkeypatch.setattr(provider, "scan_entries", lambda directory: observation)
+    try:
+        if policy == "raise":
+            with pytest.raises(ValueError, match="unsupported POSIX special entry type"):
+                scan(root, provider=provider, special_entry_policy=policy)
+        else:
+            result = scan(root, provider=provider, special_entry_policy=policy)
+            assert result.discovered == ()
+            assert result.skipped == (
+                (str(root_path / "unknown"), "unsupported filesystem entry type"),
+            )
+        assert root.children == ()
+    finally:
+        provider.close()
+
+
+def test_scan_does_not_map_posix_modes_to_special_kinds_off_posix(
+    tmp_path, monkeypatch
+):
+    from importlib import import_module
+
+    scan_module = import_module("fsresourcetree.operations.scan")
+    root_path = tmp_path / "root"
+    root_path.mkdir()
+    root = Directory("root")
+    provider = FilesystemProvider(root_path, resource_root=root)
+    info = SimpleNamespace(st_mode=stat.S_IFIFO | 0o600)
+    observation = DirectoryScanObservation(
+        parent_mount_id=None,
+        entries=(DirectoryEntryObservation(name="native-entry", info=info),),
+    )
+    monkeypatch.setattr(provider, "scan_entries", lambda directory: observation)
+    monkeypatch.setattr(scan_module, "_is_posix_platform", lambda: False)
+    try:
+        result = scan(root, provider=provider, special_entry_policy="accept")
+        assert result.discovered == ()
+        assert result.skipped == (
+            (
+                str(root_path / "native-entry"),
+                "unsupported filesystem entry type",
+            ),
+        )
+        assert root.children == ()
+    finally:
+        provider.close()
+
 
 @pytest.mark.parametrize("policy", ["invalid", "", None])
 def test_scan_rejects_invalid_special_entry_policy(tmp_path, policy):
