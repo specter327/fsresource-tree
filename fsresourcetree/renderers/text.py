@@ -7,10 +7,11 @@ import unicodedata
 from ..core.directory import Directory
 from ..core.file import File
 from ..core.symbolic_link import SymbolicLink
+from ..core.special_entry import SpecialEntry
 from ..query import QueryExpression
 from .mermaid import _validate_options, _visible_resources
 
-Resource = Directory | File | SymbolicLink
+Resource = Directory | File | SymbolicLink | SpecialEntry
 
 _UNICODE = ("├── ", "└── ", "│   ", "    ")
 _ASCII = ("|-- ", "\\-- ", "|   ", "    ")
@@ -44,6 +45,8 @@ def _label(resource: Resource, *, show_type: bool, show_uid: bool) -> str:
         kind, name = "DIR", resource.name
     elif isinstance(resource, SymbolicLink):
         kind, name = "LINK", f"{resource.name} -> {resource.target}"
+    elif isinstance(resource, SpecialEntry):
+        kind, name = f"SPECIAL:{resource.kind.value.upper()}", resource.name
     else:
         kind, name = "FILE", resource.filename()
 
@@ -72,8 +75,8 @@ def text_tree(
     ancestors of included matches as structural connectors. Control
     characters in names and symbolic-link targets are visibly escaped.
     """
-    if not isinstance(resource, (Directory, File, SymbolicLink)):
-        raise TypeError("resource must be a Directory, File or SymbolicLink")
+    if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
+        raise TypeError("resource must be a Directory, File, SymbolicLink or SpecialEntry")
     _validate_options(max_depth, query, unknown)
     for name, value in (
         ("show_root", show_root),
