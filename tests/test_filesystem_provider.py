@@ -156,7 +156,7 @@ def test_posix_move_does_not_replace_destination_created_after_preflight(
     source = File("source", parent=model)
     destination = Directory("destination", parent=model)
     provider = FilesystemProvider(root, resource_root=model)
-    if not provider.race_resistant or sys.platform != "linux":
+    if provider.path_anchoring is not PathAnchoring.DESCRIPTOR_RELATIVE or sys.platform != "linux":
         pytest.skip("requires the Linux descriptor-relative provider")
 
     (root / "source").write_text("source-data")
@@ -191,7 +191,7 @@ def test_posix_provider_uses_a_pinned_directory_descriptor(tmp_path):
     model = Directory("root")
     provider = FilesystemProvider(root, resource_root=model)
     try:
-        assert provider.race_resistant
+        assert provider.path_anchoring is PathAnchoring.DESCRIPTOR_RELATIVE
         item = File("payload", extension="bin", parent=model)
         provider.create(item)
         assert provider.exists(item)
@@ -241,7 +241,7 @@ def test_provider_context_manager_releases_its_root_descriptor(tmp_path):
     root.mkdir()
     model = Directory("root")
     provider = FilesystemProvider(root, resource_root=model)
-    if provider.race_resistant:
+    if provider.path_anchoring is PathAnchoring.DESCRIPTOR_RELATIVE:
         descriptor = provider._root_fd
         with provider:
             assert provider._root_fd == descriptor
@@ -551,7 +551,7 @@ def test_delete_tree_preserves_same_type_replacement_during_removal(tmp_path, mo
     folder = Directory("docs", parent=model)
     item = File("report", extension="txt", parent=folder)
     provider = FilesystemProvider(root, resource_root=model)
-    if not provider.race_resistant or sys.platform != "linux":
+    if provider.path_anchoring is not PathAnchoring.DESCRIPTOR_RELATIVE or sys.platform != "linux":
         pytest.skip("requires Linux renameat2 quarantine support")
     try:
         create(folder, provider=provider, recursive_children=True)
@@ -586,7 +586,7 @@ def test_purge_preserves_same_type_replacement_during_removal(tmp_path, monkeypa
     model = Directory("root")
     folder = Directory("docs", parent=model)
     provider = FilesystemProvider(root, resource_root=model)
-    if not provider.race_resistant or sys.platform != "linux":
+    if provider.path_anchoring is not PathAnchoring.DESCRIPTOR_RELATIVE or sys.platform != "linux":
         pytest.skip("requires Linux renameat2 quarantine support")
     try:
         create(folder, provider=provider)
@@ -622,7 +622,7 @@ def test_delete_preserves_same_type_replacement(tmp_path, monkeypatch):
     model = Directory("root")
     item = File("payload", parent=model)
     provider = FilesystemProvider(root, resource_root=model)
-    if not provider.race_resistant or sys.platform != "linux":
+    if provider.path_anchoring is not PathAnchoring.DESCRIPTOR_RELATIVE or sys.platform != "linux":
         pytest.skip("requires Linux renameat2 quarantine support")
     try:
         (root / "payload").write_text("original", encoding="utf-8")
@@ -654,7 +654,7 @@ def test_delete_tree_preserves_replacement_directory_and_descendants(tmp_path, m
     folder = Directory("docs", parent=model)
     item = File("old", parent=folder)
     provider = FilesystemProvider(root, resource_root=model)
-    if not provider.race_resistant or sys.platform != "linux":
+    if provider.path_anchoring is not PathAnchoring.DESCRIPTOR_RELATIVE or sys.platform != "linux":
         pytest.skip("requires Linux renameat2 quarantine support")
     try:
         create(folder, provider=provider, recursive_children=True)
