@@ -1,6 +1,6 @@
 # Design: operation guarantees for copy, move and delete
 
-**Status:** Design decisions resolved; ready for review before implementation  
+**Status:** Design decisions resolved; typed guarantee records are implemented separately in PR #68. Provider validation remains pending.  
 **Scope:** Phase 8.8 — operation-specific provider guarantees  
 **Base:** `main` after PR #66 (`PathAnchoring`)  
 **Related:** `docs/design/provider-capability-evolution.md`, `docs/security-mutation.md`, `docs/providers.md`, `fsresourcetree/operations/relocate.py`, `fsresourcetree/operations/delete.py`
@@ -324,7 +324,7 @@ Tests should assert externally observable outcomes, not only that a helper was c
 ## 9. Implementation sequence
 
 1. The current implementation review is complete: retain `PATH_LOOKUP_ONLY` for move source identity; distinguish native namespace atomicity from composite public-operation atomicity; and treat no-follow policy separately from race-bound enforcement.
-2. Obtain review/approval of this design contract before changing runtime behavior or public capability structures.
+2. Keep runtime changes in a separate implementation PR; typed guarantee records and local-provider declarations are tracked in PR #68.
 3. Define immutable typed guarantee enums/records and attach them to exact provider operation names.
 4. Declare Linux/Termux and Windows guarantees independently from actual implementation paths and native primitives.
 5. Add focused contract tests, then provider-level race/replacement/failure tests.

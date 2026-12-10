@@ -43,8 +43,9 @@ def _datetime_timespec(value: datetime) -> _Timespec:
 from ..profile import FilesystemProfile, PhysicalFileIdentity, PhysicalProfile
 from ..exceptions import UnsupportedOperationError, UnsupportedPlatformError
 from .contract import (
-    DirectoryEntryObservation, DirectoryScanObservation, PathAnchoring,
-    ProviderCapabilities,
+    DirectoryEntryObservation, DirectoryScanObservation, FinalEntryHandling,
+    NamespaceAtomicity, ObjectIdentity, OperationGuarantees, PartialEffects,
+    PathAnchoring, ProviderCapabilities,
 )
 
 if TYPE_CHECKING:
@@ -273,6 +274,91 @@ class FilesystemProvider:
             operations.add("set_permissions")
         if self._supports_set_ownership:
             operations.add("set_ownership")
+        # Every advertised provider operation receives an immutable record.
+        # Non-mutating operations leave inapplicable dimensions unspecified.
+        operation_guarantees = {
+            name: OperationGuarantees(path_anchoring=self.path_anchoring)
+            for name in operations
+        }
+        posix_descriptor = self._descriptor_mode and os.name == "posix"
+        operation_guarantees["move"] = OperationGuarantees(
+            path_anchoring=self.path_anchoring,
+            final_entry=FinalEntryHandling.NO_FOLLOW,
+            object_identity=ObjectIdentity.PATH_LOOKUP_ONLY,
+            atomicity=(
+                NamespaceAtomicity.SINGLE_NAMESPACE_TRANSITION
+                if posix_descriptor
+                else NamespaceAtomicity.NOT_GUARANTEED
+            ),
+            # This record describes the provider's physical operation only.
+            # The public facade's later in-memory model update is a separate step.
+            partial_effects=(
+                PartialEffects.NO_PHYSICAL_EFFECT_ON_REPORTED_FAILURE
+                if posix_descriptor
+                else PartialEffects.PARTIAL_EFFECTS_POSSIBLE
+            ),
+        )
+        operation_guarantees["copy_file"] = OperationGuarantees(
+            path_anchoring=self.path_anchoring,
+            final_entry=FinalEntryHandling.NO_FOLLOW,
+            object_identity=(
+                ObjectIdentity.CREATION_TOKEN_FOR_ROLLBACK
+                if posix_descriptor
+                else ObjectIdentity.PATH_LOOKUP_ONLY
+            ),
+            atomicity=NamespaceAtomicity.MULTI_STEP_NON_ATOMIC,
+            partial_effects=PartialEffects.PARTIAL_EFFECTS_POSSIBLE,
+        )
+        operation_guarantees["create_exclusive"] = OperationGuarantees(
+            path_anchoring=self.path_anchoring,
+            final_entry=FinalEntryHandling.NO_FOLLOW,
+            object_identity=(
+                ObjectIdentity.CREATION_TOKEN_FOR_ROLLBACK
+                if posix_descriptor
+                else ObjectIdentity.PATH_LOOKUP_ONLY
+            ),
+            atomicity=(
+                NamespaceAtomicity.MULTI_STEP_NON_ATOMIC
+                if posix_descriptor
+                else NamespaceAtomicity.SINGLE_NAMESPACE_TRANSITION
+            ),
+            partial_effects=(
+                PartialEffects.PARTIAL_EFFECTS_REPORTED_AND_PRESERVED
+                if posix_descriptor
+                else PartialEffects.NO_PHYSICAL_EFFECT_ON_REPORTED_FAILURE
+            ),
+        )
+        operation_guarantees["delete"] = OperationGuarantees(
+            path_anchoring=self.path_anchoring,
+            final_entry=FinalEntryHandling.NO_FOLLOW,
+            object_identity=(
+                ObjectIdentity.PINNED_FOR_MUTATION
+                if posix_descriptor
+                else ObjectIdentity.PATH_LOOKUP_ONLY
+            ),
+            atomicity=NamespaceAtomicity.MULTI_STEP_NON_ATOMIC,
+            partial_effects=(
+                PartialEffects.PARTIAL_EFFECTS_REPORTED_AND_PRESERVED
+                if posix_descriptor
+                else PartialEffects.PARTIAL_EFFECTS_POSSIBLE
+            ),
+        )
+        for operation in ("delete_tree", "purge"):
+            operation_guarantees[operation] = OperationGuarantees(
+                path_anchoring=self.path_anchoring,
+                final_entry=FinalEntryHandling.NO_FOLLOW,
+                object_identity=(
+                    ObjectIdentity.PINNED_FOR_MUTATION
+                    if posix_descriptor
+                    else ObjectIdentity.PATH_LOOKUP_ONLY
+                ),
+                atomicity=NamespaceAtomicity.MULTI_STEP_NON_ATOMIC,
+                partial_effects=(
+                    PartialEffects.PARTIAL_EFFECTS_REPORTED_AND_PRESERVED
+                    if posix_descriptor
+                    else PartialEffects.PARTIAL_EFFECTS_POSSIBLE
+                ),
+            )
         return ProviderCapabilities(
             platform=self._platform,
             filesystem=None,
@@ -280,6 +366,7 @@ class FilesystemProvider:
             operations=frozenset(operations),
             metadata_fields=frozenset(metadata_fields),
             filesystem_fields=frozenset(filesystem_fields),
+            operation_guarantees=operation_guarantees,
         )
 
     def _initialize_set_times_native(self) -> None:

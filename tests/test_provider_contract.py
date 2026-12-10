@@ -9,6 +9,11 @@ from fsresourcetree import (
     FilesystemProvider,
     FilesystemProviderProtocol,
     PhysicalProfile,
+    FinalEntryHandling,
+    NamespaceAtomicity,
+    ObjectIdentity,
+    OperationGuarantees,
+    PartialEffects,
     PathAnchoring,
     ProviderCapabilities,
     UnsupportedOperationError,
@@ -25,6 +30,10 @@ class StructuralProvider:
         path_anchoring=PathAnchoring.VALIDATED_PATH,
         operations=frozenset({"create", "exists", "delete", "delete_tree", "purge", "profile"}),
         metadata_fields=frozenset({"exists", "entry_type", "size"}),
+        operation_guarantees={
+            name: OperationGuarantees(path_anchoring=PathAnchoring.VALIDATED_PATH)
+            for name in {"create", "exists", "delete", "delete_tree", "purge", "profile"}
+        },
     )
 
     def __init__(self):
@@ -93,6 +102,9 @@ def test_capabilities_freeze_mutable_inputs():
         path_anchoring=PathAnchoring.VALIDATED_PATH,
         operations=operations,
         metadata_fields=metadata_fields,
+        operation_guarantees={
+            "exists": OperationGuarantees(path_anchoring=PathAnchoring.VALIDATED_PATH)
+        },
     )
 
     operations.add("delete")
@@ -118,6 +130,9 @@ class CreateOnlyProvider:
         path_anchoring=PathAnchoring.VALIDATED_PATH,
         operations=frozenset({"create"}),
         metadata_fields=frozenset(),
+        operation_guarantees={
+            "create": OperationGuarantees(path_anchoring=PathAnchoring.VALIDATED_PATH)
+        },
     )
 
     def create(self, resource):
@@ -178,3 +193,95 @@ def test_local_provider_reports_actual_path_anchoring(tmp_path):
         PathAnchoring.VALIDATED_PATH,
     }
     assert provider.capabilities.path_anchoring is provider.path_anchoring
+
+
+def test_operation_guarantees_are_typed_immutable_and_scoped():
+    guarantees = {
+        "delete": OperationGuarantees(
+            path_anchoring=PathAnchoring.DESCRIPTOR_RELATIVE,
+            final_entry=FinalEntryHandling.NO_FOLLOW,
+            object_identity=ObjectIdentity.PINNED_FOR_MUTATION,
+            atomicity=NamespaceAtomicity.MULTI_STEP_NON_ATOMIC,
+            partial_effects=PartialEffects.PARTIAL_EFFECTS_REPORTED_AND_PRESERVED,
+        )
+    }
+    capabilities = ProviderCapabilities(
+        platform="test",
+        filesystem=None,
+        path_anchoring=PathAnchoring.DESCRIPTOR_RELATIVE,
+        operations={"delete"},
+        metadata_fields=set(),
+        operation_guarantees=guarantees,
+    )
+
+    guarantees.clear()
+    assert set(capabilities.operation_guarantees) == {"delete"}
+    assert capabilities.operation_guarantees["delete"].final_entry is FinalEntryHandling.NO_FOLLOW
+    with pytest.raises(TypeError):
+        capabilities.operation_guarantees["delete"] = OperationGuarantees(
+            path_anchoring=PathAnchoring.VALIDATED_PATH
+        )
+    from dataclasses import FrozenInstanceError
+    with pytest.raises(FrozenInstanceError):
+        capabilities.operation_guarantees["delete"].final_entry = FinalEntryHandling.FOLLOW
+    with pytest.raises(TypeError):
+        OperationGuarantees(
+            path_anchoring=PathAnchoring.DESCRIPTOR_RELATIVE,
+            final_entry="no_follow",
+        )
+
+
+def test_operation_guarantees_must_reference_supported_operations():
+    with pytest.raises(ValueError, match="not a supported operation"):
+        ProviderCapabilities(
+            platform="test",
+            filesystem=None,
+            path_anchoring=PathAnchoring.VALIDATED_PATH,
+            operations={"exists"},
+            metadata_fields=set(),
+            operation_guarantees={
+                "delete": OperationGuarantees(
+                    path_anchoring=PathAnchoring.VALIDATED_PATH
+                )
+            },
+        )
+
+
+def test_local_provider_declares_operation_scoped_guarantees(tmp_path):
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    provider = FilesystemProvider(root, resource_root=Directory("root"))
+
+    capabilities = provider.capabilities
+    guarantees = capabilities.operation_guarantees
+
+    assert set(guarantees) == capabilities.operations
+    assert guarantees["move"].path_anchoring is capabilities.path_anchoring
+    assert guarantees["move"].final_entry is FinalEntryHandling.NO_FOLLOW
+    assert guarantees["move"].object_identity is ObjectIdentity.PATH_LOOKUP_ONLY
+    assert guarantees["copy_file"].final_entry is FinalEntryHandling.NO_FOLLOW
+    assert guarantees["delete"].final_entry is FinalEntryHandling.NO_FOLLOW
+    assert guarantees["delete_tree"].atomicity is NamespaceAtomicity.MULTI_STEP_NON_ATOMIC
+    assert guarantees["purge"].atomicity is NamespaceAtomicity.MULTI_STEP_NON_ATOMIC
+
+    if provider.path_anchoring is PathAnchoring.DESCRIPTOR_RELATIVE:
+        assert guarantees["copy_file"].object_identity is ObjectIdentity.CREATION_TOKEN_FOR_ROLLBACK
+        assert guarantees["create_exclusive"].object_identity is ObjectIdentity.CREATION_TOKEN_FOR_ROLLBACK
+        assert guarantees["delete"].object_identity is ObjectIdentity.PINNED_FOR_MUTATION
+        assert guarantees["purge"].partial_effects is PartialEffects.PARTIAL_EFFECTS_REPORTED_AND_PRESERVED
+    else:
+        assert guarantees["copy_file"].object_identity is ObjectIdentity.PATH_LOOKUP_ONLY
+        assert guarantees["create_exclusive"].object_identity is ObjectIdentity.PATH_LOOKUP_ONLY
+        assert guarantees["delete"].object_identity is ObjectIdentity.PATH_LOOKUP_ONLY
+        assert guarantees["purge"].partial_effects is PartialEffects.PARTIAL_EFFECTS_POSSIBLE
+
+
+def test_every_advertised_operation_requires_a_guarantee_record():
+    with pytest.raises(ValueError, match="every supported operation requires"):
+        ProviderCapabilities(
+            platform="test",
+            filesystem=None,
+            path_anchoring=PathAnchoring.VALIDATED_PATH,
+            operations={"exists"},
+            metadata_fields=set(),
+        )

@@ -1,8 +1,10 @@
 """Filesystem provider contracts, runtime implementations and loader."""
 
 from .contract import (
-    DirectoryEntryObservation, DirectoryScanObservation,
-    FilesystemProviderProtocol, PathAnchoring, ProviderCapabilities, require_provider_operation,
+    DirectoryEntryObservation, DirectoryScanObservation, FinalEntryHandling,
+    FilesystemProviderProtocol, NamespaceAtomicity, ObjectIdentity,
+    OperationGuarantees, PartialEffects, PathAnchoring, ProviderCapabilities,
+    require_provider_operation,
 )
 from .local import FilesystemProvider
 from .platforms import LinuxProvider, TermuxProvider, WindowsProvider, detect_runtime_platform
@@ -18,6 +20,11 @@ __all__ = [
     "ProviderLoader",
     "detect_runtime_platform",
     "FilesystemProviderProtocol",
+    "FinalEntryHandling",
+    "NamespaceAtomicity",
+    "ObjectIdentity",
+    "OperationGuarantees",
+    "PartialEffects",
     "PathAnchoring",
     "ProviderCapabilities",
     "require_provider_operation",
