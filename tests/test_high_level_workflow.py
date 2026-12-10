@@ -8,7 +8,7 @@ def test_high_level_workflow_keeps_model_and_physical_stages_separate(tmp_path):
 
     root = resource_from_path(tmp_path)
     assert isinstance(root, Directory)
-    stale = File("stale", "txt", parent=root)
+    stale = File("stale", "bin", parent=root)
 
     try:
         scan_result, tree, query_result, inspections, comparison = analyze(root)
@@ -33,18 +33,14 @@ def test_high_level_workflow_keeps_model_and_physical_stages_separate(tmp_path):
         assert comparison.type_conflicts == ()
 
         # Querying the resulting model is independent of the bound provider.
-        provider = root.filesystem_provider
-
         def forbidden(*args, **kwargs):
-            raise AssertionError("model-only query attempted physical I/O")
+            raise AssertionError("model-only query attempted provider resolution")
 
-        original_exists = provider.exists
-        original_scan = provider.scan_entries
-        provider.exists = forbidden
-        provider.scan_entries = forbidden
+        from fsresourcetree import AllOf, FieldPredicate, query_resources
+
+        original_require = Directory._require_provider
+        Directory._require_provider = forbidden
         try:
-            from fsresourcetree import AllOf, FieldPredicate, query_resources
-
             model_only = query_resources(
                 root,
                 AllOf(
@@ -54,7 +50,6 @@ def test_high_level_workflow_keeps_model_and_physical_stages_separate(tmp_path):
             )
             assert model_only.matched == query_result.matched
         finally:
-            provider.exists = original_exists
-            provider.scan_entries = original_scan
+            Directory._require_provider = original_require
     finally:
         root.close_provider()
