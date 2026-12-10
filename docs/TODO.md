@@ -151,7 +151,7 @@ Design proposal: `docs/design/tree-resource-representations.md` (PR #45). Text/M
 
 ### 8.8 — Provider capability evolution
 
-Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anchoring implementation is in progress on `feature/provider-path-anchoring-contract`.
+Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anchoring implementation was merged in PR #66. Operation-specific guarantee design: `docs/design/operation-guarantees-copy-move-delete.md` (PR #67; implementation pending).
 
 - [x] Replace the misleading provider-wide `race_resistant` boolean with the typed `PathAnchoring` mechanism (`DESCRIPTOR_RELATIVE` or `VALIDATED_PATH`).
 - [x] Keep runtime platform, filesystem format and path-anchoring mechanism as distinct concepts.
