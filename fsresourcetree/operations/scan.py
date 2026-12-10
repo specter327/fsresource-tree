@@ -271,6 +271,10 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                     elif os.name == "posix" and stat.S_ISBLK(mode):
                         special_kind = SpecialEntryKind.BLOCK_DEVICE
                     else:
+                        if os.name == "posix" and special_entry_policy == "raise":
+                            raise _SpecialEntryPolicyError(
+                                f"unsupported POSIX special entry type: {entry_path}"
+                            )
                         skipped.append((entry_path, "unsupported filesystem entry type"))
                         continue
 
