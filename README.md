@@ -227,10 +227,10 @@ root.close_provider()  # release the pinned root descriptor
 For a model built manually, configure the provider once at its root:
 
 ```python
-from fsresourcetree import Directory, File, FilesystemProvider
+from fsresourcetree import Directory, File, ProviderLoader
 
 root = Directory("workspace")
-provider = FilesystemProvider("/srv/workspace", resource_root=root)
+provider = ProviderLoader.load("/srv/workspace", resource_root=root)
 report = File("report", extension="txt", parent=root)
 report.create()
 ```
