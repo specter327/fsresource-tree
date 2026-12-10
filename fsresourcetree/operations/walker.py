@@ -26,7 +26,7 @@ def walk(
     traversing unrelated deeper model branches.
     """
     if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
-        raise TypeError("resource must be a Directory, File or SymbolicLink")
+        raise TypeError("resource must be a Directory, File, SymbolicLink or SpecialEntry")
     if not isinstance(inverse, bool):
         raise TypeError("inverse must be a bool")
     if max_depth is not None and (
