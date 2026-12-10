@@ -110,7 +110,9 @@ Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is 
 - [x] Add examined-entry counts, derive resource-type counts from immutable resource tuples, report elapsed duration and whether the scan completed.
 - [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
 - [x] Define and implement the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`, PR #40).
-- [ ] Design any reconciliation/pruning operation as an explicit policy-driven mutation, with a preview/report mode, clearly documented deletion and detachment semantics, and tests for partial failure.
+Design proposal: `docs/design/explicit-model-reconciliation.md` (branch `design/explicit-model-reconciliation`; implementation remains pending review and a separate implementation increment).
+
+- [ ] Implement explicit model reconciliation as a preview-first, policy-driven detachment operation, with no physical deletion, fresh comparison before apply, monitor safeguards, mounted-index consistency and documented partial-failure semantics.
 - [ ] Never make scanning, comparison or ordinary traversal silently remove stale model resources or physical entries.
 
 ### 8.5 — Inspection and in-memory queries
@@ -151,13 +153,13 @@ Design proposal: `docs/design/tree-resource-representations.md` (PR #45). Text/M
 
 ### 8.8 — Provider capability evolution
 
-Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anchoring implementation was merged in PR #66. Operation-specific guarantee design: `docs/design/operation-guarantees-copy-move-delete.md` (PR #67; implementation pending).
+Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anchoring implementation was merged in PR #66. Operation-specific guarantee design: `docs/design/operation-guarantees-copy-move-delete.md` (PR #67) and typed implementation (PR #68, merged).
 
 - [x] Replace the misleading provider-wide `race_resistant` boolean with the typed `PathAnchoring` mechanism (`DESCRIPTOR_RELATIVE` or `VALIDATED_PATH`).
 - [x] Keep runtime platform, filesystem format and path-anchoring mechanism as distinct concepts.
 - [x] Define the proposed operation-specific guarantee contract for `copy`, `move` and `delete` (`docs/design/operation-guarantees-copy-move-delete.md`); implementation and provider validation remain pending.
 - [x] Add immutable typed operation guarantee records to `ProviderCapabilities` and declare local-provider guarantees per operation.
-- [ ] Complete Linux/Windows CI and on-device Termux validation for the operation guarantee records.
+- [x] Complete Linux/Windows CI (7/7 jobs passed) and on-device Termux validation for the operation guarantee records (357 passed, 92 skipped, 27 pytest temporary-directory cleanup warnings, 0 failed).
 
 ### Expansion constraints
 
