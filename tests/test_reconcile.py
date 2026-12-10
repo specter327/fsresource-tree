@@ -1,4 +1,5 @@
 import importlib
+import os
 from pathlib import PurePosixPath
 
 import pytest
@@ -336,10 +337,8 @@ def test_directory_reconcile_requires_bound_provider():
         Directory("unbound").reconcile()
 
 
-@pytest.mark.skipif(__import__("os").name != "posix", reason="POSIX special-entry classification")
+@pytest.mark.skipif(os.name != "posix", reason="POSIX special-entry classification")
 def test_reconcile_can_detach_a_special_entry_kind_conflict(tmp_path):
-    import os
-
     physical, root, provider = make_root(tmp_path)
     os.mkfifo(physical / "pipe")
     modeled = SpecialEntry("pipe", SpecialEntryKind.SOCKET, parent=root)
