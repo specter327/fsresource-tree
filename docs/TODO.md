@@ -65,11 +65,13 @@ Directory copy reproduces the modeled subtree only. Call `scan()` first when all
 
 ## Phase 7 — Release engineering and completion
 
-- [ ] Keep the version source, package metadata, release script and distribution verification in agreement.
-- [ ] Build and inspect both wheel and sdist before creating a Git release tag.
-- [ ] Verify each built artifact in an isolated environment against the supported generic-core dependency.
-- [ ] Confirm the full CI matrix and end-to-end demonstration pass for the release candidate.
-- [ ] Publish a tagged release only after the checks above succeed.
+The release tooling and automated distribution gates are implemented. The current `main` commit passed the Ubuntu/Windows CI matrix, including wheel/sdist builds, isolated artifact installation against the pinned generic core, the complete test suite and the end-to-end demonstration. Real Termux validation on Python 3.14 also passed (411 passed, 94 skipped), including both public examples. No release has been prepared or published from the current `0.4.0` source version.
+
+- [x] Keep the version source, dynamic package metadata, release script and distribution verifier in agreement; regression tests enforce the single source of truth.
+- [x] Build and inspect both wheel and sdist before creating a Git release tag; CI runs `build` and `twine check` on both artifacts.
+- [x] Verify each built artifact in an isolated environment against the pinned minimum supported generic-core dependency.
+- [x] Confirm the full CI matrix and end-to-end demonstration pass on the current main commit; real Termux regression and both examples also pass.
+- [ ] Prepare and publish a tagged release only after the remaining release-readiness decisions and exact release-candidate checks succeed. This item includes an explicit version bump, final artifact verification, tag, push and PyPI upload; none has been performed.
 
 ## Phase 8 — Functional expansion plan
 
@@ -105,11 +107,11 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.4 — Discovery results and explicit reconciliation
 
-Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is documentation only; implementation remains blocked pending review.
+Design and implementation: `docs/design/discovery-result-accounting.md` (PR #38) and `ScanResult` accounting (PR #38), integrated into `main`.
 
 - [x] Enrich `ScanResult` to distinguish newly discovered resources from reused resources and to report skipped entries and per-entry errors.
 - [x] Add examined-entry counts, derive resource-type counts from immutable resource tuples, report elapsed duration and whether the scan completed.
-- [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
+- [x] Preserve the existing additive, non-pruning semantics of `scan()`.
 - [x] Define and implement the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`, PR #40).
 Design and implementation: `docs/design/explicit-model-reconciliation.md` (PR #69) and `reconcile()` / `Directory.reconcile()` (PR #70), both merged into `main`.
 
@@ -127,7 +129,7 @@ Inspection design and implementation: `docs/design/resource-inspection.md` (PR #
 - [x] Implement `Directory.inspect()` and `File.inspect()` with immutable structured results and no implicit cache update (PR #42).
 - [x] Keep model-only queries separate from operations that inspect the live filesystem; query execution must not introduce hidden physical mutations.
 - [x] Define composable in-memory predicates for resource type, names, extension/format, cached physical size, timestamps, permissions, ownership, native attributes and relative depth (`docs/design/in-memory-resource-queries.md`, PR #43).
-- [ ] Expand the existing extension-based `format` classification into a documented, extensible high-level file taxonomy for search and filtering (for example `DOCUMENT`, `VIDEO`, `AUDIO`, `IMAGE`, `ARCHIVE`, `CODE` and `TEXT`): review and broaden the extension-to-category registry, define category/alias and unknown-extension behavior, and evaluate application-supplied registries. Classification must use only the modeled filename/extension; it must never read file contents, inspect headers, sniff MIME types or claim to verify the actual format. Keep media categories distinct (for example, `.mp4` is video while `.wav` and `.ogg` are audio).
+- [ ] Expand the existing extension-based `format` classification into a documented, extensible high-level file taxonomy for search and filtering (for example `DOCUMENT`, `VIDEO`, `AUDIO`, `IMAGE`, `ARCHIVE`, `CODE` and `TEXT`). The design and implementation are under review in draft PRs #77 and #78 and are not part of `main` yet. Classification must use only the modeled filename/extension; it must never read file contents, inspect headers, sniff MIME types or claim to verify the actual format. Keep media categories distinct (for example, `.mp4` is video while `.wav` and `.ogg` are audio). Application-supplied registries remain a separate evaluation.
 - [x] Define AND/OR composition, three-valued handling of unavailable cached data, validation and deterministic result ordering (PR #43).
 - [x] Implement the immutable query API with provider-call isolation and regression tests (`feature/in-memory-resource-queries`). GitHub Actions: 6/6 Ubuntu/Windows jobs passed on Python 3.11–3.13; Termux/Python 3.14: 282 passed, 24 skipped, 0 failed.
 - [x] Validate the inspection API on GNU/Linux, Windows and real Termux; complete provider-contract and regression test matrices (PR #42 CI 6/6; Termux: 255 passed, 24 skipped).
@@ -167,16 +169,15 @@ Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anch
 
 ### 8.9 — High-level, ergonomic public API
 
-Design proposal: `docs/design/high-level-public-api.md` (this proposal is documentation-only; no runtime API changes are included).
-Initial API audit, documentation corrections, canonical workflow example and regression test are included in PR #79. The updated head passed GitHub CI (7/7) and real Termux validation (411 passed, 94 skipped); the complete and high-level workflow examples both completed successfully.
+Design and initial implementation are integrated in PRs #79 and #80. The audit concluded that the existing provider-bound `Directory`, resource instance methods and typed operation results form the high-level API; a new facade class or universal result wrapper would duplicate existing ownership and semantics. The increment therefore delivered the canonical workflow documentation, runnable example, provider-resolution clarification and end-to-end regression test without changing runtime signatures. GitHub CI passed on the merged main commit; real Termux/Python 3.14 validation: 411 passed, 94 skipped; both public examples completed successfully.
 
-- [ ] Design and implement a cohesive high-level API that makes common filesystem-resource workflows simple to discover, understand and execute without requiring callers to coordinate low-level primitives manually.
-- [ ] Identify the principal user workflows and define concise, consistent entry points and sensible defaults for construction/binding, discovery, traversal, filtering/querying, inspection, comparison/reconciliation and explicit management operations.
-- [ ] Provide enriched results that combine relevant resource context, operation outcomes, skipped items, warnings and structured errors where appropriate, without obscuring partial failures or unsupported capabilities.
-- [ ] Keep advanced controls available through explicit options and composable lower-level APIs; avoid redundant methods, ambiguous overloads, excessive configuration and multiple ways to express the same operation.
-- [ ] Define API naming, typing, return-value, exception and lifecycle conventions, including clear separation between model-only operations, live physical observations and physical mutations.
-- [ ] Add end-to-end usage examples and tests that demonstrate concise common workflows as well as explicit handling of errors, unsupported operations and platform-dependent guarantees.
-- [ ] Verify that the high-level API is a thin, coherent layer over existing contracts: it must not introduce hidden filesystem I/O, implicit mutations, content access, weakened security guarantees or false cross-platform uniformity.
+- [x] Define a cohesive, discoverable high-level workflow using the existing filesystem-resource API rather than adding a redundant facade.
+- [x] Identify and document the principal workflows and canonical entry points for binding, discovery, traversal, querying, inspection, comparison/reconciliation and explicit management.
+- [x] Reuse enriched typed results that preserve resource context, skips, warnings, structured errors, partial failures and unsupported capabilities.
+- [x] Keep advanced controls explicit and retain composable lower-level APIs; avoid redundant methods, ambiguous overloads and excessive configuration.
+- [x] Define and document naming, typing, return-value, exception and lifecycle conventions, including model-only, physical-observation, model-mutation and physical-mutation boundaries.
+- [x] Add a runnable end-to-end workflow example and regression tests for additive discovery, provider-free model operations, inspection cache isolation, read-only comparison and deterministic provider closure.
+- [x] Verify that the high-level workflow introduces no hidden filesystem I/O, implicit physical mutation, content access, weakened security guarantees or false cross-platform uniformity.
 
 ### Expansion constraints
 
