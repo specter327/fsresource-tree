@@ -342,3 +342,87 @@ def test_deeply_nested_query_expressions_are_evaluated_iteratively():
         expression = AllOf(expression)
 
     assert query_resources(root, expression).matched == (root,)
+
+
+
+@pytest.mark.parametrize(
+    ("extension", "category"),
+    [
+        ("TXT", "text"), ("markdown", "text"), ("tsv", "text"),
+        ("epub", "document"), ("mobi", "document"),
+        ("heic", "image"), ("avif", "image"),
+        ("opus", "audio"), ("midi", "audio"),
+        ("m2ts", "video"), ("ogv", "video"),
+        ("zst", "archive"), ("txz", "archive"),
+        ("swift", "code"), ("lua", "code"),
+    ],
+)
+def test_query_recognizes_expanded_extension_taxonomy(extension, category):
+    root = Directory("root")
+    item = File("item", extension, parent=root)
+
+    result = query_resources(root, FieldPredicate("format", "eq", category))
+
+    assert result.matched == (item,)
+    assert result.indeterminate == (IndeterminateMatch(root, ("format",)),)
+
+
+def test_document_format_alias_includes_text_without_reclassifying_it():
+    root = Directory("root")
+    plain_text = File("notes", "txt", parent=root)
+    office_document = File("report", "docx", parent=root)
+    image = File("cover", "png", parent=root)
+
+    broad = query_resources(root, FieldPredicate("format", "eq", "document"))
+    narrow = query_resources(root, FieldPredicate("format", "eq", "text"))
+    not_document = query_resources(root, FieldPredicate("format", "ne", "document"))
+
+    assert broad.matched == (plain_text, office_document)
+    assert narrow.matched == (plain_text,)
+    assert not_document.matched == (image,)
+
+
+def test_format_membership_expands_aliases_and_keeps_audio_video_distinct():
+    root = Directory("root")
+    plain_text = File("notes", "txt", parent=root)
+    document = File("report", "pdf", parent=root)
+    image = File("cover", "jpg", parent=root)
+    audio_wav = File("sound", "wav", parent=root)
+    audio_ogg = File("voice", "ogg", parent=root)
+    video = File("clip", "mp4", parent=root)
+
+    result = query_resources(
+        root,
+        FieldPredicate("format", "in", {"document", "image", "audio"}),
+    )
+
+    assert result.matched == (
+        plain_text, document, image, audio_wav, audio_ogg,
+    )
+    assert video not in result.matched
+
+
+@pytest.mark.parametrize(
+    ("operator", "pattern"),
+    [
+        ("contains", "doc"),
+        ("starts_with", "doc"),
+        ("ends_with", "ment"),
+        ("glob", "doc*"),
+    ],
+)
+def test_format_string_matching_preserves_primary_category_semantics(operator, pattern):
+    root = Directory("root")
+    plain_text = File("notes", "txt", parent=root)
+    document = File("report", "docx", parent=root)
+
+    result = query_resources(root, FieldPredicate("format", operator, pattern))
+
+    assert result.matched == (document,)
+    assert plain_text not in result.matched
+
+
+@pytest.mark.parametrize("category", ["", "application/pdf", "unknown-category"])
+def test_format_predicate_rejects_unknown_categories(category):
+    with pytest.raises(ValueError, match="format category"):
+        FieldPredicate("format", "eq", category)
