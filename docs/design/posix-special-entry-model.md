@@ -33,7 +33,7 @@ Its required public discriminator is a closed `SpecialEntryKind` enum:
 - `CHARACTER_DEVICE`
 - `BLOCK_DEVICE`
 
-The resource represents one directory entry (one name under one parent), not a canonical physical object. Different names always produce different resource instances and UIDs, even if their physical identity observations happen to match.
+The resource represents one directory entry (one name under one parent), not a canonical physical object. Different names always produce different resource instances and UIDs, even if their physical identity observations happen to match. The model resource name is the exact entry name; no extension or filename decomposition is performed.
 
 Required constructor data:
 
@@ -55,7 +55,7 @@ The class has no children, target, content, stream, descriptor, connection, or i
 
 A `Directory` may contain `Directory`, `File`, `SymbolicLink` and `SpecialEntry` children. A `SpecialEntry` parent, when present, must be a `Directory`.
 
-A `SpecialEntry` is always terminal. It cannot be a scan root, parent, or traversal container. Existing tree UID uniqueness and parent/child consistency rules continue to apply.
+A `SpecialEntry` is always terminal. It cannot be a scan root, parent, or traversal container. It is a child of a Directory in the modeled tree; a detached instance may be constructed with parent=None for model assembly, but scan accepts only Directory roots. Existing tree UID uniqueness and parent/child consistency rules continue to apply.
 
 No special entry is promoted to a `File` subclass. No separate classes are introduced for FIFO, socket, character device and block device in this increment; the enum is the exact type discriminator and avoids four classes with identical hierarchy behavior.
 
@@ -88,7 +88,7 @@ This policy is independent of `symlink_policy`. A symlink is never a `SpecialEnt
 
 Name exclusions and the existing exclusion callback still apply to classified special entries. Because the existing callback accepts `(name, is_directory)`, special entries are passed with `is_directory=False`; this is classification metadata only and must not cause them to be treated as `File` resources.
 
-Default skip behavior and the current `ScanResult` schema remain unchanged. Accepted entries are additive; scanning never prunes stale model children. Existing model/physical type conflicts remain errors.
+Default skip behavior and existing `ScanResult` accounting semantics remain unchanged; the tuple element type annotations must be widened to include SpecialEntry without changing field names or count semantics. Accepted entries are additive; scanning never prunes stale model children. Existing model/physical type conflicts remain errors.
 
 ## 5. Physical identity
 
@@ -121,16 +121,17 @@ The scanner and serializer must not open special entries. Device major/minor val
 
 ## 7. Serialization and compatibility
 
-The generic `resourcetree` serializer remains unchanged. Filesystem-specific model serialization must recognize the exact `SpecialEntry` type and serialize:
+The generic `resourcetree` serializer remains unchanged. The current filesystem JSON API is export-only; it has no importer/deserializer. This increment does not introduce one.
 
-- type discriminator `"special_entry"`;
-- UID and name;
-- enum value as a stable lowercase string;
-- device major/minor only for character/block devices.
+The versioning rule is content-sensitive and preserves existing output:
 
-Deserialization validates the closed enum, required/forbidden device fields, UID/name and parent/child structure. It must reject unknown kinds and malformed device numbers; it must not silently downgrade them.
+- A modeled tree containing only Directory, File and SymbolicLink continues to emit the exact version-1 envelope and record structure.
+- A modeled tree containing one or more SpecialEntry resources emits schema version 2.
+- Version 2 accepts all version-1 resource records unchanged and adds the `"special_entry"` record with UID, name, lowercase kind, and device major/minor only for character/block devices.
+- A version-1 document is never emitted with a `"special_entry"` record.
+- The schema identifier remains `fsresourcetree.filesystem-resource-tree`; `schema_version` is the major structural version.
 
-The existing filesystem JSON envelope is version 1 and currently admits only Directory, File and SymbolicLink. Adding a new resource discriminator is a schema change. Do not silently extend version 1: choose and document an explicit version-2 migration/compatibility policy before implementation. Version-1 documents must continue to round-trip exactly under their existing contract.
+This is an exporter-only compatibility policy. No migration, importer, deserializer or from-dict support is included. Any future importer must explicitly define v1/v2 validation and must reject unknown special-entry kinds and malformed device fields. Version-1 output for trees without SpecialEntry must remain byte-for-byte structurally equivalent to the current API contract.
 
 ## 8. Failure semantics
 
