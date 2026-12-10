@@ -1,4 +1,5 @@
-from fsresourcetree import Directory, File, resource_from_path
+from fsresourcetree import Directory, File, filesystem_to_json, resource_from_path
+from fsresourcetree.renderers import text_tree
 from examples.high_level_workflow import analyze
 
 
@@ -50,6 +51,9 @@ def test_high_level_workflow_keeps_model_and_physical_stages_separate(tmp_path):
                 ),
             )
             assert model_only.matched == query_result.matched
+            assert "notes.txt" in text_tree(root)
+            serialized = filesystem_to_json(root)
+            assert '"notes.txt"' in serialized
         finally:
             Directory._require_provider = original_require
     finally:
