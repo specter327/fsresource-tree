@@ -1,7 +1,9 @@
 """Operations over filesystem resource models.
 
-Traversal, queries and logical path calculation are in-memory operations.
-Physical operations require an explicit FilesystemProvider.
+Traversal, queries and logical path calculation are model-only. Most low-level
+provider-backed operations accept an explicit provider for dependency injection;
+resource instance methods and selected orchestration/inspection operations resolve
+the provider from the bound Directory context.
 """
 
 from .access import executable, readable, writable
