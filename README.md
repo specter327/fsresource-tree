@@ -230,9 +230,13 @@ For a model built manually, configure the provider once at its root:
 from fsresourcetree import Directory, File, ProviderLoader
 
 root = Directory("workspace")
-provider = ProviderLoader.load("/srv/workspace", resource_root=root)
+ProviderLoader.load("/srv/workspace", resource_root=root)
 report = File("report", extension="txt", parent=root)
-report.create()
+
+try:
+    report.create()
+finally:
+    root.close_provider()
 ```
 
 Available on both `File` and `Directory`: `create()`, `exists()`, `delete()`, `rename()`, `move()`, `copy()`, and `profile()`. `Directory` additionally exposes `scan()` and `purge()`. The provider is bound to the root, inherited by descendants, and unbound when the provider is closed; call `root.close_provider()` to release it. A resource without a configured provider raises `ProviderNotConfiguredError`; an unsupported runtime platform raises `UnsupportedPlatformError`. Neither condition is silently ignored. Module-level operation functions continue to accept an explicit provider for dependency injection.
