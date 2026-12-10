@@ -133,11 +133,23 @@ class FieldPredicate:
             normalized = frozenset(_normalize_operand(field, item) for item in value)
             object.__setattr__(self, "value", normalized)
             return
-        normalized = _normalize_operand(field, value)
+        normalized = _normalize_operand(
+            field,
+            value,
+            validate_format_category=not (
+                field == "format"
+                and op in {"contains", "starts_with", "ends_with", "glob"}
+            ),
+        )
         object.__setattr__(self, "value", normalized)
 
 
-def _normalize_operand(field: str, value: object) -> object:
+def _normalize_operand(
+    field: str,
+    value: object,
+    *,
+    validate_format_category: bool = True,
+) -> object:
     if field in _NUMERIC_FIELDS:
         if isinstance(value, bool) or not isinstance(value, int):
             raise TypeError(f"{field} query values must be integers")
@@ -155,7 +167,7 @@ def _normalize_operand(field: str, value: object) -> object:
             raise TypeError(f"{field} query values must be strings")
         if field == "extension":
             return value.removeprefix(".").casefold()
-        if field == "format":
+        if field == "format" and validate_format_category:
             if value not in _FORMAT_CATEGORY_EXPANSIONS:
                 raise ValueError(f"unknown built-in format category: {value!r}")
         if field == "resource_type" and value not in {"directory", "file", "symbolic_link", "special_entry"}:
