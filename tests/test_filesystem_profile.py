@@ -37,7 +37,7 @@ def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch)
         return original_fstatvfs(descriptor)
 
     def forbidden_statvfs(*args, **kwargs):
-        raise AssertionError("race-resistant provider must not use path-based statvfs")
+        raise AssertionError("descriptor-relative provider must not use path-based statvfs")
 
     monkeypatch.setattr(os, "fstatvfs", checked_fstatvfs)
     monkeypatch.setattr(os, "statvfs", forbidden_statvfs)
