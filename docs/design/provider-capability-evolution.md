@@ -17,7 +17,17 @@ The provider contract has grown from a small operation set into several independ
 
 The existing separation between `metadata_fields` and `filesystem_fields` is useful and must remain conceptually explicit. However, the current snapshot does not fully express the guarantees behind each operation. In particular, `race_resistant` is too coarse to describe differences between descriptor-bound POSIX operations and Windows path-based operations, and a set of operation names does not communicate atomicity, no-follow behavior, identity binding, or partial-failure semantics.
 
-The goal is not to add more flags indiscriminately. It is to define a stable vocabulary for capability groups and the guarantees that callers may safely rely on.
+The goal is not to add more flags indiscriminately. It is to define a stable vocabulary for the capability information that callers need, without turning scanner policy or model-layer behavior into provider capabilities.
+
+## 1.1 Initial design review findings
+
+Review against the current provider implementation and architecture documentation identified three scope corrections:
+
+1. `race_resistant` currently means that the configured provider uses descriptor-relative POSIX operations. It does **not** mean that all operations are race-free or that hostile concurrent renames of traversed directories are prevented. The current documentation explicitly limits that security claim. A replacement must describe the actual mechanism and threat boundary, not preserve the stronger-sounding name as a guarantee.
+2. Resource-entry classification is primarily scanner policy and native-entry handling, not a provider capability group in the current architecture. Symbolic-link policy, reparse-point rejection and special-entry skipping are scanner semantics. They should remain documented and tested there unless a concrete provider-dependent classification difference requires an explicit capability.
+3. Cache effects are owned across provider and model/service layers. They should not be part of the first operation-guarantee vocabulary unless a specific provider operation demonstrably owns and exposes a cache contract.
+
+The first implementation increment should therefore focus on runtime identity, supported operations with narrowly scoped guarantees, per-entry metadata fields and volume-observation fields. It must not add a speculative entry-classification registry.
 
 ## 2. Design goals
 
@@ -44,7 +54,7 @@ The current public `ProviderCapabilities` contains:
 | `metadata_fields` | Per-entry metadata fields actually exposed | Must remain separate from volume fields |
 | `filesystem_fields` | Volume profile fields actually exposed | Must not imply that every query will return a value |
 
-The existing `operations`, `metadata_fields` and `filesystem_fields` sets are not inherently problematic. They already form useful capability groups. The primary gap is the absence of structured operation guarantees and explicit resource-entry classification capabilities.
+The existing `operations`, `metadata_fields` and `filesystem_fields` sets are not inherently problematic. They already form useful capability groups. The primary gap is the absence of structured operation guarantees. Resource-entry classification is intentionally excluded from the first capability-model increment because the current scanner already owns that policy.
 
 ## 4. Proposed capability groups
 
@@ -67,14 +77,17 @@ Operation names alone are not a complete safety contract. Each advertised operat
 
 The guarantee vocabulary should cover, where applicable:
 
-- **Root confinement:** descriptor-relative confinement, validated-path confinement, or no confinement guarantee.
-- **Final-entry handling:** no-follow, explicit follow, or not applicable.
-- **Object identity:** mutation/query against the exact pinned object, path-revalidated object, or no stable identity guarantee.
-- **Atomicity:** atomic operation, non-atomic operation, or not applicable. Do not use the word atomic for a multi-step sequence unless the provider actually guarantees it.
-- **Failure behavior:** whether partial effects are possible and whether the operation can report an uncertain outcome.
-- **Cache effect:** no cache effect, explicit invalidation, or explicit refresh. This describes only documented behavior, not a promise that all caches remain synchronized with external mutations.
+The initial vocabulary should be deliberately narrow:
 
-A provider must not receive a stronger guarantee merely because its runtime platform is Linux, Termux or Windows. Guarantees are attached to the actual configured implementation and operation.
+- **Path anchoring/confinement mechanism:** descriptor-relative operations anchored to the configured root, validated path-based operations, or unsupported. This must describe the actual mechanism, not imply complete protection against hostile concurrent mutation.
+- **Final-entry handling:** no-follow, explicit follow, or not applicable.
+- **Object identity:** operation uses a pinned object identity, revalidates the path/object before mutation, or has no stable identity guarantee.
+- **Atomicity:** atomic operation, non-atomic operation, or not applicable. Do not use the word atomic for a multi-step sequence unless the provider actually guarantees it.
+- **Partial effects:** whether an operation can make partial progress before failing.
+
+Do not add generic cache-effect claims in this increment. Cache invalidation and refresh semantics belong to the layer that owns the relevant cache.
+
+A provider must not receive a stronger guarantee merely because its runtime platform is Linux, Termux or Windows. Guarantees are attached to the actual configured implementation and operation. Omit dimensions that do not apply to a particular operation.
 
 Do not require every operation to define every guarantee dimension. Omit dimensions that do not apply rather than inventing a default.
 
@@ -94,23 +107,17 @@ It retains the semantics of `filesystem_fields`. A supported field may be unavai
 
 Volume observations remain directory-scoped. They must not be collapsed into the provider's configured-root filesystem identifier.
 
-### 4.5 Resource-entry classification
+### 4.5 Scanner classification is not a provider capability group
 
-The resource-entry group answers: **which physical directory-entry classes can the scanner safely recognize and materialize under the documented default policy?**
+The current architecture assigns physical-entry classification and materialization policy to the scanner. Keep those semantics there:
 
-This group must distinguish:
-- model resource classes that can be materialized;
-- native entry classes that can be recognized but are intentionally skipped;
-- classes whose identity or semantics are unresolved and therefore fail closed.
-
-Do not treat this group as a promise that every physical entry type is supported. In particular:
 - symbolic links remain terminal and are not followed;
-- Windows reparse-point tags must be classified before selecting a representation;
+- Windows reparse points are rejected or skipped according to the existing explicit scan policy;
 - mount boundaries remain observations on directory entries and do not become symbolic links;
 - FIFOs, sockets and device nodes must not be opened during discovery;
 - unsupported special entries remain explicitly skipped.
 
-This group must not introduce new resource subclasses by implication. Each new entry representation still requires its own design, safety contract and tests.
+Do not add a resource-entry capability group unless a concrete provider-dependent difference is identified that cannot be represented by the existing operation contract. New resource subclasses still require their own design, safety contract and tests.
 
 ## 5. Proposed Python shape
 
@@ -118,7 +125,7 @@ The preferred direction is a small number of immutable, typed capability records
 
 A candidate conceptual shape is:
 
-- `ProviderCapabilities`: runtime identity plus grouped operation, entry-metadata, volume-observation and entry-classification capabilities.
+`ProviderCapabilities`: runtime identity plus grouped operation, entry-metadata and volume-observation capabilities.
 - `OperationGuarantees`: optional per-operation guarantee dimensions from section 4.2.
 - A closed set of string enums or equivalent validated literals for guarantee values; no arbitrary free-form strings for security claims.
 - Immutable mappings/sets, defensively copied during construction.
@@ -139,7 +146,7 @@ Capability reporting must follow these rules:
 6. Unsupported-property values remain absent/unsupported; never infer them from the platform, filename, path prefix or unrelated metadata.
 7. Capability declarations must not be based on tests being skipped. A skipped native test is not evidence of support.
 
-The current provider computes some volume capabilities by probing the configured root descriptor. Any redesign must preserve the distinction between root-level capability availability and per-directory observation results, and must explicitly document the timing and cost of any probe.
+The current provider computes some volume capabilities by probing the configured root descriptor. Any redesign must preserve the distinction between root-level capability availability and per-directory observation results, and must explicitly document the timing and cost of any probe. The current descriptor-relative mode is not equivalent to an unconditional race-resistance guarantee: hostile concurrent renames of traversed directories remain outside the documented threat model.
 
 ## 7. Compatibility and migration constraints
 
@@ -155,6 +162,8 @@ The current provider computes some volume capabilities by probing the configured
 - Do not add filesystem mutations, provider calls or metadata refresh to capability inspection unless a separate reviewed design explicitly permits a safe probe.
 
 The first implementation increment should be limited to the capability contract and provider declarations. It must not implement new filesystem features.
+
+The current `race_resistant` name is a compatibility concern: its implementation reports descriptor-relative mode, while the documented threat model explicitly excludes hostile concurrent renames of traversed directories. The design must decide whether to retain it as a deprecated compatibility field, replace it through an explicit public API version change, or introduce a more accurate mechanism field while preserving its current meaning. It must not silently redefine the boolean.
 
 ## 8. Acceptance criteria
 
@@ -178,9 +187,9 @@ A future implementation PR must include tests proving:
 ## 9. Implementation sequence
 
 1. Review this contract against every current provider capability declaration and every consumer of `ProviderCapabilities`.
-2. Decide the exact typed representation and whether the public API change is additive or versioned.
+2. Decide the exact typed representation and the treatment of the existing `race_resistant` field.
 3. Add isolated contract tests before changing provider declarations.
-4. Migrate one capability group at a time, preserving operation-specific platform behavior.
+4. Migrate operation guarantees first; preserve the existing entry-metadata and volume-observation groups unless a demonstrated gap requires a change.
 5. Update provider and architecture documentation with precise guarantees and unsupported cases.
 6. Run the full Ubuntu/Windows Python matrix and the real Termux suite.
 7. Only after review and validation, mark Phase 8.8 complete.
