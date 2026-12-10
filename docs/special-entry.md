@@ -21,7 +21,7 @@ A resource represents one directory-entry name. Its UID is model identity, not p
 
 Both `scan()` and `Directory.scan()` accept the keyword-only `special_entry_policy`:
 
-- `"skip"` (default): preserve the existing default behavior and report a stable skipped reason.
+- `"skip"` (default): preserve the existing skip reason (`unsupported filesystem entry type`) so existing monitor recovery behavior remains unchanged.
 - `"accept"`: materialize or reuse a `SpecialEntry`.
 - `"raise"`: raise a `ValueError` identifying the path and classified kind (or unsupported POSIX mode).
 
