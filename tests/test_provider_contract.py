@@ -9,6 +9,7 @@ from fsresourcetree import (
     FilesystemProvider,
     FilesystemProviderProtocol,
     PhysicalProfile,
+    PathAnchoring,
     ProviderCapabilities,
     UnsupportedOperationError,
 )
@@ -21,7 +22,7 @@ class StructuralProvider:
     capabilities = ProviderCapabilities(
         platform="test",
         filesystem=None,
-        race_resistant=False,
+        path_anchoring=PathAnchoring.VALIDATED_PATH,
         operations=frozenset({"create", "exists", "delete", "delete_tree", "purge", "profile"}),
         metadata_fields=frozenset({"exists", "entry_type", "size"}),
     )
@@ -60,7 +61,7 @@ def test_local_provider_exposes_immutable_runtime_capabilities(tmp_path):
     assert isinstance(provider, FilesystemProviderProtocol)
     assert capabilities.platform
     assert capabilities.filesystem is None
-    assert capabilities.race_resistant is provider.race_resistant
+    assert capabilities.path_anchoring is provider.path_anchoring
     assert {"create", "exists", "delete", "delete_tree", "purge", "profile"} <= capabilities.operations
     assert {"exists", "entry_type", "size", "permissions"} <= capabilities.metadata_fields
     try:
@@ -89,7 +90,7 @@ def test_capabilities_freeze_mutable_inputs():
     capabilities = ProviderCapabilities(
         platform="test",
         filesystem=None,
-        race_resistant=False,
+        path_anchoring=PathAnchoring.VALIDATED_PATH,
         operations=operations,
         metadata_fields=metadata_fields,
     )
@@ -114,7 +115,7 @@ class CreateOnlyProvider:
     capabilities = ProviderCapabilities(
         platform="test",
         filesystem=None,
-        race_resistant=False,
+        path_anchoring=PathAnchoring.VALIDATED_PATH,
         operations=frozenset({"create"}),
         metadata_fields=frozenset(),
     )
@@ -154,3 +155,26 @@ def test_directory_scan_observation_records_are_immutable_and_validated():
         DirectoryEntryObservation(name="entry", info=info, mount_id=-1)
     with pytest.raises(TypeError):
         DirectoryScanObservation(parent_mount_id=7, entries=[object()])
+
+
+def test_path_anchoring_requires_a_typed_value():
+    with pytest.raises(TypeError, match="PathAnchoring"):
+        ProviderCapabilities(
+            platform="test",
+            filesystem=None,
+            path_anchoring="descriptor_relative",
+            operations=frozenset(),
+            metadata_fields=frozenset(),
+        )
+
+
+def test_local_provider_reports_actual_path_anchoring(tmp_path):
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    provider = FilesystemProvider(root, resource_root=Directory("root"))
+
+    assert provider.path_anchoring in {
+        PathAnchoring.DESCRIPTOR_RELATIVE,
+        PathAnchoring.VALIDATED_PATH,
+    }
+    assert provider.capabilities.path_anchoring is provider.path_anchoring
