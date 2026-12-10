@@ -281,6 +281,7 @@ def _evaluate_leaf(resource: Resource, predicate: FieldPredicate, depth: int):
         result = (
             value not in _FORMAT_CATEGORY_EXPANSIONS[expected]
             if predicate.field == "format" else value != expected
+        )
     elif op == "lt":
         result = value < expected
     elif op == "lte":
