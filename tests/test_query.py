@@ -402,12 +402,21 @@ def test_format_membership_expands_aliases_and_keeps_audio_video_distinct():
     assert video not in result.matched
 
 
-def test_format_string_matching_preserves_primary_category_semantics():
+@pytest.mark.parametrize(
+    ("operator", "pattern"),
+    [
+        ("contains", "doc"),
+        ("starts_with", "doc"),
+        ("ends_with", "ment"),
+        ("glob", "doc*"),
+    ],
+)
+def test_format_string_matching_preserves_primary_category_semantics(operator, pattern):
     root = Directory("root")
     plain_text = File("notes", "txt", parent=root)
     document = File("report", "docx", parent=root)
 
-    result = query_resources(root, FieldPredicate("format", "glob", "doc*"))
+    result = query_resources(root, FieldPredicate("format", operator, pattern))
 
     assert result.matched == (document,)
     assert plain_text not in result.matched
