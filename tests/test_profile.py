@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from fsresourcetree import Directory, File, PhysicalProfile
+from fsresourcetree import Directory, File, PathAnchoring, PhysicalProfile
 from fsresourcetree.providers import FilesystemProvider
 
 
@@ -55,7 +55,7 @@ def test_profile_absence_is_distinct_from_query_failure(tmp_path, monkeypatch):
     def denied(relative):
         raise PermissionError("denied")
 
-    if provider.race_resistant:
+    if provider.path_anchoring is PathAnchoring.DESCRIPTOR_RELATIVE:
         monkeypatch.setattr(provider, "_stat_relative", denied)
     else:
         class DeniedPath:
