@@ -15,7 +15,6 @@ from typing import Callable
 
 from ..core.directory import Directory
 from ..core.file import File
-from ..core.symbolic_link import SymbolicLink
 from ..profile import PhysicalProfile
 
 _LOG = logging.getLogger(__name__)
@@ -91,7 +90,7 @@ def _walk(directory: Directory, *, recursive: bool) -> tuple[Directory | File, .
         return (
             directory,
             *(child for child in directory.children
-              if not isinstance(child, SymbolicLink)),
+              if isinstance(child, (Directory, File))),
         )
     stack = list(reversed(directory.children))
     while stack:
