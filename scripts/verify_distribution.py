@@ -26,7 +26,7 @@ def source_version() -> str:
         raise SystemExit("package version declaration not found")
 
     metadata = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
-    if "version" not in metadata.get("dynamic", []):
+    if "version" not in metadata.get("project", {}).get("dynamic", []):
         raise SystemExit("pyproject.toml must declare a dynamic version")
     version_source = (
         metadata.get("tool", {})
