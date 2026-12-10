@@ -8,9 +8,10 @@ from typing import Literal
 from ..core.directory import Directory
 from ..core.file import File
 from ..core.symbolic_link import SymbolicLink
+from ..core.special_entry import SpecialEntry
 from .compare import ComparisonResult, compare
 
-FilesystemResource = Directory | File | SymbolicLink
+FilesystemResource = Directory | File | SymbolicLink | SpecialEntry
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,7 +50,7 @@ class ReconciliationResult:
             raise TypeError("comparison must be a ComparisonResult")
         for field in ("candidates", "detached", "remaining"):
             values = tuple(getattr(self, field))
-            if any(not isinstance(item, (Directory, File, SymbolicLink)) for item in values):
+            if any(not isinstance(item, (Directory, File, SymbolicLink, SpecialEntry)) for item in values):
                 raise TypeError(f"{field} contains an invalid filesystem resource")
             object.__setattr__(self, field, values)
         errors = tuple(self.errors)
