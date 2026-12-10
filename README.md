@@ -115,6 +115,43 @@ macOS is an extensibility target, not a current compatibility commitment. Operat
 
 See [the architecture document](docs/architecture.md) for the virtual/physical state model, provider contract, explicit side effects, metadata, discovery, monitoring and current implementation status.
 
+## Common high-level workflow
+
+For the usual provider-bound workflow, materialize an existing directory, scan it, query the in-memory model, inspect only selected resources, and compare the model with the physical directory when needed:
+
+```python
+from fsresourcetree import (
+    AllOf, FieldPredicate, Directory, query_resources, resource_from_path,
+)
+
+root = resource_from_path("/srv/workspace")
+if not isinstance(root, Directory):
+    raise TypeError("expected a directory")
+
+try:
+    scan_result = root.scan(recursive=True, on_error="skip")
+    if not scan_result.completed:
+        print("Discovery diagnostics:", scan_result.errors, scan_result.skipped)
+
+    matches = query_resources(
+        root,
+        AllOf(
+            FieldPredicate("resource_type", "eq", "file"),
+            FieldPredicate("extension", "eq", "txt"),
+        ),
+    )
+    for resource in matches.matched:
+        inspection = resource.inspect()
+        print(resource.path(), inspection.existence.status)
+
+    comparison = root.compare(on_error="skip")
+    print("Comparison complete:", comparison.completed)
+finally:
+    root.close_provider()
+```
+
+The stages have different semantics: `scan()` performs a live no-follow observation and additively materializes entries; `query_resources()` is model-only and uses cached data only; `inspect()` and `compare()` perform live read-only observations. None of these stages prunes the model or mutates physical entries. Reconciliation and physical management remain separate explicit decisions. See [the runnable high-level workflow](examples/high_level_workflow.py).
+
 ## Input paths, names and resource objects
 
 Filesystem paths and names are accepted as input data, but the library's working model is made of `File` and `Directory` objects. Hierarchy management, traversal, search and tree registration operate on resource objects; path strings are inputs to filesystem operations, not substitutes for resources.
