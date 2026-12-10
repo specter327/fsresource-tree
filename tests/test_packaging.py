@@ -23,6 +23,7 @@ def test_public_exports_are_importable():
         "HardLinkGroup", "hard_link_groups", "FilesystemProfile",
         "FilesystemResourceType", "resource_from_path", "validate_path", "scan",
         "compare", "ComparisonResult", "ComparisonError", "ComparisonTypeConflict",
+        "reconcile", "ReconciliationResult", "ReconciliationError",
         "PhysicalEntryObservation", "readable", "writable", "executable",
         "ScanResult", "ScanEntryError", "MountBoundary", "FilesystemChangeEvent",
         "FilesystemChangeType", "PollingMonitor", "copy", "move", "rename",
@@ -43,7 +44,7 @@ def test_runtime_subpackages_are_importable():
     for module in (
         "fsresourcetree.core", "fsresourcetree.operations",
         "fsresourcetree.operations.monitor", "fsresourcetree.operations.set_times", "fsresourcetree.operations.set_permissions", "fsresourcetree.operations.set_ownership", "fsresourcetree.operations.hard_links",
-        "fsresourcetree.operations.compare", "fsresourcetree.providers",
+        "fsresourcetree.operations.compare", "fsresourcetree.operations.reconcile", "fsresourcetree.providers",
         "fsresourcetree.providers.contract", "fsresourcetree.providers.local",
         "fsresourcetree.providers.platforms", "fsresourcetree.providers.loader",
         "fsresourcetree.profile", "fsresourcetree.serialization", "fsresourcetree.factory",
