@@ -1,6 +1,8 @@
 import json
 import os
 import socket
+import stat
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,7 +20,11 @@ from fsresourcetree import (
     scan,
 )
 from fsresourcetree.renderers import mermaid, text_tree
-from fsresourcetree.providers import FilesystemProvider
+from fsresourcetree.providers import (
+    DirectoryEntryObservation,
+    DirectoryScanObservation,
+    FilesystemProvider,
+)
 
 
 def _special_filesystem(tmp_path):
@@ -129,6 +135,37 @@ def test_scan_special_entry_policy_raise_and_exclusions(tmp_path):
         endpoint.close()
         provider.close()
 
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX device-number semantics")
+@pytest.mark.parametrize(
+    ("mode", "kind", "major", "minor"),
+    [
+        (stat.S_IFCHR, SpecialEntryKind.CHARACTER_DEVICE, 4, 7),
+        (stat.S_IFBLK, SpecialEntryKind.BLOCK_DEVICE, 8, 2),
+    ],
+)
+def test_scan_extracts_device_numbers_from_the_same_no_follow_observation(
+    tmp_path, monkeypatch, mode, kind, major, minor
+):
+    root_path = tmp_path / "root"
+    root_path.mkdir()
+    root = Directory("root")
+    provider = FilesystemProvider(root_path, resource_root=root)
+    info = SimpleNamespace(st_mode=mode | 0o600, st_rdev=os.makedev(major, minor))
+    observation = DirectoryScanObservation(
+        parent_mount_id=None,
+        entries=(DirectoryEntryObservation(name="device", info=info),),
+    )
+    monkeypatch.setattr(provider, "scan_entries", lambda directory: observation)
+    try:
+        result = scan(root, provider=provider, special_entry_policy="accept")
+        assert len(result.discovered) == 1
+        entry = result.discovered[0]
+        assert entry.kind is kind
+        assert (entry.device_major, entry.device_minor) == (major, minor)
+    finally:
+        provider.close()
 
 @pytest.mark.parametrize("policy", ["invalid", "", None])
 def test_scan_rejects_invalid_special_entry_policy(tmp_path, policy):
