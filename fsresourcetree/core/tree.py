@@ -31,7 +31,7 @@ class FSResourceTree(ResourceTree):
     def _validate_node(self, resource) -> None:
         if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
             raise TypeError(
-                "filesystem trees can contain only Directory, File, SymbolicLink or SpecialEntry resources"
+                "filesystem trees can contain only Directory or File resources, plus terminal SymbolicLink and SpecialEntry resources"
             )
 
     def add_roots(self, resources: Iterable[Directory]) -> tuple[Directory, ...]:
