@@ -164,6 +164,17 @@ Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anch
 - [x] Add immutable typed operation guarantee records to `ProviderCapabilities` and declare local-provider guarantees per operation.
 - [x] Complete Linux/Windows CI (7/7 jobs passed) and on-device Termux validation for the operation guarantee records (357 passed, 92 skipped, 27 pytest temporary-directory cleanup warnings, 0 failed).
 
+
+### 8.9 — High-level, ergonomic public API
+
+- [ ] Design and implement a cohesive high-level API that makes common filesystem-resource workflows simple to discover, understand and execute without requiring callers to coordinate low-level primitives manually.
+- [ ] Identify the principal user workflows and define concise, consistent entry points and sensible defaults for construction/binding, discovery, traversal, filtering/querying, inspection, comparison/reconciliation and explicit management operations.
+- [ ] Provide enriched results that combine relevant resource context, operation outcomes, skipped items, warnings and structured errors where appropriate, without obscuring partial failures or unsupported capabilities.
+- [ ] Keep advanced controls available through explicit options and composable lower-level APIs; avoid redundant methods, ambiguous overloads, excessive configuration and multiple ways to express the same operation.
+- [ ] Define API naming, typing, return-value, exception and lifecycle conventions, including clear separation between model-only operations, live physical observations and physical mutations.
+- [ ] Add end-to-end usage examples and tests that demonstrate concise common workflows as well as explicit handling of errors, unsupported operations and platform-dependent guarantees.
+- [ ] Verify that the high-level API is a thin, coherent layer over existing contracts: it must not introduce hidden filesystem I/O, implicit mutations, content access, weakened security guarantees or false cross-platform uniformity.
+
 ### Expansion constraints
 
 - The existing polling monitor is retained as implemented. Its behavior, lifecycle, polling strategy and public API are outside this expansion phase and are not to be redesigned as part of this plan.
