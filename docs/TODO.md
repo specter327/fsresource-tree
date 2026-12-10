@@ -110,9 +110,10 @@ Design proposal: `docs/design/discovery-result-accounting.md` (PR #38). This is 
 - [x] Add examined-entry counts, derive resource-type counts from immutable resource tuples, report elapsed duration and whether the scan completed.
 - [ ] Preserve the existing additive, non-pruning semantics of `scan()`.
 - [x] Define and implement the shallow read-only physical/model comparison contract (`docs/design/read-only-tree-comparison.md`, PR #40).
-Design proposal: `docs/design/explicit-model-reconciliation.md` (branch `design/explicit-model-reconciliation`; implementation remains pending review and a separate implementation increment).
+Design proposal: `docs/design/explicit-model-reconciliation.md` (PR #69). Initial implementation: `reconcile()` and `Directory.reconcile()` on branch `feature/explicit-model-reconciliation`; validation is pending in PR #70.
 
-- [ ] Implement explicit model reconciliation as a preview-first, policy-driven detachment operation, with no physical deletion, fresh comparison before apply, monitor safeguards, mounted-index consistency and documented partial-failure semantics.
+- [x] Implement preview-first, policy-driven model detachment with no physical deletion, fresh comparison before apply, monitor safeguards, mounted-index consistency and structured partial-failure reporting.
+- [x] Complete Linux/Windows CI and real Termux validation for explicit model reconciliation (PR #70, GitHub Actions run #649: 7/7 jobs passed across Ubuntu/Windows and Python 3.11–3.13, including CAP_CHOWN; Termux/Python 3.14: 372 passed, 92 skipped; focused reconciliation tests: 15 passed).
 - [ ] Never make scanning, comparison or ordinary traversal silently remove stale model resources or physical entries.
 
 ### 8.5 — Inspection and in-memory queries

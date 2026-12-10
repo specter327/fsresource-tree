@@ -19,6 +19,7 @@ from .filesystem_profile import filesystem_profile
 from .relocate import copy, move, rename
 from .search import find
 from .scan import MountBoundary, ScanEntryError, ScanResult, scan
+from .reconcile import ReconciliationError, ReconciliationResult, reconcile
 from .compare import (
     ComparisonError, ComparisonResult, ComparisonTypeConflict,
     PhysicalEntryObservation, compare,
@@ -38,6 +39,7 @@ __all__ = [
     "ScanEntryError", "MountBoundary", "compare", "ComparisonError",
     "ComparisonResult", "ComparisonTypeConflict", "PhysicalEntryObservation",
     "FilesystemChangeEvent", "FilesystemChangeType", "PollingMonitor",
+    "reconcile", "ReconciliationResult", "ReconciliationError",
     "walk", "writable", "Observation", "ResourceInspection", "inspect_resource",
     "FieldPredicate", "AllOf", "AnyOf", "QueryExpression", "QueryResult",
     "IndeterminateMatch", "query_resources",

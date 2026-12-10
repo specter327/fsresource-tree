@@ -4,7 +4,7 @@ from . import operations, renderers
 from .operations import (
     FilesystemChangeEvent, FilesystemChangeType, PollingMonitor,
     MountBoundary, ScanEntryError, ScanResult, copy, executable, move, readable,
-    rename, scan, set_times, set_permissions, set_ownership, writable, ComparisonError, ComparisonResult,
+    rename, scan, reconcile, ReconciliationResult, ReconciliationError, set_times, set_permissions, set_ownership, writable, ComparisonError, ComparisonResult,
     ComparisonTypeConflict, PhysicalEntryObservation, compare,
     Observation, ResourceInspection, inspect_resource,
     AllOf, AnyOf, FieldPredicate, IndeterminateMatch, QueryExpression,
@@ -44,7 +44,7 @@ __all__ = [
     "HardLinkGroup", "hard_link_groups", "FilesystemProfile",
     "FilesystemResourceType", "resource_from_path", "validate_path",
     "SCHEMA_ID", "SCHEMA_VERSION", "filesystem_to_dict", "filesystem_to_json",
-    "operations", "scan", "compare", "ComparisonResult", "ComparisonError",
+    "operations", "scan", "compare", "reconcile", "ReconciliationResult", "ReconciliationError", "ComparisonResult", "ComparisonError",
     "ComparisonTypeConflict", "PhysicalEntryObservation", "readable", "writable",
     "executable", "copy", "move", "rename", "set_times", "set_permissions", "set_ownership", "ScanResult", "ScanEntryError",
     "MountBoundary", "FilesystemChangeEvent", "FilesystemChangeType",
