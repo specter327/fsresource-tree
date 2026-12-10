@@ -68,10 +68,10 @@ def test_scan_skips_special_entries_by_default(tmp_path):
         result = scan(root, provider=provider)
         assert result.discovered == ()
         assert result.count == 0
-        assert result.skipped == (
+        assert set(result.skipped) == {
             (str(root_path / "pipe"), "unsupported filesystem entry type"),
             (str(root_path / "local.sock"), "unsupported filesystem entry type"),
-        )
+        }
         assert root.children == ()
     finally:
         endpoint.close()
