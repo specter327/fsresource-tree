@@ -95,13 +95,14 @@ This phase is a proposed expansion backlog, not a statement that these capabilit
 
 ### 8.3 — Resource model extensions
 
-- [ ] Evaluate explicit representations for hard links, named pipes, device entries, mount points and other relevant filesystem entry types.
+- [x] Implement one terminal POSIX `SpecialEntry` model with a closed `SpecialEntryKind` for FIFO, socket, character-device and block-device entries; classify from the provider's no-follow scan observation and gate materialization with `special_entry_policy` (implementation PR #75; `docs/special-entry.md`).
+- [ ] Evaluate explicit representations for mount points and other platform-specific entry types; mount boundaries remain observations rather than resource classes.
 - [x] Define POSIX hard-link identity and observed shared-object grouping without introducing a hard-link resource class; distinct names remain distinct File resources. Windows identity remains unsupported pending handle-based semantics.
 - [x] Report Linux/Termux mount boundaries during `scan()` using descriptor-anchored mount IDs; keep mount points as ordinary `Directory` resources.
-- [x] Classify Windows symbolic-link, mount-point and other reparse tags from the same no-follow `lstat()` observation without following targets (PR #37; Windows CI 3.11–3.13 and Termux validation passed).
+- [x] Classify Windows symbolic-link, mount-point and other reparse tags from the same no-follow `lstat()` observation without following targets (implementation PR #73; Windows CI 3.11–3.13 and Termux validation passed).
 - [x] Distinguish symbolic links, Windows reparse points and mount points without silently following targets (PR #37; Windows CI and Termux validation passed).
-- [ ] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory`.
-- [ ] Add platform-specific contract and identity tests before enabling each type.
+- [x] Keep unsupported or unsafe entry types explicit; do not silently coerce them into `File` or `Directory` (unsupported POSIX modes remain skipped or rejected under `special_entry_policy`).
+- [x] Add POSIX FIFO/socket classification, policy, reuse, exclusion, model, rendering, query and JSON-v2 tests; validate platform-specific behavior in CI and Termux before merge.
 
 ### 8.4 — Discovery results and explicit reconciliation
 
