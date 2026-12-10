@@ -57,7 +57,7 @@ _FORMAT_GROUPS = (
     )),
     ("video", (
         "mp4", "mkv", "mov", "avi", "webm", "wmv", "m4v", "mpg",
-        "mpeg", "3gp", "ogv", "ts", "m2ts",
+        "mpeg", "3gp", "ogv", "m2ts",
     )),
     ("archive", (
         "zip", "tar", "gz", "bz2", "xz", "7z", "rar", "zst",
