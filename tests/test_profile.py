@@ -1,4 +1,5 @@
 import os
+import stat
 from types import SimpleNamespace
 from datetime import datetime, timezone
 
@@ -205,7 +206,7 @@ def test_profile_preserves_epoch_zero_birth_time(tmp_path, monkeypatch):
     resource = File("epoch.bin", parent=model)
     provider = FilesystemProvider(root, resource_root=model)
     info = SimpleNamespace(
-        st_mode=__import__("stat").S_IFREG | 0o644,
+        st_mode=stat.S_IFREG | 0o644,
         st_size=0,
         st_atime=1,
         st_mtime=2,
