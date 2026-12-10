@@ -5,6 +5,7 @@ from examples.high_level_workflow import analyze
 def test_high_level_workflow_keeps_model_and_physical_stages_separate(tmp_path):
     (tmp_path / "notes.txt").write_text("fixture", encoding="utf-8")
     (tmp_path / "image.png").write_bytes(b"not inspected by fsresourcetree")
+    physical_before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
 
     root = resource_from_path(tmp_path)
     assert isinstance(root, Directory)
@@ -53,3 +54,6 @@ def test_high_level_workflow_keeps_model_and_physical_stages_separate(tmp_path):
             Directory._require_provider = original_require
     finally:
         root.close_provider()
+
+    assert root.filesystem_provider is None
+    assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == physical_before
