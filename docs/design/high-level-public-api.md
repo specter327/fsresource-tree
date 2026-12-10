@@ -1,6 +1,6 @@
 # Design: High-level public API
 
-**Status:** Proposed; design only. No runtime API, implementation, or compatibility change is included in this proposal.
+**Status:** Accepted; the initial high-level workflow increment is implemented and integrated in PRs #79 and #80. No new runtime facade or public signature was needed.
 **Scope:** Phase 8.9 — high-level, ergonomic public API.
 **Related:** `docs/architecture.md`, `docs/TODO.md`, `docs/design/resource-inspection.md`, `docs/design/in-memory-resource-queries.md`, `docs/design/read-only-tree-comparison.md`, `docs/design/explicit-model-reconciliation.md`, `docs/design/provider-capability-evolution.md`.
 
@@ -257,4 +257,4 @@ No new facade class, universal result wrapper, recursive bulk inspection API, sy
 6. Validate Linux/Windows CI and real Termux.
 7. Update the roadmap only for work actually implemented and validated.
 
-This proposal intentionally prefers a coherent, documented use of the existing API over adding a broad wrapper layer. It does not authorize runtime API changes or merge.
+This design intentionally prefers a coherent, documented use of the existing API over adding a broad wrapper layer. The first increment is complete; any future runtime API change, signature change or deprecation requires a separate design and review.
