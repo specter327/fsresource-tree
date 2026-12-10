@@ -244,3 +244,116 @@ def test_generic_serialization_is_unchanged_by_filesystem_export():
     before = root.to_dict()
     filesystem_to_dict(root)
     assert root.to_dict() == before
+
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "last_access_time",
+        "last_modified_time",
+        "creation_time",
+        "metadata_change_time",
+    ],
+)
+def test_cached_profile_rejects_naive_optional_datetimes(field):
+    resource = File("movie", extension="mp4")
+    values = {
+        "exists": True,
+        "observed_at": datetime(2026, 12, 7, tzinfo=timezone.utc),
+        field: datetime(2026, 12, 7),
+    }
+    resource._physical_profile = PhysicalProfile(**values)
+
+    with pytest.raises(ValueError, match=f"{field} must be timezone-aware"):
+        filesystem_to_dict(resource, include_physical_profile=True)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error", "message"),
+    [
+        ("entry_type", 7, TypeError, "entry_type"),
+        ("exists", 1, TypeError, "exists"),
+        ("size", 1.5, TypeError, "size"),
+        ("allocated_size", True, TypeError, "allocated_size"),
+        ("preferred_io_block_size", "4096", TypeError, "preferred_io_block_size"),
+        ("permissions", False, TypeError, "permissions"),
+        ("owner_id", 1.5, TypeError, "owner_id"),
+        ("group_id", True, TypeError, "group_id"),
+        ("device_id", "1", TypeError, "device_id"),
+        ("inode", False, TypeError, "inode"),
+        ("link_count", 2.5, TypeError, "link_count"),
+        ("native_attributes", ["flag", 1], TypeError, "native_attributes"),
+    ],
+)
+def test_cached_profile_rejects_invalid_field_types(field, value, error, message):
+    resource = File("movie", extension="mp4")
+    values = {
+        "exists": True,
+        "observed_at": datetime(2026, 12, 7, tzinfo=timezone.utc),
+    }
+    values[field] = value
+    resource._physical_profile = PhysicalProfile(**values)
+
+    with pytest.raises(error, match=message):
+        filesystem_to_dict(resource, include_physical_profile=True)
+
+
+@pytest.mark.parametrize(
+    "native_attributes",
+    [
+        (("flag", True),),
+        (("flag", 1.5),),
+        ((1, 1),),
+        (("flag", 1, "extra"),),
+    ],
+)
+def test_cached_profile_rejects_invalid_native_attribute_entries(native_attributes):
+    resource = File("movie", extension="mp4")
+    resource._physical_profile = PhysicalProfile(
+        exists=True,
+        observed_at=datetime(2026, 12, 7, tzinfo=timezone.utc),
+        native_attributes=native_attributes,
+    )
+
+    with pytest.raises(TypeError, match="native_attributes"):
+        filesystem_to_dict(resource, include_physical_profile=True)
+
+
+def test_export_rejects_duplicate_child_references(monkeypatch):
+    root = Directory("root")
+    child = Directory("child", parent=root)
+    monkeypatch.setattr(Directory, "children", property(
+        lambda self: [child, child] if self is root else []
+    ))
+
+    with pytest.raises(ValueError, match="duplicate child reference"):
+        filesystem_to_dict(root)
+
+
+def test_export_rejects_parent_child_mismatch(monkeypatch):
+    root = Directory("root")
+    child = Directory("child")
+    monkeypatch.setattr(Directory, "children", property(
+        lambda self: [child] if self is root else []
+    ))
+
+    with pytest.raises(ValueError, match="inconsistent parent/child"):
+        filesystem_to_dict(root)
+
+
+def test_export_rejects_cycles(monkeypatch):
+    root = Directory("root")
+    child = Directory("child")
+    children = {id(root): [child], id(child): [root]}
+    parents = {id(root): child, id(child): root}
+
+    monkeypatch.setattr(
+        Directory, "children", property(lambda self: children[id(self)])
+    )
+    monkeypatch.setattr(
+        Directory, "parent", property(lambda self: parents[id(self)])
+    )
+
+    with pytest.raises(ValueError, match="cycle or duplicate reference"):
+        filesystem_to_dict(root)
