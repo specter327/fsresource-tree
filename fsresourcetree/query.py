@@ -295,7 +295,12 @@ def _evaluate(resource: Resource, expression: QueryExpression, depth: int):
             results[identity] = _combine(current, outcomes)
     return results[id(expression)]
 
-def query_resources(resource: Resource, expression: QueryExpression) -> QueryResult:
+def query_resources(
+    resource: Resource,
+    expression: QueryExpression,
+    *,
+    max_depth: int | None = None,
+) -> QueryResult:
     """Evaluate an expression over a modeled subtree without provider access.
 
     The root is included at depth zero. Descendants retain the existing
@@ -306,12 +311,16 @@ def query_resources(resource: Resource, expression: QueryExpression) -> QueryRes
         raise TypeError("resource must be a Directory, File or SymbolicLink")
     if not isinstance(expression, (FieldPredicate, AllOf, AnyOf)):
         raise TypeError("expression must be a FieldPredicate, AllOf or AnyOf")
+    if max_depth is not None and (
+        isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth < 0
+    ):
+        raise ValueError("max_depth must be a non-negative integer or None")
 
     matched: list[Resource] = []
     indeterminate: list[IndeterminateMatch] = []
     evaluated = 0
     depths = {id(resource): 0}
-    for node in walk(resource):
+    for node in walk(resource, max_depth=max_depth):
         evaluated += 1
         if node is resource:
             depth = 0

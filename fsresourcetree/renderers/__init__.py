@@ -1,5 +1,6 @@
-"""Renderizadores de estructuras de recursos: mermaid."""
+"""Renderers for filesystem resource hierarchies."""
 
-from ..renderers.mermaid import mermaid
+from .mermaid import mermaid
+from .text import text_tree
 
-__all__ = ["mermaid"]
+__all__ = ["mermaid", "text_tree"]
