@@ -163,7 +163,7 @@ def filesystem_to_dict(
     are not visited; directories report whether modeled children were omitted.
     """
     if type(resource) not in _RESOURCE_TYPES:
-        raise TypeError("resource must be a Directory, File or SymbolicLink instance")
+        raise TypeError("resource must be a Directory, File, SymbolicLink or SpecialEntry instance")
     if not isinstance(include_physical_profile, bool):
         raise TypeError("include_physical_profile must be a bool")
     if max_depth is not None:
@@ -271,7 +271,7 @@ def filesystem_to_dict(
 
 
 def filesystem_to_json(
-    resource: Directory | File | SymbolicLink,
+    resource: Directory | File | SymbolicLink | SpecialEntry,
     *,
     include_physical_profile: bool = False,
     max_depth: int | None = None,
