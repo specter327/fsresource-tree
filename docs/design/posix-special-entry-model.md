@@ -121,7 +121,7 @@ The scanner and serializer must not open special entries. Device major/minor val
 
 ## 7. Serialization and compatibility
 
-The generic `resourcetree` serializer remains unchanged. The current filesystem JSON API is export-only; it has no importer/deserializer. This increment does not introduce one.
+The generic `resourcetree` serializer remains unchanged. The filesystem-specific resource model already exposes dictionary reconstruction through resource `from_dict()` methods; this increment extends that existing model round-trip contract to `SpecialEntry` so directory and tree model round trips do not discard or reject the new resource type. This model dictionary format is distinct from the versioned filesystem JSON export envelope. The filesystem JSON API remains export-only: this increment does not introduce an importer/deserializer for `filesystem_to_dict()` or `filesystem_to_json()` documents.
 
 The versioning rule is content-sensitive and preserves existing output:
 
@@ -131,7 +131,7 @@ The versioning rule is content-sensitive and preserves existing output:
 - A version-1 document is never emitted with a `"special_entry"` record.
 - The schema identifier remains `fsresourcetree.filesystem-resource-tree`; `schema_version` is the major structural version.
 
-This is an exporter-only compatibility policy. No migration, importer, deserializer or from-dict support is included. Any future importer must explicitly define v1/v2 validation and must reject unknown special-entry kinds and malformed device fields. Version-1 output for trees without SpecialEntry must remain byte-for-byte structurally equivalent to the current API contract.
+This is an exporter-only compatibility policy. No importer or deserializer for the versioned filesystem JSON envelope is included. Existing filesystem model `from_dict()` reconstruction is not that importer; it continues to reconstruct the package's model dictionary representation and is extended to accept `SpecialEntry`. Any future versioned-JSON importer must explicitly define v1/v2 validation and must reject unknown special-entry kinds and malformed device fields. Version-1 output for trees without SpecialEntry must remain byte-for-byte structurally equivalent to the current API contract.
 
 ## 8. Failure semantics
 
@@ -165,8 +165,9 @@ This is an exporter-only compatibility policy. No migration, importer, deseriali
 - Partial errors preserve ScanResult accounting and no-pruning behavior.
 
 ### Serialization and compatibility
-- Generic serialization remains unchanged.
-- Filesystem JSON v2 round-trips every kind and device-number combination deterministically.
+- Generic `resourcetree` serialization remains unchanged.
+- Filesystem resource model dictionary round trips preserve every special-entry kind and applicable device-number combination.
+- Filesystem JSON v2 export represents every kind and device-number combination deterministically; no versioned-JSON importer is added.
 - Version-1 payloads retain their exact current behavior; v1 rejects the new discriminator.
 - Malformed enum/device fields fail explicitly.
 - Text/Mermaid rendering and in-memory query behavior are either explicitly supported or explicitly reject SpecialEntry; no accidental File assumptions.
