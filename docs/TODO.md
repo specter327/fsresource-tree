@@ -155,7 +155,7 @@ Design contract: `docs/design/provider-capability-evolution.md`. Typed path-anch
 
 - [x] Replace the misleading provider-wide `race_resistant` boolean with the typed `PathAnchoring` mechanism (`DESCRIPTOR_RELATIVE` or `VALIDATED_PATH`).
 - [x] Keep runtime platform, filesystem format and path-anchoring mechanism as distinct concepts.
-- [ ] Define operation-specific guarantees in a separate increment, without claiming protection against hostile concurrent renames.
+- [x] Define the proposed operation-specific guarantee contract for `copy`, `move` and `delete` (`docs/design/operation-guarantees-copy-move-delete.md`); implementation and provider validation remain pending.
 - [ ] Require every new capability to have provider contract tests and platform-specific validation.
 
 ### Expansion constraints
