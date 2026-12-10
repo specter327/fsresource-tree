@@ -3,6 +3,8 @@ name = "fsresource-tree"
 dynamic = ["version"]
 description = "Filesystem specialization for the generic resourcetree framework"
 readme = "README.md"
+license = "LicenseRef-Proprietary"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["resourcetree>=0.5.0"]
 
@@ -14,5 +16,5 @@ where = ["."]
 include = ["fsresourcetree", "fsresourcetree.*"]
 
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
