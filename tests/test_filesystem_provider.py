@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fsresourcetree import Directory, File, resource_from_path
+from fsresourcetree import Directory, File, PathAnchoring, resource_from_path
 from fsresourcetree.providers import FilesystemProvider
 from fsresourcetree.operations import create, delete, exists, path, walk
 
