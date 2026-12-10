@@ -66,8 +66,8 @@ def walk(
             for child in children:
                 if not isinstance(child, (Directory, File, SymbolicLink, SpecialEntry)):
                     raise TypeError(
-                        "filesystem hierarchies can contain only Directory, File, SymbolicLink "
-                        "or SpecialEntry resources"
+                        "filesystem hierarchies can contain only Directory, File or SymbolicLink resources, "
+                        "plus terminal SpecialEntry resources"
                     )
                 if id(child) in child_ids:
                     raise ValueError("duplicate child reference in filesystem hierarchy")
