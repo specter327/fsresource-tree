@@ -2103,6 +2103,10 @@ class FilesystemProvider:
             for name in ("st_flags", "st_file_attributes")
             if getattr(info, name, None) is not None
         )
+        creation_time = timestamp("st_birthtime")
+        if creation_time is None and os.name == "nt":
+            creation_time = timestamp("st_ctime")
+
         return PhysicalProfile(
             exists=True,
             observed_at=datetime.now(timezone.utc),
@@ -2110,8 +2114,7 @@ class FilesystemProvider:
             size=info.st_size,
             last_access_time=timestamp("st_atime"),
             last_modified_time=timestamp("st_mtime"),
-            creation_time=timestamp("st_birthtime")
-            or (timestamp("st_ctime") if os.name == "nt" else None),
+            creation_time=creation_time,
             permissions=stat.S_IMODE(info.st_mode),
             owner_id=getattr(info, "st_uid", None),
             group_id=getattr(info, "st_gid", None),
