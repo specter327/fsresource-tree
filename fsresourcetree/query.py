@@ -39,25 +39,59 @@ _TIMESTAMP_FIELDS = frozenset({
 _STRING_FIELDS = frozenset({
     "resource_type", "name", "filename", "extension", "format",
 })
-_FORMATS = MappingProxyType({
-    "txt": "text", "md": "text", "rst": "text", "csv": "text", "log": "text",
-    "pdf": "document", "doc": "document", "docx": "document",
-    "odt": "document", "rtf": "document", "xls": "document",
-    "xlsx": "document", "ods": "document", "ppt": "document",
-    "pptx": "document", "odp": "document",
-    "png": "image", "jpg": "image", "jpeg": "image", "gif": "image",
-    "webp": "image", "bmp": "image", "svg": "image", "tif": "image",
-    "tiff": "image", "mp3": "audio", "wav": "audio", "ogg": "audio",
-    "flac": "audio", "m4a": "audio", "mp4": "video", "mkv": "video",
-    "mov": "video", "avi": "video", "webm": "video",
-    "zip": "archive", "tar": "archive", "gz": "archive", "bz2": "archive",
-    "xz": "archive", "7z": "archive", "rar": "archive",
-    "py": "code", "pyi": "code", "js": "code", "ts": "code", "jsx": "code",
-    "tsx": "code", "java": "code", "c": "code", "h": "code", "cpp": "code",
-    "hpp": "code", "rs": "code", "go": "code", "sh": "code", "bash": "code",
-    "html": "code", "css": "code", "json": "code", "yaml": "code",
-    "yml": "code", "toml": "code", "xml": "code", "sql": "code",
+_FORMAT_GROUPS = (
+    ("text", (
+        "txt", "md", "markdown", "rst", "csv", "tsv", "log", "nfo", "tex", "org",
+    )),
+    ("document", (
+        "pdf", "doc", "docx", "odt", "rtf", "xls", "xlsx", "ods",
+        "ppt", "pptx", "odp", "epub", "mobi",
+    )),
+    ("image", (
+        "png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "tif",
+        "tiff", "ico", "heic", "heif", "avif",
+    )),
+    ("audio", (
+        "mp3", "wav", "ogg", "flac", "m4a", "aac", "opus", "wma",
+        "aiff", "aif", "mid", "midi", "amr",
+    )),
+    ("video", (
+        "mp4", "mkv", "mov", "avi", "webm", "wmv", "m4v", "mpg",
+        "mpeg", "3gp", "ogv", "ts", "m2ts",
+    )),
+    ("archive", (
+        "zip", "tar", "gz", "bz2", "xz", "7z", "rar", "zst",
+        "tgz", "tbz2", "txz",
+    )),
+    ("code", (
+        "py", "pyi", "js", "ts", "jsx", "tsx", "java", "c", "h",
+        "cpp", "hpp", "rs", "go", "sh", "bash", "html", "css",
+        "json", "yaml", "yml", "toml", "xml", "sql", "php", "rb",
+        "swift", "kt", "kts", "cs", "scala", "pl", "ex", "exs",
+        "hs", "lua",
+    )),
+)
+
+
+def _build_format_registry() -> dict[str, str]:
+    registry: dict[str, str] = {}
+    for category, extensions in _FORMAT_GROUPS:
+        for extension in extensions:
+            if extension in registry:
+                raise RuntimeError(f"duplicate built-in format extension: {extension!r}")
+            registry[extension] = category
+    return registry
+
+
+_FORMATS = MappingProxyType(_build_format_registry())
+_FORMAT_CATEGORIES = frozenset(category for category, _ in _FORMAT_GROUPS)
+_FORMAT_CATEGORY_EXPANSIONS = MappingProxyType({
+    **{category: frozenset({category}) for category in _FORMAT_CATEGORIES},
+    # Broad document searches include plain-text resources without changing
+    # their narrower primary classification.
+    "document": frozenset({"text", "document"}),
 })
+
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +156,7 @@ def _normalize_operand(field: str, value: object) -> object:
         if field == "extension":
             return value.removeprefix(".").casefold()
         if field == "format":
-            if value not in frozenset(_FORMATS.values()):
+            if value not in _FORMAT_CATEGORY_EXPANSIONS:
                 raise ValueError(f"unknown built-in format category: {value!r}")
         if field == "resource_type" and value not in {"directory", "file", "symbolic_link", "special_entry"}:
             raise ValueError(f"unknown resource type: {value!r}")
@@ -239,9 +273,14 @@ def _evaluate_leaf(resource: Resource, predicate: FieldPredicate, depth: int):
         return None, frozenset({predicate.field})
     op, expected = predicate.operator, predicate.value
     if op == "eq":
-        result = value == expected
+        result = (
+            value in _FORMAT_CATEGORY_EXPANSIONS[expected]
+            if predicate.field == "format" else value == expected
+        )
     elif op == "ne":
-        result = value != expected
+        result = (
+            value not in _FORMAT_CATEGORY_EXPANSIONS[expected]
+            if predicate.field == "format" else value != expected
     elif op == "lt":
         result = value < expected
     elif op == "lte":
@@ -251,7 +290,10 @@ def _evaluate_leaf(resource: Resource, predicate: FieldPredicate, depth: int):
     elif op == "gte":
         result = value >= expected
     elif op == "in":
-        result = value in expected
+        result = (
+            any(value in _FORMAT_CATEGORY_EXPANSIONS[item] for item in expected)
+            if predicate.field == "format" else value in expected
+        )
     elif op == "contains":
         result = expected in value if predicate.field != "native_attributes" else (expected[0], expected[1]) in value
     elif op == "starts_with":
