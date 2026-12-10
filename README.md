@@ -356,6 +356,14 @@ The underlying classes can be imported directly from `resourcetree`:
 from resourcetree import Asset, Container, Resource, ResourceTree
 ```
 
+## License and authorization
+
+**Proprietary — all rights reserved.** Copyright (c) 2026 Specter327.
+
+This repository is public for source-code visibility. Public availability does not grant permission to install, execute, deploy, integrate, modify, or redistribute the software. Except for the limited viewing and forking rights that GitHub grants under its Terms of Service for use within the GitHub platform, all rights are reserved. Any use outside those platform rights requires prior, express, written authorization from Specter327. See [LICENSE](LICENSE).
+
+A GitHub fork is not a software-use license and does not authorize running or incorporating the software outside the GitHub Service. The project is not offered for unrestricted use under an open-source license.
+
 ## Installation
 
 ```bash
