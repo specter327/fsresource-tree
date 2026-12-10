@@ -209,6 +209,8 @@ The following facts were verified against the current implementation and documen
 | Common workflow | The README described individual features but lacked a concise canonical sequence connecting bind, scan, query, inspect and compare. | Added a concise workflow and a runnable example. |
 | Result semantics | Discovery, query, inspection and comparison already have distinct typed result records. Query is model-only; inspection and comparison are live observations; scan is additive model materialization. | Reuse existing records; no generic envelope. |
 | Cache semantics | `inspect()` does not update `physical_profile`; `profile(update_cache=False)` is the explicit default. Queries read only already-cached profiles. | Demonstrated and covered by a regression test. |
+| Public export surface | `FilesystemProvider` is not a top-level export; the supported public setup path is `ProviderLoader.load(..., resource_root=root)`, while provider implementations/protocols have their own exported names. | Corrected the README's manual-binding example to use `ProviderLoader` and close the root provider deterministically. |
+| File used as a root | `resource_from_path(file_path)` can materialize a `File`, but provider binding is restricted to a `Directory` root; physical instance operations on that standalone File therefore have no provider context. | Document this as a current boundary; do not invent implicit parent roots or change provider ownership in this increment. A provider-bound file-root workflow would need a separate design. |
 
 The implementation audit also confirms that the package has no need for a new facade class for the common workflow. A bound root Directory plus existing operation/result APIs is sufficient.
 
