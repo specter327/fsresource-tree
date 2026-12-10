@@ -42,8 +42,10 @@ class FSResourceTree(ResourceTree):
         return super().add_roots(candidates)
 
     def register(self, resource, parent: Directory | None = None) -> str:
-        if not isinstance(resource, (Directory, File, SymbolicLink)):
-            raise TypeError("filesystem trees can register only Directory or File resources, plus terminal SymbolicLink resources")
+        if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
+            raise TypeError("filesystem trees can register only Directory, File, SymbolicLink or SpecialEntry resources")
+        if isinstance(resource, SpecialEntry) and parent is None:
+            raise TypeError("SpecialEntry resources must have a Directory parent")
         if parent is not None and not isinstance(parent, Directory):
             raise TypeError("filesystem resource parent must be a Directory")
         return super().register(resource, parent)
