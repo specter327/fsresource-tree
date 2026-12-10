@@ -17,7 +17,7 @@ from .core.symbolic_link import SymbolicLink
 from .core.tree import FSResourceTree
 from .factory import FilesystemResourceType, resource_from_path, validate_path
 from .providers import (
-    FilesystemProvider, FilesystemProviderProtocol, ProviderCapabilities,
+    FilesystemProvider, FilesystemProviderProtocol, PathAnchoring, ProviderCapabilities,
     LinuxProvider, TermuxProvider, WindowsProvider, ProviderLoader,
     detect_runtime_platform,
 )
@@ -36,7 +36,7 @@ __all__ = [
     "Resource", "File", "SymbolicLink", "Directory", "FSResourceTree",
     "FilesystemProvider", "LinuxProvider", "TermuxProvider", "WindowsProvider",
     "ProviderLoader", "detect_runtime_platform", "FilesystemProviderProtocol",
-    "ProviderCapabilities", "PhysicalProfile", "PhysicalFileIdentity",
+    "ProviderCapabilities", "PathAnchoring", "PhysicalProfile", "PhysicalFileIdentity",
     "HardLinkGroup", "hard_link_groups", "FilesystemProfile",
     "FilesystemResourceType", "resource_from_path", "validate_path",
     "SCHEMA_ID", "SCHEMA_VERSION", "filesystem_to_dict", "filesystem_to_json",
