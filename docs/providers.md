@@ -8,7 +8,7 @@ Operation services depend on `FilesystemProviderProtocol`, a runtime-checkable s
 
 - `platform`: runtime identifier (`linux`, `termux`, `win32`, or another explicitly implemented identifier).
 - `filesystem`: known filesystem format, or `None` when it cannot be identified reliably.
-- `race_resistant`: whether the configured implementation uses its descriptor-relative safety mode.
+- `path_anchoring`: a `PathAnchoring` enum identifying the configured path-resolution mechanism: `DESCRIPTOR_RELATIVE` for operations anchored to the pinned root/directory descriptors, or `VALIDATED_PATH` for operations using provider-validated paths. This describes the mechanism, not a blanket race-resistance guarantee.
 - `operations`: supported physical operation names.
 - `metadata_fields`: per-entry metadata fields actually exposed by the provider.
 - `filesystem_fields`: volume-level fields actually exposed by the provider. This capability group is independent of per-entry metadata.
@@ -95,14 +95,14 @@ Volume fields are advertised independently in `ProviderCapabilities.filesystem_f
 4. Reuse shared implementation for genuinely common semantics; override only the platform-specific behavior.
 5. Report unsupported operations and metadata explicitly. Never emulate them with weaker guarantees without declaring the difference.
 6. Do not infer filesystem format from `sys.platform`.
-7. Preserve the configured root boundary, no-follow behavior and documented race-resistance limits.
+7. Preserve the configured root boundary, no-follow behavior and documented limits of each path-anchoring mechanism. Descriptor-relative operations do not prevent hostile concurrent renames of traversed directories.
 8. Add platform-specific tests and CI coverage before claiming a new compatibility target.
 
 ## Current limitations
 
 - Linux, Termux and Windows have explicit provider class identities and loader selection.
 - Linux and Termux currently share POSIX descriptor-relative operations; Termux is distinguished by runtime detection and capability reporting.
-- Windows currently uses the shared path-based implementation and retains its documented TOCTOU limitations.
+- Windows currently reports `PathAnchoring.VALIDATED_PATH` and uses the shared path-based implementation with its documented TOCTOU limitations. GNU/Linux and Termux report `PathAnchoring.DESCRIPTOR_RELATIVE` when the runtime supports the pinned-descriptor backend; otherwise they report `VALIDATED_PATH`.
 - Native OS change-notification backends, macOS support and independent per-platform backends are not implemented.
 - The loader is runtime selection, not filesystem-format detection or a security sandbox.
 
