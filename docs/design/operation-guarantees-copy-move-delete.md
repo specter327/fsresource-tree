@@ -1,6 +1,6 @@
 # Design: operation guarantees for copy, move and delete
 
-**Status:** Proposed contract; design review required  
+**Status:** Design decisions resolved; ready for review before implementation  
 **Scope:** Phase 8.8 — operation-specific provider guarantees  
 **Base:** `main` after PR #66 (`PathAnchoring`)  
 **Related:** `docs/design/provider-capability-evolution.md`, `docs/security-mutation.md`, `docs/providers.md`, `fsresourcetree/operations/relocate.py`, `fsresourcetree/operations/delete.py`
@@ -20,6 +20,12 @@ The design separates:
 - partial effects after failure.
 
 These dimensions are independent. Descriptor-relative anchoring alone does not make an operation identity-safe or transactional.
+
+The review of the current implementation resolves the initial open questions as follows:
+
+1. `move` retains `PATH_LOOKUP_ONLY` for source identity. The POSIX implementation performs a no-follow metadata lookup and then invokes the no-replace rename by source name; it does not pin the source object across that boundary. No stronger identity claim is permitted.
+2. `SINGLE_NAMESPACE_TRANSITION` describes only the native namespace primitive, never the complete public operation. The public `move` also updates the in-memory hierarchy, and copy/delete may comprise multiple entry operations.
+3. Final-entry no-follow policy is distinct from race-bound no-follow enforcement. Descriptor-relative primitives and validated-path checks must be described separately; a prior path validation cannot close a concurrent replacement race.
 
 ## 2. Scope and terminology
 
@@ -70,11 +76,11 @@ This describes the mechanism used by that operation. It is not a generic race-re
 
 ### 4.2 Final-entry handling
 
-- `NO_FOLLOW`: operate on the final directory entry itself; do not dereference a symbolic link.
+- `NO_FOLLOW`: the operation's intended final-entry semantics are to act on the directory entry itself and never intentionally dereference a symbolic link.
 - `FOLLOW`: explicitly dereference the final entry. None of the three operations in this initial contract advertises this.
 - `NOT_APPLICABLE`: the operation does not resolve a final entry in this sense.
 
-The initial supported contract is no-follow. A provider unable to preserve that behavior must reject the operation rather than silently follow a link.
+`NO_FOLLOW` is a semantic policy, not by itself a race-resistance guarantee. On descriptor-relative backends, the relevant native open/stat/unlink/rename steps must use no-follow or entry-name semantics as appropriate. On validated-path backends, no-follow checks are subject to TOCTOU replacement between validation and the operation. Such a backend must not advertise race-bound no-follow enforcement. If an operation's native primitive would dereference the final entry and cannot prevent that behavior, the provider must reject it rather than silently follow a link.
 
 ### 4.3 Object identity
 
@@ -174,8 +180,9 @@ Move is one provider-level namespace operation followed by in-memory hierarchy/n
 
 #### Identity and failure boundary
 
-- The current contract does not promise that a name-based source lookup is bound to the exact object observed during preflight. `PATH_LOOKUP_ONLY` is the conservative classification unless a backend proves otherwise.
+- The current POSIX implementation obtains no-follow source metadata, then invokes `_rename_noreplace()` using the source name. It does not carry a pinned source descriptor into the rename. The Windows path-based implementation also does not pin source identity. Therefore source identity is `PATH_LOOKUP_ONLY` on both backends.
 - The no-replace condition protects the destination name at the native operation's linearization point; it does not prove source identity.
+- `NO_FOLLOW` means the move does not intentionally resolve a symlink target. POSIX rename moves a directory entry by name; validated-path backends retain their documented TOCTOU window between source validation and rename.
 - If the physical rename succeeds but the subsequent model update fails, the physical namespace may already reflect the move while the model requires repair/reconciliation by the caller. The operation must not claim a transaction spanning physical and in-memory state.
 - A native rename failure must not mutate the model hierarchy or resource name.
 
@@ -186,8 +193,8 @@ Move is one provider-level namespace operation followed by in-memory hierarchy/n
 | Path anchoring | Provider's configured mechanism; operation-scoped |
 | Final-entry handling | `NO_FOLLOW` |
 | Object identity | `PATH_LOOKUP_ONLY` absent a proven pinned-source implementation |
-| Atomicity | `SINGLE_NAMESPACE_TRANSITION` for the native same-filesystem rename only |
-| Partial effects | `PARTIAL_EFFECTS_POSSIBLE` across physical rename plus model update; native rename failure itself should have no physical effect |
+| Atomicity | POSIX: `SINGLE_NAMESPACE_TRANSITION` for the successful same-filesystem no-replace rename only. Windows: `NOT_GUARANTEED` by this contract. Neither covers the later model update. |
+| Partial effects | `PARTIAL_EFFECTS_POSSIBLE` across physical rename plus model update; a native rename failure before its namespace transition leaves the model unchanged and should leave the physical namespace unchanged. |
 
 The guarantee record must not collapse the two failure boundaries into one boolean. A later implementation may need separate physical-operation and model-update semantics rather than one coarse partial-effects field.
 
@@ -237,7 +244,7 @@ This matrix records the conservative contract implied by the current architectur
 |---|---|---|---|---|---|
 | `copy_file` | Configured `PathAnchoring` | No-follow | Source: path lookup; destination: creation token for rollback where supported | Multi-step, non-atomic | Possible; preserve/report incomplete rollback |
 | `create_exclusive` | Configured `PathAnchoring` | No-follow | Newly created object token where available | Single exclusive name creation | No created entry on primitive failure; later copy steps may still fail |
-| `move` | Configured `PathAnchoring` | No-follow | Path lookup only unless proven otherwise | Same-filesystem native rename only | Physical/model split can remain after physical success |
+| `move` | Configured `PathAnchoring` | No-follow policy; validated-path backend retains TOCTOU exposure | `PATH_LOOKUP_ONLY` | POSIX: same-filesystem no-replace rename transition; Windows: not guaranteed here | Physical/model split can remain after physical success |
 | `delete` | Configured `PathAnchoring` | No-follow | Linux/Android quarantine identity; Windows path lookup | Quarantine transition only; complete operation is not a transaction | Possible; preserve and report recovery artifacts |
 | `delete_tree` | Configured `PathAnchoring` | No-follow per entry | Per-entry quarantine identity where supported | Multi-step, non-atomic | Completed deletions remain; stop on first unsafe failure |
 | `purge` | Configured `PathAnchoring` | No-follow per entry | Per-entry quarantine identity where supported | Multi-step, non-atomic | Completed deletions remain; stop on first unsafe failure |
@@ -316,8 +323,8 @@ Tests should assert externally observable outcomes, not only that a helper was c
 
 ## 9. Implementation sequence
 
-1. Review this design against the current provider methods and security-mutation tests.
-2. Resolve the move identity question: either retain `PATH_LOOKUP_ONLY` or design and test a source-pinning native operation before claiming stronger identity.
+1. The current implementation review is complete: retain `PATH_LOOKUP_ONLY` for move source identity; distinguish native namespace atomicity from composite public-operation atomicity; and treat no-follow policy separately from race-bound enforcement.
+2. Obtain review/approval of this design contract before changing runtime behavior or public capability structures.
 3. Define immutable typed guarantee enums/records and attach them to exact provider operation names.
 4. Declare Linux/Termux and Windows guarantees independently from actual implementation paths and native primitives.
 5. Add focused contract tests, then provider-level race/replacement/failure tests.
