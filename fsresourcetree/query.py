@@ -170,7 +170,7 @@ class IndeterminateMatch:
     fields: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        if not isinstance(self.resource, (Directory, File, SymbolicLink, SpecialEntry)): 
+        if not isinstance(self.resource, (Directory, File, SymbolicLink, SpecialEntry)):
             raise TypeError("resource must be a filesystem resource")
         if not self.fields or any(not isinstance(field, str) for field in self.fields):
             raise ValueError("fields must contain at least one field name")
