@@ -144,7 +144,8 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
     Physical enumeration is provider-owned: POSIX providers enumerate relative
     to pinned directory descriptors; path-based platforms retain their
     explicitly documented weaker race guarantees. Descendant links are never
-    followed.
+    followed. POSIX special entries are skipped by default; the independent
+    special_entry_policy can accept or reject them explicitly.
     """
     if not isinstance(directory, Directory):
         raise TypeError("directory must be a Directory")
