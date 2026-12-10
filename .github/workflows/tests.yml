@@ -48,6 +48,11 @@ jobs:
         run: |
           python -m pip install build
           python -m build --wheel
+      - name: Validate release script syntax
+        if: runner.os == 'Linux'
+        working-directory: fsresource-tree
+        run: bash -n publish.sh
+
       - name: Build filesystem source and wheel distributions
         working-directory: fsresource-tree
         run: python -m build --sdist --wheel
