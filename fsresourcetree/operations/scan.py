@@ -52,6 +52,11 @@ class _SpecialEntryClassificationError(ValueError):
     """Raised when a POSIX entry cannot be classified safely."""
 
 
+def _is_posix_platform() -> bool:
+    """Return whether POSIX mode predicates define this provider runtime."""
+    return os.name == "posix"
+
+
 @dataclass(frozen=True, slots=True)
 class MountBoundary:
     """Point-in-time observation that a child directory crosses a mount."""
@@ -263,16 +268,17 @@ def scan(directory: Directory, *, provider: FilesystemProviderProtocol,
                 special_kind = None
                 if not (is_directory or is_file):
                     mode = info.st_mode
-                    if os.name == "posix" and stat.S_ISFIFO(mode):
+                    is_posix = _is_posix_platform()
+                    if is_posix and stat.S_ISFIFO(mode):
                         special_kind = SpecialEntryKind.FIFO
-                    elif os.name == "posix" and stat.S_ISSOCK(mode):
+                    elif is_posix and stat.S_ISSOCK(mode):
                         special_kind = SpecialEntryKind.SOCKET
-                    elif os.name == "posix" and stat.S_ISCHR(mode):
+                    elif is_posix and stat.S_ISCHR(mode):
                         special_kind = SpecialEntryKind.CHARACTER_DEVICE
-                    elif os.name == "posix" and stat.S_ISBLK(mode):
+                    elif is_posix and stat.S_ISBLK(mode):
                         special_kind = SpecialEntryKind.BLOCK_DEVICE
                     else:
-                        if os.name == "posix" and special_entry_policy == "raise":
+                        if is_posix and special_entry_policy == "raise":
                             raise _SpecialEntryPolicyError(
                                 f"unsupported POSIX special entry type: {entry_path}"
                             )
