@@ -195,6 +195,31 @@ Before implementation, audit the current exported names and docs against these r
 
 The audit must produce a table of actual inconsistencies and proposed fixes. Documentation-only inconsistencies can be corrected without changing runtime behavior. Any runtime rename, signature change or deprecation requires a separate compatibility proposal and approval.
 
+## 7.1 Findings from the initial public API audit
+
+The following facts were verified against the current implementation and documentation:
+
+| Area | Verified contract / inconsistency | Disposition in this increment |
+|---|---|---|
+| Root binding | `resource_from_path()` automatically selects and binds a provider when materializing a root `Directory`. A child resource materialized with `parent=` inherits its provider through its ancestor. A manually constructed root requires one explicit provider binding. | Documented in the canonical workflow; no runtime change. |
+| Provider ownership | The provider is bound to the root Directory, resolved by descendants through their nearest ancestor, and closed/unbound by `close_provider()`. The provider context manager also closes it on exit. Active monitors prevent closure. | Retain existing ownership/lifecycle; examples close in `finally`. |
+| Instance versus module operations | Resource instance methods resolve the provider. Most low-level physical operation functions accept an explicit provider. `inspect_resource()`, `compare()` and `reconcile()` can resolve from the bound resource context. | README now distinguishes the two interfaces. |
+| Operations package description | The `fsresourcetree.operations` package docstring incorrectly stated that all physical operations require an explicit provider. | Corrected to describe low-level injection and provider-resolved instance/orchestration operations. |
+| Copy/move/rename documentation | The README said all three require an explicit provider, contradicting the implemented `File`/`Directory` instance methods. | Corrected and added parallel examples for both interfaces. |
+| Common workflow | The README described individual features but lacked a concise canonical sequence connecting bind, scan, query, inspect and compare. | Added a concise workflow and a runnable example. |
+| Result semantics | Discovery, query, inspection and comparison already have distinct typed result records. Query is model-only; inspection and comparison are live observations; scan is additive model materialization. | Reuse existing records; no generic envelope. |
+| Cache semantics | `inspect()` does not update `physical_profile`; `profile(update_cache=False)` is the explicit default. Queries read only already-cached profiles. | Demonstrated and covered by a regression test. |
+
+The implementation audit also confirms that the package has no need for a new facade class for the common workflow. A bound root Directory plus existing operation/result APIs is sufficient.
+
+## 7.2 Changes made from the audit
+
+- Updated the README's operation summary to include `set_ownership()`, distinguish instance methods from provider-injected module functions, and describe `Directory.scan()`, inspection and profile entry points accurately.
+- Corrected the operations package docstring so it no longer claims that every physical operation requires an explicit provider.
+- Added a canonical README workflow and `examples/high_level_workflow.py`.
+- Added `tests/test_high_level_workflow.py` to exercise the complete sequence, additive scan semantics, provider-free querying, typed observation results, comparison and the no-implicit-cache-update contract.
+- No runtime implementation, public signature, provider capability, monitor lifecycle or physical operation semantics changed.
+
 ## 8. Candidate first implementation increment
 
 The first implementation should be deliberately small and evidence-driven:
