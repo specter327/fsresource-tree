@@ -409,3 +409,25 @@ def test_monitor_shallow_snapshot_ignores_accepted_symbolic_links(tmp_path):
     finally:
         root.disable_monitor()
         provider.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX FIFO semantics")
+def test_monitor_shallow_snapshot_ignores_accepted_special_entries(tmp_path):
+    from fsresourcetree import SpecialEntry, SpecialEntryKind
+
+    physical, root, provider = make_root(tmp_path)
+    os.mkfifo(physical / "pipe")
+    try:
+        result = root.scan(recursive=False, special_entry_policy="accept")
+        assert len(result.discovered) == 1
+        entry = result.discovered[0]
+        assert isinstance(entry, SpecialEntry)
+        assert entry.kind is SpecialEntryKind.FIFO
+
+        monitor = root.enable_monitor(interval=60, recursive=False)
+        assert monitor.running
+        assert set(item[0] for item in monitor._snapshot.values()) == {root}
+        assert monitor._poll_once() == ()
+    finally:
+        root.disable_monitor()
+        provider.close()

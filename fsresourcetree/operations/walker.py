@@ -7,9 +7,10 @@ from collections.abc import Iterator
 from ..core.directory import Directory
 from ..core.file import File
 from ..core.symbolic_link import SymbolicLink
+from ..core.special_entry import SpecialEntry
 
 
-Resource = Directory | File | SymbolicLink
+Resource = Directory | File | SymbolicLink | SpecialEntry
 
 
 def walk(
@@ -24,8 +25,8 @@ def walk(
     depth are not visited or validated. This keeps bounded consumers from
     traversing unrelated deeper model branches.
     """
-    if not isinstance(resource, (Directory, File, SymbolicLink)):
-        raise TypeError("resource must be a Directory, File or SymbolicLink")
+    if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
+        raise TypeError("resource must be a Directory, File, SymbolicLink or SpecialEntry")
     if not isinstance(inverse, bool):
         raise TypeError("inverse must be a bool")
     if max_depth is not None and (
@@ -63,10 +64,10 @@ def walk(
             children = node.children
             child_ids: set[int] = set()
             for child in children:
-                if not isinstance(child, (Directory, File, SymbolicLink)):
+                if not isinstance(child, (Directory, File, SymbolicLink, SpecialEntry)):
                     raise TypeError(
-                        "filesystem hierarchies can contain only Directory, File "
-                        "or SymbolicLink resources"
+                        "filesystem hierarchies can contain only Directory, File or SymbolicLink resources, "
+                        "plus terminal SpecialEntry resources"
                     )
                 if id(child) in child_ids:
                     raise ValueError("duplicate child reference in filesystem hierarchy")

@@ -7,6 +7,7 @@ import unicodedata
 from ..core.directory import Directory
 from ..core.file import File
 from ..core.symbolic_link import SymbolicLink
+from ..core.special_entry import SpecialEntry
 from ..operations.walker import walk
 from ..query import (
     AllOf,
@@ -16,7 +17,7 @@ from ..query import (
     query_resources,
 )
 
-Resource = Directory | File | SymbolicLink
+Resource = Directory | File | SymbolicLink | SpecialEntry
 _QUERY_TYPES = (FieldPredicate, AllOf, AnyOf)
 _UNKNOWN_POLICIES = frozenset({"omit", "include", "error"})
 
@@ -132,7 +133,7 @@ def mermaid(
     query filtering uses the in-memory query API and retains ancestors as
     connectors. This function performs no filesystem or provider operations.
     """
-    if not isinstance(resource, (Directory, File, SymbolicLink)):
+    if not isinstance(resource, (Directory, File, SymbolicLink, SpecialEntry)):
         raise TypeError("resource must be a Directory, File or SymbolicLink")
     _validate_options(max_depth, query, unknown)
     nodes, _ = _visible_resources(
@@ -164,6 +165,12 @@ def mermaid(
             declaration = (
                 f'{identifier}[/"{_mermaid_label(label + " → " + node.target)}"/]'
             )
+        elif isinstance(node, SpecialEntry):
+            kind = "special_entry"
+            special_label = f"{label} [{node.kind.value}]"
+            if node.device_major is not None:
+                special_label += f" ({node.device_major}:{node.device_minor})"
+            declaration = f'{identifier}[["{_mermaid_label(special_label)}"]]'
         else:
             kind = "file"
             declaration = f'{identifier}["{_mermaid_label(label)}"]'
@@ -183,6 +190,7 @@ def mermaid(
         "    classDef directory fill:#e8f1ff,stroke:#4776b8,color:#172b4d;",
         "    classDef file fill:#edf7ed,stroke:#4d8b50,color:#183a1b;",
         "    classDef symbolic_link fill:#fff4df,stroke:#b7791f,color:#593b0c;",
+        "    classDef special_entry fill:#f2eaff,stroke:#7652a8,color:#35204d;"
     ]
     return "\n".join([
         "flowchart TD",

@@ -14,6 +14,7 @@ from resourcetree import Resource
 from .core.directory import Directory
 from .core.file import File
 from .core.symbolic_link import SymbolicLink
+from .core.special_entry import SpecialEntry, SpecialEntryKind
 from .core.tree import FSResourceTree
 from .factory import FilesystemResourceType, resource_from_path, validate_path
 from .providers import (
@@ -24,7 +25,7 @@ from .providers import (
     detect_runtime_platform,
 )
 from .profile import FilesystemProfile, PhysicalFileIdentity, PhysicalProfile
-from .serialization import SCHEMA_ID, SCHEMA_VERSION, filesystem_to_dict, filesystem_to_json
+from .serialization import SCHEMA_ID, SCHEMA_VERSION, SPECIAL_ENTRY_SCHEMA_VERSION, filesystem_to_dict, filesystem_to_json
 from .operations.hard_links import HardLinkGroup, hard_link_groups
 from .exceptions import (
     InvalidParentError, ResourceAlreadyRegisteredError, UnsupportedOperationError,
@@ -35,7 +36,7 @@ from .exceptions import (
 __version__ = "0.4.0"
 
 __all__ = [
-    "Resource", "File", "SymbolicLink", "Directory", "FSResourceTree",
+    "Resource", "File", "SymbolicLink", "SpecialEntry", "SpecialEntryKind", "Directory", "FSResourceTree",
     "FilesystemProvider", "LinuxProvider", "TermuxProvider", "WindowsProvider",
     "ProviderLoader", "detect_runtime_platform", "FilesystemProviderProtocol",
     "ProviderCapabilities", "PathAnchoring", "FinalEntryHandling",
@@ -43,7 +44,7 @@ __all__ = [
     "PhysicalProfile", "PhysicalFileIdentity",
     "HardLinkGroup", "hard_link_groups", "FilesystemProfile",
     "FilesystemResourceType", "resource_from_path", "validate_path",
-    "SCHEMA_ID", "SCHEMA_VERSION", "filesystem_to_dict", "filesystem_to_json",
+    "SCHEMA_ID", "SCHEMA_VERSION", "SPECIAL_ENTRY_SCHEMA_VERSION", "filesystem_to_dict", "filesystem_to_json",
     "operations", "scan", "compare", "reconcile", "ReconciliationResult", "ReconciliationError", "ComparisonResult", "ComparisonError",
     "ComparisonTypeConflict", "PhysicalEntryObservation", "readable", "writable",
     "executable", "copy", "move", "rename", "set_times", "set_permissions", "set_ownership", "ScanResult", "ScanEntryError",
