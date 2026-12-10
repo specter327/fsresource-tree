@@ -48,7 +48,8 @@ if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null 2>&1; then
     echo "Tag v$VERSION already exists locally." >&2
     exit 1
 fi
-if [[ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]]; then
+REMOTE_TAGS="$(git ls-remote --tags origin "refs/tags/v$VERSION")"
+if [[ -n "$REMOTE_TAGS" ]]; then
     echo "Tag v$VERSION already exists on origin." >&2
     exit 1
 fi
