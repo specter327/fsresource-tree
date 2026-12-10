@@ -153,13 +153,13 @@ The current provider computes some volume capabilities by probing the configured
 - Keep `require_provider_operation()` validating both declaration and callable implementation.
 - Do not infer capabilities from `platform` alone.
 - Do not change the behavior of existing operations as part of capability-model refactoring.
-- Do not weaken provider-root confinement, no-follow handling or race-resistance guarantees.
+- Do not weaken provider-root confinement or no-follow handling. Document the actual path-anchoring mechanism and its threat boundary without overclaiming race resistance.
 - Do not change `PhysicalProfile` or `FilesystemProfile` serialization as a side effect.
 - Do not change scan additive semantics, resource hierarchy behavior or polling.
 - Do not add direct file-content read/write/append/overwrite/stream/hash APIs.
 - Do not add filesystem mutations, provider calls or metadata refresh to capability inspection unless a separate reviewed design explicitly permits a safe probe.
 
-The first implementation increment should be limited to the capability contract and provider declarations. It must not implement new filesystem features.
+The first implementation increment is limited to the capability contract and provider declarations. It does not implement new filesystem features.
 
 The current `race_resistant` name is a compatibility concern: its implementation reports descriptor-relative mode, while the documented threat model explicitly excludes hostile concurrent renames of traversed directories. The design must decide whether to retain it as a deprecated compatibility field, replace it through an explicit public API version change, or introduce a more accurate mechanism field while preserving its current meaning. It must not silently redefine the boolean.
 
