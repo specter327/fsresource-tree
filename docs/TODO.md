@@ -151,11 +151,14 @@ Design proposal: `docs/design/tree-resource-representations.md` (PR #45). Text/M
 
 ### 8.8 — Provider capability evolution
 
-- [ ] Revisit `ProviderCapabilities` as new metadata, volume, resource-type and management features are proposed.
-- [ ] Prefer coherent, extensible capability groups over an unstructured collection of boolean flags.
-- [ ] Describe guarantees and limitations at the operation/feature level, including atomicity, identity guarantees and native metadata availability.
-- [ ] Keep runtime platform, filesystem format and individual capability support as distinct concepts.
-- [ ] Require every new capability to have provider contract tests and platform-specific validation.
+Design proposal: `docs/design/provider-capability-evolution.md` (branch `design/provider-capability-evolution`). This is a documentation-only contract proposal; implementation is blocked pending design review.
+
+- [x] Audit the current capability dimensions and identify the limits of provider-wide `race_resistant` and operation-name-only declarations.
+- [x] Define conceptual groups for operations, operation-specific guarantees, entry metadata, volume observations and resource-entry classification.
+- [x] Specify capability truth, observation timing, structural-provider compatibility and security boundaries.
+- [ ] Review the proposed typed representation and decide whether the public API change is additive or explicitly versioned.
+- [ ] Add contract tests before changing provider declarations; migrate capability groups incrementally.
+- [ ] Validate Linux, Windows and real Termux without changing existing operation semantics.
 
 ### Expansion constraints
 
