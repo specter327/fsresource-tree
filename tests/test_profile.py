@@ -1,4 +1,6 @@
 import os
+import stat
+from types import SimpleNamespace
 from datetime import datetime, timezone
 
 import pytest
@@ -194,3 +196,46 @@ def test_windows_profile_does_not_fabricate_posix_extended_metadata(tmp_path):
     assert "allocated_size" not in provider.capabilities.metadata_fields
     assert "metadata_change_time" not in provider.capabilities.metadata_fields
     assert "preferred_io_block_size" not in provider.capabilities.metadata_fields
+
+
+
+def test_profile_preserves_epoch_zero_birth_time_and_native_attributes(tmp_path, monkeypatch):
+    root = tmp_path / "sandbox"
+    root.mkdir()
+    model = Directory("root")
+    resource = File("epoch.bin", parent=model)
+    provider = FilesystemProvider(root, resource_root=model)
+    info = SimpleNamespace(
+        st_mode=stat.S_IFREG | 0o644,
+        st_size=0,
+        st_atime=1,
+        st_mtime=2,
+        st_ctime=3,
+        st_birthtime=0,
+        st_dev=1,
+        st_ino=2,
+        st_nlink=1,
+        st_flags=0x1234,
+        st_file_attributes=0,
+    )
+
+    if provider.path_anchoring is PathAnchoring.DESCRIPTOR_RELATIVE:
+        monkeypatch.setattr(provider, "_stat_relative", lambda relative: info)
+    else:
+        class FakePath:
+            def lstat(self):
+                return info
+
+        monkeypatch.setattr(provider, "resolve", lambda *args, **kwargs: FakePath())
+
+    observation = resource.profile()
+
+    assert observation.creation_time == datetime.fromtimestamp(0, timezone.utc)
+    assert observation.native_attributes == (
+        ("st_flags", 0x1234),
+        ("st_file_attributes", 0),
+    )
+    assert observation.to_dict()["native_attributes"] == {
+        "st_flags": 0x1234,
+        "st_file_attributes": 0,
+    }
