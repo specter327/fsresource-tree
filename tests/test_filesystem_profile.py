@@ -28,13 +28,16 @@ def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch)
         return original_open_directory(relative)
 
     monkeypatch.setattr(provider, "_open_directory_fd", tracked_open_directory)
-    expected = os.statvfs(nested)
+    expected_identity = nested.stat()
     original_fstatvfs = os.fstatvfs
     observed_descriptors = []
+    observed_volumes = []
 
     def checked_fstatvfs(descriptor):
         observed_descriptors.append(descriptor)
-        return original_fstatvfs(descriptor)
+        result = original_fstatvfs(descriptor)
+        observed_volumes.append(result)
+        return result
 
     def forbidden_statvfs(*args, **kwargs):
         raise AssertionError("descriptor-relative provider must not use path-based statvfs")
@@ -46,6 +49,8 @@ def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch)
 
     assert isinstance(observation, FilesystemProfile)
     assert observation.observed_at.tzinfo == timezone.utc
+    assert len(observed_volumes) == 1
+    expected = observed_volumes[0]
     assert observation.capacity_bytes == expected.f_blocks * expected.f_frsize
     assert observation.free_bytes == expected.f_bfree * expected.f_frsize
     assert observation.available_bytes == expected.f_bavail * expected.f_frsize
@@ -54,7 +59,7 @@ def test_posix_directory_filesystem_profile_maps_fstatvfs(tmp_path, monkeypatch)
     assert observation.available_blocks == expected.f_bavail
     assert observation.fragment_size_bytes == expected.f_frsize
     assert observation.preferred_io_block_size_bytes == expected.f_bsize
-    assert observation.device_id == nested.stat().st_dev
+    assert observation.device_id == expected_identity.st_dev
     assert (observation.mount_id is not None) == ("mount_id" in provider.capabilities.filesystem_fields)
     assert len(observed_descriptors) == 1
     assert opened_directories == [provider.relative_path(directory)]
