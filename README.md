@@ -93,7 +93,7 @@ Filesystem manipulation is within the package's scope. Permitted operation categ
 - Listing directory contents and materializing filesystem entries as `File` and `Directory` resources.
 - Other filesystem-management operations that do not read or write file contents.
 
-This defines the package boundary; it does **not** claim that every permitted operation is already implemented. The public physical-operation API provides `create()`, `exists()`, `delete()`, `copy()`, `move()`, `rename()`, GNU/Linux-only `set_times()`, and GNU/Linux x86_64-only `set_permissions()` (including modeled recursive deletion and explicit `purge()`). Logical `path()`, `walk()` and `find()` operate on the in-memory model. Path materialization is provided by `validate_path()` and `resource_from_path()`. Public recursive physical discovery is available through `operations.scan()` (also exported as `fsresourcetree.scan`). It is additive, reuses matching resources, supports exclusions and never follows links. Metadata profiling is available through `profile()`.
+This defines the package boundary; it does **not** claim that every permitted operation is already implemented. The public physical-operation API includes `create()`, `exists()`, `delete()`, `copy()`, `move()`, `rename()`, GNU/Linux-only `set_times()`, and GNU/Linux x86_64-only `set_permissions()` and `set_ownership()` (including modeled recursive deletion and explicit `purge()`). These are available as provider-resolved resource instance methods where applicable and as module-level operations for explicit provider injection. Logical `path()`, `walk()`, `find()` and `query_resources()` operate on the in-memory model. Path materialization is provided by `validate_path()` and `resource_from_path()`. Physical discovery is available through `Directory.scan()` or the lower-level `operations.scan(directory, provider=...)`. Read-only inspection is available through `resource.inspect()` / `inspect_resource()`; metadata profiling is available through `resource.profile()` or the lower-level `profile(resource, provider=...)`.
 
 The content boundary excludes APIs for reading, writing, appending, overwriting, streaming or hashing file contents. An opaque filesystem copy operation is a separate management operation explicitly permitted by the project: it transfers an entry without exposing its bytes to the caller or adding content-access methods to the resource model. Metadata profiling uses stat-style metadata only. Timestamp mutation is documented in [the set_times implementation contract](docs/set-times.md); POSIX permission mutation is documented in [the set_permissions contract](docs/set-permissions.md).
 
@@ -147,7 +147,15 @@ This distinction is intentional: paths are inputs to validation and filesystem o
 
 ### Physical copy, move and rename
 
-All three operations require an explicit provider and resource objects:
+For resources associated with a provider-bound Directory, instance methods are the ergonomic interface. They resolve the provider from the resource or its nearest ancestor:
+
+```python
+report.rename("annual-report")
+report.move(archive_directory)
+duplicate = report.copy(backup_directory, new_name="report-backup")
+```
+
+The module-level functions remain available when explicit dependency injection is required:
 
 ```python
 from fsresourcetree import copy, move, rename
@@ -157,7 +165,7 @@ move(report, archive_directory, provider=provider)
 duplicate = copy(report, backup_directory, provider=provider, new_name="report-backup")
 ```
 
-Move and rename preserve the resource UID and update the in-memory parent/name after the physical operation succeeds. Copy creates new resource identities. Directory copies reproduce the modeled subtree only; run `scan()` first if the model must reflect all physical descendants. Existing copy targets are refused rather than intentionally overwritten. File data is transferred internally by the provider; no bytes are returned and no file-content accessor is added. The local provider copies regular files and creates directories exclusively. Cross-volume moves are not converted into copy-and-delete operations. The current implementation does not promise an atomic transaction against hostile concurrent filesystem mutation; Windows remains path-based, and POSIX descriptor-relative operations still have the provider's documented concurrent-rename limitations.
+Both interfaces execute the same provider-backed operations and retain the same operation-specific guarantees and failure behavior. Move and rename preserve the resource UID and update the in-memory parent/name after the physical operation succeeds. Copy creates new resource identities. Directory copies reproduce the modeled subtree only; run `scan()` first if the model must reflect all physical descendants. Existing copy targets are refused rather than intentionally overwritten. File data is transferred internally by the provider; no bytes are returned and no file-content accessor is added. The local provider copies regular files and creates directories exclusively. Cross-volume moves are not converted into copy-and-delete operations. Source and destination must resolve to the same filesystem provider. The current implementation does not promise an atomic transaction against hostile concurrent filesystem mutation; Windows remains path-based, and POSIX descriptor-relative operations still have the provider's documented concurrent-rename limitations.
 
 ### Resource instance methods
 
