@@ -67,7 +67,7 @@ def main() -> None:
             code = (
                 "from importlib import metadata; import fsresourcetree as package; "
                 f"assert metadata.version('fsresource-tree') == {expected_version!r}; "
-                "from fsresourcetree import Directory, File, FSResourceTree; "
+                "from fsresourcetree import Directory, File, FSResourceTree, SpecialEntry, SpecialEntryKind, MountBoundary, filesystem_to_dict; "
                 "root = Directory('root'); File('sample', extension='txt', parent=root); "
                 "tree = FSResourceTree(roots=[root]); "
                 "assert isinstance(FSResourceTree.from_dict(tree.to_dict()), FSResourceTree); "
