@@ -99,7 +99,9 @@ def run_inventory(target: Path) -> int:
         print(f"Error de inventario: {error}", file=sys.stderr)
         return 2
     finally:
-        if root is not None:
+        # The provider context manager closes and may unbind the provider.
+        # Only call close_provider when the resource still has one bound.
+        if root is not None and root.filesystem_provider is not None:
             root.close_provider()
 
 
