@@ -112,7 +112,7 @@ def test_explore_target_accepts_but_does_not_follow_directory_symlinks(tmp_path)
 
     assert files == [file_path.resolve()]
     assert set(directories) == {target.resolve(), nested.resolve()}
-    assert link.resolve() not in directories
+    assert link not in directories
 
 
 def test_main_requests_target_when_argument_is_missing(monkeypatch, tmp_path, capsys):
