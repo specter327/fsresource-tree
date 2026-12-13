@@ -22,13 +22,7 @@ import sys
 from pathlib import Path
 import typing
 
-<<<<<<< HEAD
-from fsresourcetree import Directory, ScanResult, resource_from_path
-
-
-=======
 # Construccion de funciones
->>>>>>> 07c6b91 (Actualizacion manual)
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line argument parser."""
     parser = argparse.ArgumentParser(
@@ -87,27 +81,7 @@ def resolve_target(value: str) -> Path:
 
     return target
 
-<<<<<<< HEAD
-
-def explore_target(target: Path) -> ScanResult:
-    resource = resource_from_path(target)
-    if not isinstance(resource, Directory):
-        raise TypeError("el objetivo no es un directorio")
-
-    try:
-        return resource.scan(
-            recursive=True,
-            symlink_policy="accept",
-            on_error="skip",
-            special_entry_policy="skip",
-        )
-    finally:
-        resource.close_provider()
-
-
-=======
 # Ejecucion principal
->>>>>>> 07c6b91 (Actualizacion manual)
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
@@ -124,18 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
 
-    try:
-        result = explore_target(target)
-    except (OSError, RuntimeError, TypeError, ValueError) as exc:
-        parser.error(f"no se pudo explorar el objetivo: {exc}")
-
     print(f"Directorio objetivo: {target}")
-    print(f"Entradas examinadas: {result.examined_count}")
-    print(f"Recursos descubiertos: {len(result.discovered)}")
-    print(f"Recursos reutilizados: {len(result.reused)}")
-    print(f"Entradas omitidas: {len(result.skipped)}")
-    print(f"Errores: {len(result.errors)}")
-    print(f"Exploración completa: {'sí' if result.completed else 'no'}")
     return 0
 
 def explore_target(self, directory: str) -> typing.Tuple[list, list]: ...
