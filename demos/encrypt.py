@@ -1,26 +1,28 @@
 #!/usr/bin/env python3
 # Parametros
 # --target <str>: 
-# 	Recurso tipo directorio objetivo para la encriptacion recursiva
+# \tRecurso tipo directorio objetivo para la encriptacion recursiva
 #   Si no se especifica, debe solicitarse en tiempo de ejecucion mediante interfaz CLI
 
 # Algoritmo:
 # 1. Resolucion de objetivo:
-# 	1.1 Resolucion de ruta absoluta
-#	1.2 Resolucion de enlace simbolico (si aplica)
-# 	1.3 Verifica la existencia del recurso - Debe existir
-# 	1.4 Evalua el tipo del recurso - Debe ser una carpeta
+# \t1.1 Resolucion de ruta absoluta
+#\t1.2 Resolucion de enlace simbolico (si aplica)
+# \t1.3 Verifica la existencia del recurso - Debe existir
+# \t1.4 Evalua el tipo del recurso - Debe ser una carpeta
 #   1.5 Establece la carpeta objetivo
 #
 # 2. Exploracion recursiva
-# 	2.1 Exploracion de carpeta objetivo
-#	2.2 Establecimiento de archivos objetivos (lista de rutas absolutas)
+# \t2.1 Exploracion de carpeta objetivo
+#\t2.2 Establecimiento de archivos objetivos (lista de rutas absolutas)
 
 # Importacion de librerias
 import argparse
 import sys
 from pathlib import Path
 import typing
+
+from fsresourcetree import Directory, File, resource_from_path
 
 # Construccion de funciones
 def build_parser() -> argparse.ArgumentParser:
@@ -81,6 +83,38 @@ def resolve_target(value: str) -> Path:
 
     return target
 
+
+def explore_target(directory: Path) -> typing.Tuple[list[Path], list[Path]]:
+    resource = resource_from_path(directory)
+    if not isinstance(resource, Directory):
+        raise TypeError("el objetivo no es un directorio")
+
+    try:
+        resource.scan(
+            recursive=True,
+            symlink_policy="accept",
+            on_error="skip",
+            special_entry_policy="skip",
+        )
+
+        files = []
+        directories = [Path(directory).resolve()]
+
+        stack = [(resource, Path(directory).resolve())]
+        while stack:
+            current, current_path = stack.pop()
+            for child in current.children:
+                if isinstance(child, Directory):
+                    child_path = current_path / child.name
+                    directories.append(child_path)
+                    stack.append((child, child_path))
+                elif isinstance(child, File):
+                    files.append(current_path / child.filename())
+
+        return files, directories
+    finally:
+        resource.close_provider()
+
 # Ejecucion principal
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
@@ -99,9 +133,16 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(str(exc))
 
     print(f"Directorio objetivo: {target}")
+
+    try:
+        files, directories = explore_target(target)
+    except (OSError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
+
+    print(f"Archivos objetivo: {len(files)}")
+    print(f"Directorios objetivo: {len(directories)}")
     return 0
 
-def explore_target(self, directory: str) -> typing.Tuple[list, list]: ...
 
 if __name__ == "__main__":
     raise SystemExit(main())
