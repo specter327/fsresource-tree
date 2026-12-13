@@ -1,6 +1,6 @@
 import pytest
 
-from demos.encrypt import parse_arguments, resolve_target
+from demos.encrypt import main, parse_arguments, resolve_target
 
 
 def test_parse_arguments_accepts_target():
@@ -13,6 +13,12 @@ def test_parse_arguments_leaves_target_optional():
     arguments = parse_arguments([])
 
     assert arguments.target is None
+
+
+def test_parse_arguments_uses_sys_argv_by_default(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["encrypt.py", "--target", "/tmp/resources"])
+
+    assert parse_arguments().target == "/tmp/resources"
 
 
 def test_parse_arguments_rejects_unknown_arguments():
@@ -67,3 +73,29 @@ def test_resolve_target_rejects_regular_file(tmp_path):
 def test_resolve_target_rejects_empty_path():
     with pytest.raises(ValueError, match="no puede estar vacía"):
         resolve_target("   ")
+
+
+def test_main_requests_target_when_argument_is_missing(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr("builtins.input", lambda _: str(tmp_path))
+
+    assert main([]) == 0
+    assert str(tmp_path.resolve()) in capsys.readouterr().out
+
+
+def test_main_uses_target_argument_without_prompting(monkeypatch, tmp_path, capsys):
+    def unexpected_prompt(_):
+        pytest.fail("input() must not be called when --target is supplied")
+
+    monkeypatch.setattr("builtins.input", unexpected_prompt)
+
+    assert main(["--target", str(tmp_path)]) == 0
+    assert str(tmp_path.resolve()) in capsys.readouterr().out
+
+
+def test_main_rejects_empty_interactive_target(monkeypatch):
+    monkeypatch.setattr("builtins.input", lambda _: " ")
+
+    with pytest.raises(SystemExit) as exc_info:
+        main([])
+
+    assert exc_info.value.code == 2
