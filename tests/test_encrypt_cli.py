@@ -1,7 +1,7 @@
 import pytest
 
 from demos.encrypt import explore_target, main, parse_arguments, resolve_target
-from fsresourcetree import SymbolicLink
+from fsresourcetree import Directory, File
 
 
 def test_parse_arguments_accepts_target():
@@ -90,18 +90,11 @@ def test_explore_target_scans_recursively_and_accepts_symlinks(tmp_path):
     except (NotImplementedError, OSError):
         pytest.skip("symbolic links are not available on this platform")
 
-    result = explore_target(target)
+    files, directories = explore_target(target)
 
-    assert result.examined_count == 3
-    assert result.completed is True
-    assert any(isinstance(resource, SymbolicLink) for resource in result.discovered)
-    assert any(resource.name == "resource" for resource in result.discovered)
-    assert not any(
-        getattr(resource, "name", None) == "resource.txt"
-        and getattr(resource, "parent", None) is not None
-        and resource.parent.name == "nested-link"
-        for resource in result.discovered
-    )
+    assert files == [(nested / "resource.txt").resolve()]
+    assert directories == [target.resolve(), nested.resolve()]
+    assert all(path.is_absolute() for path in files + directories)
 
 
 def test_main_requests_target_when_argument_is_missing(monkeypatch, tmp_path, capsys):
