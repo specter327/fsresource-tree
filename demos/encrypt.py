@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 # Parametros
-# --target <str>: Recurso tipo directorio objetivo para la encriptacion recursiva
+# --target <str>: 
+# 	Recurso tipo directorio objetivo para la encriptacion recursiva
+#   Si no se especifica, debe solicitarse en tiempo de ejecucion mediante interfaz CLI
 
 # Algoritmo:
 # 1. Resolucion de objetivo:
