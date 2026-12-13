@@ -71,7 +71,7 @@ def resolve_target(value: str) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    arguments = parser.parse_args(sys.argv[1:] if argv is None else argv)
+    arguments = parse_arguments(argv)
 
     target_value = arguments.target
     if target_value is None:
