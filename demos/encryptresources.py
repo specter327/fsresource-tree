@@ -202,7 +202,8 @@ def encrypt_selected_file(target: Path) -> int:
         source_size = canonical_source.stat().st_size
         secret = load_or_create_key(key_path)
 
-        with Manager(key=secret) as manager:
+        manager = Manager(key=secret)
+        try:
             manager.encrypt(str(canonical_source), str(encrypted))
             encrypted_digest = sha256_file(encrypted)
 
@@ -211,6 +212,8 @@ def encrypt_selected_file(target: Path) -> int:
                 manager.decrypt(str(encrypted), str(restored))
                 restored_digest = sha256_file(restored)
                 restored_size = restored.stat().st_size
+        finally:
+            manager.close()
 
         source_digest_after = sha256_file(canonical_source)
         if source_digest_before != source_digest_after:
