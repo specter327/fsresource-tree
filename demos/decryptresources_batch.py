@@ -42,6 +42,8 @@ def load_batch_manifest(path: Path) -> tuple[dict, list[dict]]:
     if path.is_symlink() or not path.is_file():
         raise ValueError("El manifiesto debe ser un archivo regular, no un enlace simbólico.")
     payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("El manifiesto debe contener un objeto JSON.")
     if payload.get("format") != "fsresource-tree-encryption-batch-v1":
         raise ValueError("Formato de manifiesto no compatible.")
     results = payload.get("results")
@@ -101,6 +103,10 @@ def restore_batch(manifest_path: Path, key_path: Path, destination: Path) -> int
     if is_within(key_path, destination) or is_within(key_path, encrypted_root):
         raise ValueError("La clave debe permanecer fuera del destino y del lote cifrado.")
 
+    report_path = destination / "encryptresources.restore.manifest.json"
+    if report_path.exists() or report_path.is_symlink():
+        raise FileExistsError(f"El informe de restauración ya existe: {report_path}")
+
     planned: list[tuple[dict, Path, Path]] = []
     seen_outputs: set[Path] = set()
     for record in records:
@@ -113,8 +119,19 @@ def restore_batch(manifest_path: Path, key_path: Path, destination: Path) -> int
         if output in seen_outputs:
             raise ValueError(f"Dos registros apuntan al mismo destino: {output}")
         seen_outputs.add(output)
-        if encrypted.is_symlink() or not encrypted.is_file():
+        # Reject symlinked path components, not just a symlink at the leaf.
+        current = encrypted_root
+        for part in encrypted_relative.parts:
+            current = current / part
+            if current.is_symlink():
+                raise ValueError(f"El árbol cifrado contiene un enlace simbólico: {current}")
+        if not encrypted.is_file():
             raise FileNotFoundError(f"Archivo cifrado ausente o no regular: {encrypted}")
+        current = destination
+        for part in restored_relative.parts[:-1]:
+            current = current / part
+            if current.is_symlink():
+                raise ValueError(f"El destino contiene un directorio simbólico: {current}")
         if output.exists() or output.is_symlink():
             raise FileExistsError(f"El destino ya existe; no se sobrescribirá: {output}")
         planned.append((record, encrypted, output))
@@ -143,6 +160,8 @@ def restore_batch(manifest_path: Path, key_path: Path, destination: Path) -> int
                     raise ValueError("El SHA-256 del archivo cifrado no coincide con el manifiesto.")
 
                 output.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                if not is_within(output.parent.resolve(strict=True), destination):
+                    raise ValueError("Un directorio de destino escapa de la raíz de restauración.")
                 with tempfile.TemporaryDirectory(
                     prefix="fsresource-tree-restore-", dir=output.parent
                 ) as temporary_directory:
@@ -182,7 +201,6 @@ def restore_batch(manifest_path: Path, key_path: Path, destination: Path) -> int
 
     restored_count = sum(item["status"] == "restored" for item in results)
     error_count = len(results) - restored_count
-    report_path = destination / "encryptresources.restore.manifest.json"
     report = {
         "format": "fsresource-tree-restore-batch-v1",
         "source_manifest": str(manifest_path),
@@ -192,8 +210,6 @@ def restore_batch(manifest_path: Path, key_path: Path, destination: Path) -> int
         "encrypted_files_modified_or_deleted": 0,
         "results": results,
     }
-    if report_path.exists() or report_path.is_symlink():
-        raise FileExistsError(f"El informe de restauración ya existe: {report_path}")
     descriptor = os.open(report_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
         json.dump(report, stream, ensure_ascii=False, indent=2)
@@ -216,7 +232,9 @@ def main() -> int:
         f"Manifiesto del lote [{DEFAULT_MANIFEST.expanduser()}]: "
     ).strip()
     manifest_path = Path(manifest_input).expanduser() if manifest_input else DEFAULT_MANIFEST.expanduser()
-    manifest_path = manifest_path.resolve(strict=True)
+    manifest_path = manifest_path.absolute()
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"No existe el manifiesto: {manifest_path}")
 
     key_input = input(f"Archivo de clave [{DEFAULT_KEY.expanduser()}]: ").strip()
     key_path = Path(key_input).expanduser() if key_input else DEFAULT_KEY.expanduser()
