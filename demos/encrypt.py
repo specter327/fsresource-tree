@@ -1,17 +1,34 @@
 #!/usr/bin/env python3
-"""CLI entry point for the recursive resource-encryption demo.
+# Parametros
+# --target <str>: 
+# 	Recurso tipo directorio objetivo para la encriptacion recursiva
+#   Si no se especifica, debe solicitarse en tiempo de ejecucion mediante interfaz CLI
 
-This module currently handles argument reception and target-directory
-validation. Resource discovery and encryption are implemented separately.
-"""
+# Algoritmo:
+# 1. Resolucion de objetivo:
+# 	1.1 Resolucion de ruta absoluta
+#	1.2 Resolucion de enlace simbolico (si aplica)
+# 	1.3 Verifica la existencia del recurso - Debe existir
+# 	1.4 Evalua el tipo del recurso - Debe ser una carpeta
+#   1.5 Establece la carpeta objetivo
+#
+# 2. Exploracion recursiva
+# 	2.1 Exploracion de carpeta objetivo
+#	2.2 Establecimiento de archivos objetivos (lista de rutas absolutas)
 
+# Importacion de librerias
 import argparse
 import sys
 from pathlib import Path
+import typing
 
+<<<<<<< HEAD
 from fsresourcetree import Directory, ScanResult, resource_from_path
 
 
+=======
+# Construccion de funciones
+>>>>>>> 07c6b91 (Actualizacion manual)
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line argument parser."""
     parser = argparse.ArgumentParser(
@@ -70,6 +87,7 @@ def resolve_target(value: str) -> Path:
 
     return target
 
+<<<<<<< HEAD
 
 def explore_target(target: Path) -> ScanResult:
     resource = resource_from_path(target)
@@ -87,6 +105,9 @@ def explore_target(target: Path) -> ScanResult:
         resource.close_provider()
 
 
+=======
+# Ejecucion principal
+>>>>>>> 07c6b91 (Actualizacion manual)
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
@@ -117,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Exploración completa: {'sí' if result.completed else 'no'}")
     return 0
 
+def explore_target(self, directory: str) -> typing.Tuple[list, list]: ...
 
 if __name__ == "__main__":
     raise SystemExit(main())
