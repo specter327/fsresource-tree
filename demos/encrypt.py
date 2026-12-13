@@ -141,6 +141,17 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Archivos objetivo: {len(files)}")
     print(f"Directorios objetivo: {len(directories)}")
+
+    print("="*10)
+    print("Archivos:")
+    for file in files:
+    	print(file)
+
+    print("="*10)
+    print("Directorios:")
+    for directory in directories:
+    	print(directory)
+
     return 0
 
 
