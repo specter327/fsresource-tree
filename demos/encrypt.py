@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 import typing
 
+from fsresourcetree import Directory, File, resource_from_path
+
 # Construccion de funciones
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line argument parser."""
@@ -101,7 +103,37 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Directorio objetivo: {target}")
     return 0
 
-def explore_target(self, directory: str) -> typing.Tuple[list, list]: ...
+def explore_target(directory: str | Path) -> typing.Tuple[list[Path], list[Path]]:
+    resource = resource_from_path(directory)
+    if not isinstance(resource, Directory):
+        resource.close_provider()
+        raise TypeError("el objetivo no es un directorio")
+
+    try:
+        resource.scan(
+            recursive=True,
+            symlink_policy="accept",
+            on_error="skip",
+            special_entry_policy="skip",
+        )
+
+        files = []
+        directories = [Path(resource.path()).absolute()]
+        pending = [resource]
+
+        while pending:
+            current = pending.pop()
+            for child in current.children:
+                child_path = Path(child.path()).absolute()
+                if isinstance(child, Directory):
+                    directories.append(child_path)
+                    pending.append(child)
+                elif isinstance(child, File):
+                    files.append(child_path)
+
+        return files, directories
+    finally:
+        resource.close_provider()
 
 if __name__ == "__main__":
     raise SystemExit(main())
