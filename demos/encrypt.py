@@ -9,7 +9,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from fsresourcetree import ScanResult, resource_from_path
+from fsresourcetree import Directory, ScanResult, resource_from_path
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -73,10 +73,10 @@ def resolve_target(value: str) -> Path:
 
 def explore_target(target: Path) -> ScanResult:
     resource = resource_from_path(target)
-    try:
-        if not hasattr(resource, "scan"):
-            raise TypeError("el objetivo no es un directorio")
+    if not isinstance(resource, Directory):
+        raise TypeError("el objetivo no es un directorio")
 
+    try:
         return resource.scan(
             recursive=True,
             symlink_policy="accept",
