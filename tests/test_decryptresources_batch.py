@@ -73,3 +73,31 @@ def test_load_batch_manifest_rejects_symlink(tmp_path):
 
     with pytest.raises(ValueError, match="enlace simbólico"):
         load_batch_manifest(link)
+
+
+def test_load_batch_manifest_normalizes_uppercase_sha256(tmp_path):
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "format": "fsresource-tree-encryption-batch-v1",
+                "results": [
+                    {
+                        "status": "verified",
+                        "verified": True,
+                        "source_relative_path": "file.txt",
+                        "encrypted_relative_path": "file.txt.enc",
+                        "source_size": 1,
+                        "source_sha256": "A" * 64,
+                        "encrypted_sha256": "B" * 64,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    _, records = load_batch_manifest(manifest)
+
+    assert records[0]["source_sha256"] == "a" * 64
+    assert records[0]["encrypted_sha256"] == "b" * 64

@@ -58,11 +58,23 @@ def load_batch_manifest(path: Path) -> tuple[dict, list[dict]]:
             safe_relative_path(item.get("encrypted_relative_path"))
             digest = item.get("encrypted_sha256")
             source_digest = item.get("source_sha256")
-            if not isinstance(digest, str) or len(digest) != 64:
+            if (
+                not isinstance(digest, str)
+                or len(digest) != 64
+                or any(character not in "0123456789abcdefABCDEF" for character in digest)
+            ):
                 raise ValueError("SHA-256 cifrado inválido en el manifiesto.")
-            if not isinstance(source_digest, str) or len(source_digest) != 64:
+            if (
+                not isinstance(source_digest, str)
+                or len(source_digest) != 64
+                or any(character not in "0123456789abcdefABCDEF" for character in source_digest)
+            ):
                 raise ValueError("SHA-256 original inválido en el manifiesto.")
-            if not isinstance(item.get("source_size"), int) or item["source_size"] < 0:
+            # Normalize accepted hexadecimal digests because hashlib.hexdigest()
+            # always returns lowercase; this avoids rejecting valid uppercase manifests.
+            item["encrypted_sha256"] = digest.lower()
+            item["source_sha256"] = source_digest.lower()
+            if type(item.get("source_size")) is not int or item["source_size"] < 0:
                 raise ValueError("Tamaño original inválido en el manifiesto.")
             verified.append(item)
     return payload, verified
