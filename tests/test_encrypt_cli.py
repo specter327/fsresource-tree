@@ -1,7 +1,6 @@
 import pytest
 
 from demos.encrypt import explore_target, main, parse_arguments, resolve_target
-from fsresourcetree import SymbolicLink
 
 
 def test_parse_arguments_accepts_target():
@@ -78,11 +77,30 @@ def test_resolve_target_rejects_empty_path():
         resolve_target("   ")
 
 
-def test_explore_target_scans_recursively_and_accepts_symlinks(tmp_path):
+def test_explore_target_returns_absolute_file_and_directory_paths(tmp_path):
     target = tmp_path / "target"
     nested = target / "nested"
     nested.mkdir(parents=True)
-    (nested / "resource.txt").write_text("data", encoding="utf-8")
+    file_path = nested / "resource.txt"
+    file_path.write_text("data", encoding="utf-8")
+    root_file = target / "root.txt"
+    root_file.write_text("root", encoding="utf-8")
+
+    files, directories = explore_target(target)
+
+    assert isinstance(files, list)
+    assert isinstance(directories, list)
+    assert set(files) == {file_path.resolve(), root_file.resolve()}
+    assert set(directories) == {target.resolve(), nested.resolve()}
+    assert all(path.is_absolute() for path in files + directories)
+
+
+def test_explore_target_accepts_but_does_not_follow_directory_symlinks(tmp_path):
+    target = tmp_path / "target"
+    nested = target / "nested"
+    nested.mkdir(parents=True)
+    file_path = nested / "resource.txt"
+    file_path.write_text("data", encoding="utf-8")
     link = target / "nested-link"
 
     try:
@@ -90,25 +108,20 @@ def test_explore_target_scans_recursively_and_accepts_symlinks(tmp_path):
     except (NotImplementedError, OSError):
         pytest.skip("symbolic links are not available on this platform")
 
-    result = explore_target(target)
+    files, directories = explore_target(target)
 
-    assert result.examined_count == 3
-    assert result.completed is True
-    assert any(isinstance(resource, SymbolicLink) for resource in result.discovered)
-    assert any(resource.name == "resource" for resource in result.discovered)
-    assert not any(
-        getattr(resource, "name", None) == "resource.txt"
-        and getattr(resource, "parent", None) is not None
-        and resource.parent.name == "nested-link"
-        for resource in result.discovered
-    )
+    assert files == [file_path.resolve()]
+    assert set(directories) == {target.resolve(), nested.resolve()}
+    assert link.resolve() not in directories
 
 
 def test_main_requests_target_when_argument_is_missing(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr("builtins.input", lambda _: str(tmp_path))
 
     assert main([]) == 0
-    assert str(tmp_path.resolve()) in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert str(tmp_path.resolve()) in output
+    assert "Archivos objetivo: 0" in output
 
 
 def test_main_uses_target_argument_without_prompting(monkeypatch, tmp_path, capsys):
