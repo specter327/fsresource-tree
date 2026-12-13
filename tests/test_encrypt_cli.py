@@ -37,7 +37,9 @@ def test_resolve_target_returns_absolute_directory(tmp_path):
 
 
 def test_resolve_target_expands_home_directory(monkeypatch, tmp_path):
+    # pathlib uses HOME on POSIX and USERPROFILE on Windows.
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     target_dir = tmp_path / "resources"
     target_dir.mkdir()
 
