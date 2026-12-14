@@ -1,496 +1,1748 @@
-Directorio objetivo: /home/specter/Escritorio/GitHub/bmc
-Archivos objetivo: 259
-Directorios objetivo: 156
+Antes del cifrado:
+"
+specter@s-desktop:~/Escritorio/target$ cp ~/Escritorio/GitHub/DataValue/ . -r
+specter@s-desktop:~/Escritorio/target$ cp ~/Escritorio/GitHub/bmc/ . -r
+specter@s-desktop:~/Escritorio/target$ tree ./ -h
+[4.0K]  ./
+├── [4.0K]  bmc
+│   ├── [8.7K]  bmc_o.py
+│   ├── [ 11K]  bmc_s.py
+│   ├── [3.0K]  create_task.py
+│   ├── [4.0K]  docs
+│   │   ├── [ 17K]  application-architecture.md
+│   │   ├── [4.2K]  bmc-o.md
+│   │   ├── [6.0K]  capability-source.md
+│   │   ├── [1.5K]  compatibility.md
+│   │   ├── [3.3K]  discovery.md
+│   │   ├── [ 348]  entities.md
+│   │   ├── [ 153]  identity.md
+│   │   ├── [4.3K]  knowledge-source.md
+│   │   ├── [ 293]  legal-advise.md
+│   │   ├── [2.1K]  profile.md
+│   │   └── [  39]  terminology.md
+│   ├── [ 15K]  log.tmp
+│   ├── [ 249]  modules.json
+│   ├── [2.2K]  README.md
+│   ├── [  63]  requirements.txt
+│   ├── [4.0K]  src
+│   │   ├── [ 16K]  capability_source.py
+│   │   ├── [ 727]  contracts.py
+│   │   ├── [8.0K]  entity.py
+│   │   ├── [9.3K]  knowledge_source.py
+│   │   ├── [ 304]  module_contract.py
+│   │   ├── [4.0K]  modules
+│   │   │   ├── [3.5K]  get.py
+│   │   │   └── [4.0K]  __pycache__
+│   │   │       └── [4.8K]  get.cpython-312.pyc
+│   │   ├── [5.8K]  profile_collector.py
+│   │   ├── [4.0K]  __pycache__
+│   │   │   ├── [ 19K]  capability_source.cpython-312.pyc
+│   │   │   ├── [ 14K]  entity.cpython-312.pyc
+│   │   │   ├── [ 13K]  knowledge_source.cpython-312.pyc
+│   │   │   ├── [ 624]  module_contract.cpython-312.pyc
+│   │   │   └── [8.4K]  profile_collector.cpython-312.pyc
+│   │   ├── [1001]  types.py
+│   │   └── [ 715]  utils.py
+│   └── [4.0K]  tests
+│       ├── [4.0K]  __pycache__
+│       │   ├── [8.8K]  test_capability_source.cpython-312.pyc
+│       │   ├── [8.5K]  test_entity.cpython-312.pyc
+│       │   └── [ 14K]  test_knowledge_source.cpython-312.pyc
+│       ├── [ 10K]  test_capability_source.py
+│       ├── [4.2K]  test_entity.py
+│       └── [6.6K]  test_knowledge_source.py
+└── [4.0K]  DataValue
+    ├── [4.0K]  datavalue
+    │   ├── [4.0K]  classes
+    │   │   ├── [ 24K]  complex_data.py
+    │   │   ├── [   1]  __init__.py
+    │   │   ├── [ 11K]  primitive_data.py
+    │   │   └── [4.0K]  __pycache__
+    │   │       ├── [ 25K]  complex_data.cpython-312.pyc
+    │   │       ├── [ 168]  __init__.cpython-312.pyc
+    │   │       └── [ 13K]  primitive_data.cpython-312.pyc
+    │   ├── [4.0K]  exceptions
+    │   │   ├── [1.6K]  __init__.py
+    │   │   └── [4.0K]  __pycache__
+    │   │       └── [2.9K]  __init__.cpython-312.pyc
+    │   ├── [ 189]  __init__.py
+    │   └── [4.0K]  __pycache__
+    │       └── [ 346]  __init__.cpython-312.pyc
+    ├── [4.0K]  datavalue.egg-info
+    │   ├── [   1]  dependency_links.txt
+    │   ├── [1.7K]  PKG-INFO
+    │   ├── [ 311]  SOURCES.txt
+    │   └── [  10]  top_level.txt
+    ├── [4.0K]  dist
+    │   ├── [ 11K]  datavalue-0.1.21-py3-none-any.whl
+    │   └── [10.0K]  datavalue-0.1.21.tar.gz
+    ├── [4.0K]  docs
+    │   ├── [   0]  capabilities.md
+    │   ├── [4.0K]  classes
+    │   │   ├── [5.0K]  complex.md
+    │   │   └── [5.0K]  primitive.md
+    │   ├── [4.0K]  demostrations
+    │   │   ├── [ 136]  index.md
+    │   │   ├── [ 38K]  Pasted image 20261029020829.png
+    │   │   ├── [ 74K]  Pasted image 20261029021431.png
+    │   │   ├── [ 53K]  Pasted image 20261029021545.png
+    │   │   ├── [ 59K]  Pasted image 20261029021739.png
+    │   │   ├── [ 49K]  Pasted image 20261029022230.png
+    │   │   ├── [ 72K]  Pasted image 20261029022425.png
+    │   │   ├── [108K]  Pasted image 20261029023721.png
+    │   │   ├── [ 35K]  Pasted image 20261029023836.png
+    │   │   ├── [2.1K]  use-case-complex-data.md
+    │   │   └── [1.8K]  use-case-primitive-data.md
+    │   ├── [   0]  limitations.md
+    │   ├── [1.3K]  todo.md
+    │   ├── [ 889]  use-cases.md
+    │   └── [   0]  what-is.md
+    ├── [ 418]  pyproject.toml
+    ├── [ 11K]  README.md
+    ├── [4.0K]  scripts
+    │   └── [4.0K]  pypi
+    │       ├── [2.8K]  publish.sh
+    │       └── [ 250]  upgrade.sh
+    └── [4.0K]  tests
+        ├── [7.2K]  ComplexData_test.py
+        ├── [10.0K]  datavalue_positional.py
+        ├── [4.3K]  example_positional.py
+        └── [2.2K]  PrimitiveData_test.py
+
+24 directories, 81 files
+specter@s-desktop:~/Escritorio/target$ 
+"
+
+Despues del cifrado:
+"
+specter@s-desktop:~/Escritorio/target$ tree ./ -h
+[4.0K]  ./
+├── [4.0K]  bmc
+│   ├── [8.7K]  bmc_o.py.fscrypt
+│   ├── [ 11K]  bmc_s.py.fscrypt
+│   ├── [3.1K]  create_task.py.fscrypt
+│   ├── [4.0K]  docs
+│   │   ├── [ 17K]  application-architecture.md.fscrypt
+│   │   ├── [4.2K]  bmc-o.md.fscrypt
+│   │   ├── [6.0K]  capability-source.md.fscrypt
+│   │   ├── [1.6K]  compatibility.md.fscrypt
+│   │   ├── [3.3K]  discovery.md.fscrypt
+│   │   ├── [ 394]  entities.md.fscrypt
+│   │   ├── [ 199]  identity.md.fscrypt
+│   │   ├── [4.4K]  knowledge-source.md.fscrypt
+│   │   ├── [ 339]  legal-advise.md.fscrypt
+│   │   ├── [2.2K]  profile.md.fscrypt
+│   │   └── [  85]  terminology.md.fscrypt
+│   ├── [ 15K]  log.tmp.fscrypt
+│   ├── [ 295]  modules.json.fscrypt
+│   ├── [2.2K]  README.md.fscrypt
+│   ├── [ 109]  requirements.txt.fscrypt
+│   ├── [4.0K]  src
+│   │   ├── [ 16K]  capability_source.py.fscrypt
+│   │   ├── [ 773]  contracts.py.fscrypt
+│   │   ├── [8.1K]  entity.py.fscrypt
+│   │   ├── [9.4K]  knowledge_source.py.fscrypt
+│   │   ├── [ 350]  module_contract.py.fscrypt
+│   │   ├── [4.0K]  modules
+│   │   │   ├── [3.5K]  get.py.fscrypt
+│   │   │   └── [4.0K]  __pycache__
+│   │   │       └── [4.9K]  get.cpython-312.pyc.fscrypt
+│   │   ├── [5.8K]  profile_collector.py.fscrypt
+│   │   ├── [4.0K]  __pycache__
+│   │   │   ├── [ 19K]  capability_source.cpython-312.pyc.fscrypt
+│   │   │   ├── [ 14K]  entity.cpython-312.pyc.fscrypt
+│   │   │   ├── [ 13K]  knowledge_source.cpython-312.pyc.fscrypt
+│   │   │   ├── [ 670]  module_contract.cpython-312.pyc.fscrypt
+│   │   │   └── [8.4K]  profile_collector.cpython-312.pyc.fscrypt
+│   │   ├── [1.0K]  types.py.fscrypt
+│   │   └── [ 761]  utils.py.fscrypt
+│   └── [4.0K]  tests
+│       ├── [4.0K]  __pycache__
+│       │   ├── [8.8K]  test_capability_source.cpython-312.pyc.fscrypt
+│       │   ├── [8.6K]  test_entity.cpython-312.pyc.fscrypt
+│       │   └── [ 14K]  test_knowledge_source.cpython-312.pyc.fscrypt
+│       ├── [ 10K]  test_capability_source.py.fscrypt
+│       ├── [4.3K]  test_entity.py.fscrypt
+│       └── [6.6K]  test_knowledge_source.py.fscrypt
+└── [4.0K]  DataValue
+    ├── [4.0K]  datavalue
+    │   ├── [4.0K]  classes
+    │   │   ├── [ 24K]  complex_data.py.fscrypt
+    │   │   ├── [  47]  __init__.py.fscrypt
+    │   │   ├── [ 11K]  primitive_data.py.fscrypt
+    │   │   └── [4.0K]  __pycache__
+    │   │       ├── [ 25K]  complex_data.cpython-312.pyc.fscrypt
+    │   │       ├── [ 214]  __init__.cpython-312.pyc.fscrypt
+    │   │       └── [ 13K]  primitive_data.cpython-312.pyc.fscrypt
+    │   ├── [4.0K]  exceptions
+    │   │   ├── [1.6K]  __init__.py.fscrypt
+    │   │   └── [4.0K]  __pycache__
+    │   │       └── [2.9K]  __init__.cpython-312.pyc.fscrypt
+    │   ├── [ 235]  __init__.py.fscrypt
+    │   └── [4.0K]  __pycache__
+    │       └── [ 392]  __init__.cpython-312.pyc.fscrypt
+    ├── [4.0K]  datavalue.egg-info
+    │   ├── [  47]  dependency_links.txt.fscrypt
+    │   ├── [1.7K]  PKG-INFO.fscrypt
+    │   ├── [ 357]  SOURCES.txt.fscrypt
+    │   └── [  56]  top_level.txt.fscrypt
+    ├── [4.0K]  dist
+    │   ├── [ 11K]  datavalue-0.1.21-py3-none-any.whl.fscrypt
+    │   └── [10.0K]  datavalue-0.1.21.tar.gz.fscrypt
+    ├── [4.0K]  docs
+    │   ├── [  46]  capabilities.md.fscrypt
+    │   ├── [4.0K]  classes
+    │   │   ├── [5.0K]  complex.md.fscrypt
+    │   │   └── [5.1K]  primitive.md.fscrypt
+    │   ├── [4.0K]  demostrations
+    │   │   ├── [ 182]  index.md.fscrypt
+    │   │   ├── [ 38K]  Pasted image 20261029020829.png.fscrypt
+    │   │   ├── [ 74K]  Pasted image 20261029021431.png.fscrypt
+    │   │   ├── [ 53K]  Pasted image 20261029021545.png.fscrypt
+    │   │   ├── [ 59K]  Pasted image 20261029021739.png.fscrypt
+    │   │   ├── [ 49K]  Pasted image 20261029022230.png.fscrypt
+    │   │   ├── [ 72K]  Pasted image 20261029022425.png.fscrypt
+    │   │   ├── [108K]  Pasted image 20261029023721.png.fscrypt
+    │   │   ├── [ 35K]  Pasted image 20261029023836.png.fscrypt
+    │   │   ├── [2.2K]  use-case-complex-data.md.fscrypt
+    │   │   └── [1.9K]  use-case-primitive-data.md.fscrypt
+    │   ├── [  46]  limitations.md.fscrypt
+    │   ├── [1.3K]  todo.md.fscrypt
+    │   ├── [ 935]  use-cases.md.fscrypt
+    │   └── [  46]  what-is.md.fscrypt
+    ├── [ 464]  pyproject.toml.fscrypt
+    ├── [ 11K]  README.md.fscrypt
+    ├── [4.0K]  scripts
+    │   └── [4.0K]  pypi
+    │       ├── [2.8K]  publish.sh.fscrypt
+    │       └── [ 296]  upgrade.sh.fscrypt
+    └── [4.0K]  tests
+        ├── [7.3K]  ComplexData_test.py.fscrypt
+        ├── [10.0K]  datavalue_positional.py.fscrypt
+        ├── [4.4K]  example_positional.py.fscrypt
+        └── [2.2K]  PrimitiveData_test.py.fscrypt
+
+24 directories, 81 files
+specter@s-desktop:~/Escritorio/target$ 
+"
+
+Registro de operacion:
+"
+Directorio objetivo: /home/specter/Escritorio/target
+Archivos objetivo: 417
+Directorios objetivo: 254
 ==========
 Archivos:
-/home/specter/Escritorio/GitHub/bmc/.gitignore
-/home/specter/Escritorio/GitHub/bmc/bmc_o.py
-/home/specter/Escritorio/GitHub/bmc/bmc_s.py
-/home/specter/Escritorio/GitHub/bmc/create_task.py
-/home/specter/Escritorio/GitHub/bmc/log.tmp
-/home/specter/Escritorio/GitHub/bmc/modules.json
-/home/specter/Escritorio/GitHub/bmc/README.md
-/home/specter/Escritorio/GitHub/bmc/requirements.txt
-/home/specter/Escritorio/GitHub/bmc/tests/test_capability_source.py
-/home/specter/Escritorio/GitHub/bmc/tests/test_entity.py
-/home/specter/Escritorio/GitHub/bmc/tests/test_knowledge_source.py
-/home/specter/Escritorio/GitHub/bmc/tests/__pycache__/test_capability_source.cpython-312.pyc
-/home/specter/Escritorio/GitHub/bmc/tests/__pycache__/test_entity.cpython-312.pyc
-/home/specter/Escritorio/GitHub/bmc/tests/__pycache__/test_knowledge_source.cpython-312.pyc
-/home/specter/Escritorio/GitHub/bmc/src/capability_source.py
-/home/specter/Escritorio/GitHub/bmc/src/contracts.py
-/home/specter/Escritorio/GitHub/bmc/src/entity.py
-/home/specter/Escritorio/GitHub/bmc/src/knowledge_source.py
-/home/specter/Escritorio/GitHub/bmc/src/module_contract.py
-/home/specter/Escritorio/GitHub/bmc/src/profile_collector.py
-/home/specter/Escritorio/GitHub/bmc/src/types.py
-/home/specter/Escritorio/GitHub/bmc/src/utils.py
-/home/specter/Escritorio/GitHub/bmc/src/modules/get.py
-/home/specter/Escritorio/GitHub/bmc/src/modules/__pycache__/get.cpython-312.pyc
-/home/specter/Escritorio/GitHub/bmc/src/__pycache__/capability_source.cpython-312.pyc
-/home/specter/Escritorio/GitHub/bmc/src/__pycache__/entity.cpython-312.pyc
-/home/specter/Escritorio/GitHub/bmc/src/__pycache__/knowledge_source.cpython-312.pyc
-/home/specter/Escritorio/GitHub/bmc/src/__pycache__/module_contract.cpython-312.pyc
-/home/specter/Escritorio/GitHub/bmc/src/__pycache__/profile_collector.cpython-312.pyc
-/home/specter/Escritorio/GitHub/bmc/docs/application-architecture.md
-/home/specter/Escritorio/GitHub/bmc/docs/bmc-o.md
-/home/specter/Escritorio/GitHub/bmc/docs/capability-source.md
-/home/specter/Escritorio/GitHub/bmc/docs/compatibility.md
-/home/specter/Escritorio/GitHub/bmc/docs/discovery.md
-/home/specter/Escritorio/GitHub/bmc/docs/entities.md
-/home/specter/Escritorio/GitHub/bmc/docs/identity.md
-/home/specter/Escritorio/GitHub/bmc/docs/knowledge-source.md
-/home/specter/Escritorio/GitHub/bmc/docs/legal-advise.md
-/home/specter/Escritorio/GitHub/bmc/docs/profile.md
-/home/specter/Escritorio/GitHub/bmc/docs/terminology.md
-/home/specter/Escritorio/GitHub/bmc/.git/COMMIT_EDITMSG
-/home/specter/Escritorio/GitHub/bmc/.git/config
-/home/specter/Escritorio/GitHub/bmc/.git/description
-/home/specter/Escritorio/GitHub/bmc/.git/FETCH_HEAD
-/home/specter/Escritorio/GitHub/bmc/.git/HEAD
-/home/specter/Escritorio/GitHub/bmc/.git/index
-/home/specter/Escritorio/GitHub/bmc/.git/ORIG_HEAD
-/home/specter/Escritorio/GitHub/bmc/.git/packed-refs
-/home/specter/Escritorio/GitHub/bmc/.git/refs/remotes/origin/HEAD
-/home/specter/Escritorio/GitHub/bmc/.git/refs/remotes/origin/main
-/home/specter/Escritorio/GitHub/bmc/.git/refs/heads/main
-/home/specter/Escritorio/GitHub/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.idx
-/home/specter/Escritorio/GitHub/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.pack
-/home/specter/Escritorio/GitHub/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.rev
-/home/specter/Escritorio/GitHub/bmc/.git/objects/fe/5b9b570247fa0f898b0d468391048889b08c11
-/home/specter/Escritorio/GitHub/bmc/.git/objects/fe/f5adfe1a38a0c9e97dc543760ab38baefaf6ad
-/home/specter/Escritorio/GitHub/bmc/.git/objects/fd/7dbaa6541f5ac01332d639a0c7f1e5348ffdf4
-/home/specter/Escritorio/GitHub/bmc/.git/objects/fc/e576b34f5287077400b5780ddd6ae30afa2424
-/home/specter/Escritorio/GitHub/bmc/.git/objects/fb/19198d706c106922e22d109a5b70662182de20
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f9/b1bb7b0f7aef6148ff02add5540e6753274861
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f8/dd0c756046b98f781aa7ada25d8adeffae65e6
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f6/0dac6a985307f38ff865c0798bbd8a5da6be4d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f6/67fbcff46a390640d284c1add0df9fa51ab699
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f5/39f95500134e34d78a3448dd7f888c88e9b05d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f4/5b110796a7c0e7bb01bcfaee70a0b7103ddb85
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f3/38ab78611aa849f9659b43cb5f961b2142564c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f1/ca248de2444309d414b8d4df672e4eaa4643d9
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f0/a4d2418cfe69abd3e792ae1baaff02c57e4653
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f0/e318928181cce4d1dcaab976ef40bea81f9b93
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ef/54f4d6c04c89ab3b407754c1df9dd3f0ee98d1
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ef/a85a8df70a2cbdfecbcead799d910309668951
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ee/181e73c4c1a5ab374a50c7c9b7c379fc4049fa
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ee/fc9e02c178e8f4b824452bc29c459823a34d5a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ec/f70e2386356e25bdaeb3ccdcddb50eca7f2615
-/home/specter/Escritorio/GitHub/bmc/.git/objects/e9/074ce3affc4a8fa4b21608046135a50dff2640
-/home/specter/Escritorio/GitHub/bmc/.git/objects/e5/7669a76f749f27a6e1ead1a915e13ca577b131
-/home/specter/Escritorio/GitHub/bmc/.git/objects/e5/fd0a9f96261527b5c6573c9515b4cd47a68809
-/home/specter/Escritorio/GitHub/bmc/.git/objects/e4/c7809cd564bb9af7690464816598854abdb5c9
-/home/specter/Escritorio/GitHub/bmc/.git/objects/e0/c3d5971468bb224d5dbe5cd91ae41ff5a7a6c6
-/home/specter/Escritorio/GitHub/bmc/.git/objects/de/bbc4e25bc70c8bcc56f7dc12f24d776b9c63dc
-/home/specter/Escritorio/GitHub/bmc/.git/objects/dd/099fbea9987d5036b23180a1454ebe87f79efd
-/home/specter/Escritorio/GitHub/bmc/.git/objects/dd/45aa1fa58a8441042a6bb52b4d2395f1e7cc43
-/home/specter/Escritorio/GitHub/bmc/.git/objects/dd/f8aaf99708ca41fbaf4f7161d774804e2af488
-/home/specter/Escritorio/GitHub/bmc/.git/objects/dc/dd3ccf35d60eb6c9c5e268a570ee1031c4f038
-/home/specter/Escritorio/GitHub/bmc/.git/objects/db/b649969a540235ebb84d3f988bfc4814b91a80
-/home/specter/Escritorio/GitHub/bmc/.git/objects/d7/9e02f69a21906dfdfa8bae7c868d9fd77a5b7b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/d7/a425f739abb71da746c7c65bf3e09b6c224143
-/home/specter/Escritorio/GitHub/bmc/.git/objects/d5/1e02c139228d30e9ecd2d6a67dedd1e8cb479f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/d5/8cbe4db10b755ae4a45737f6e51fb4be73dfd6
-/home/specter/Escritorio/GitHub/bmc/.git/objects/d4/7c9693abbc75a999f858216b23afcde7f7bb1c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/d4/e8fe1c10f4ac1537ac572ff0fe2754c927543b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/cd/16873b56ebe9b31fc58ca019186db555a977d0
-/home/specter/Escritorio/GitHub/bmc/.git/objects/cc/acacde9985506d170889279b7615a1f101e6d1
-/home/specter/Escritorio/GitHub/bmc/.git/objects/cb/77199a56b727b22a974f0179fd6d37a3e6f632
-/home/specter/Escritorio/GitHub/bmc/.git/objects/cb/ee9a93eadba6329da5c927381ab7a03beb6259
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ca/467d140222642622a78563052c59d25711a0f2
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ca/aaba20e09d938a032264ac99306c00021c6caa
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ca/c592e4ec8fc59df12db0f7819204b5634638ff
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c9/0cd76afebe10269600fc1586905aecbecf07fe
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c9/e3533af2c006bd160971a805f6661e9e2c25a8
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c7/5359cde3e9a40f5b076e595c2e65a9a650b5e5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c5/64c52a0d9b8ab87c60053c3636cb78d6dec060
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c5/9af8b5689173f63b22a023d754ebee482a6df6
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c5/cad905a5d02447a4ef330e3878116183edda44
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c3/2534d23589da479af0bf75923fd9da8ff00540
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c2/ea382f4d1183e1bc8de58f7667d2d169ccb5fe
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c0/e8fdf7bdb636de81711654683a7c92425933fc
-/home/specter/Escritorio/GitHub/bmc/.git/objects/be/73fca0d253ee30dd71c716ad67357c94128b8b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/bd/a7218a57de41b48cf05c8b1db12fdfcdbc498b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/bc/02e961f1fa058a111475da8492bc861d9dcb13
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b7/ca97ee3ef2910f01d38beb1c0bd180bdbaf034
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b7/e3e495efd6b8fec819f31239fe9bffb8956094
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b7/fad72ded021379bd7e3331a248d73abed7140d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b6/240990b3d7d21cfee75a27cf7381295d345779
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b6/6ad913124561573a941d6dc528868dcda919eb
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b5/67c80bebe1c652b76a24caa8eee0666424f565
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b4/b19c2678e59b59db1c80943a2d31d77a0a8d6a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/af/5bc1257eaaf89453bff13deb0aef8f2733b98f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ae/a354a09de69ad538f970eb5d616347d132549e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ad/130cee0821db78b1faafba9f4b436d2a9a49ae
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ac/fe0836e71d2125fbb3c2b6630aa99ed6a54615
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ab/5c5fffa21b44da36a5e9d6001b2ecf5acd3d5c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ab/fd8548636c7b48f874fc73251a48d80d16859f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a9/7b3f5481712147f5192a4202991c9c591432a8
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a9/f7776e5fa25de51a696ad9bc70bd712fac587f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a7/bd9791116647df8a21738ddf6c9811bf1c850b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a7/fdd9cbb129193d27f6443c20344e47741ce6a5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a6/6ae10c596194a88339f5259b2b834334c70b93
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a6/de31a529d0977e592092ee59ce3e5405d4ded5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a1/e88996aa4ee87c1eb9451229562a522c5069a7
-/home/specter/Escritorio/GitHub/bmc/.git/objects/99/7e0cebdf1a65097cffbaaac33e7ebecd07ce8c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/99/c9af3aa87d5a348c0c27cf644c8110a566b143
-/home/specter/Escritorio/GitHub/bmc/.git/objects/98/9152ef95a2811795e51c65bb105d96e6354268
-/home/specter/Escritorio/GitHub/bmc/.git/objects/94/1fd675eef9c15866e6ab15a877f0638d1e6264
-/home/specter/Escritorio/GitHub/bmc/.git/objects/94/2a9623b9b92528c3db08f11ff4d4788fc01f38
-/home/specter/Escritorio/GitHub/bmc/.git/objects/93/317cdd7d4331d5c139d318748c65acc2fefbf2
-/home/specter/Escritorio/GitHub/bmc/.git/objects/90/2158fdd2b5efbd45b5cb228746569b1573fa1b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8f/9498875ec6ba286d9596149c3bb320952baea0
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8e/85e15a41c9e0f09da892195e92b6ca9e436e26
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8d/79ef813dff005ebe6cc2fad0af2ec5794a4481
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8b/8d8a2793776e0c7664d43fa20dd9be3b5636f5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8b/eed0db76d436d905ed0962a1a457e9c565014b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8a/6729e72c98e87b4cf1388edea7a782246e7d0e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/89/9873816d584b329a8a66ef5ec6c5a9efb4be09
-/home/specter/Escritorio/GitHub/bmc/.git/objects/87/1e7c0b516f381a7c70f8993010d7615846ea7c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/85/86c2de536e48628fa54155c92e728da1d55529
-/home/specter/Escritorio/GitHub/bmc/.git/objects/85/ba29758a2ed83be77cc545223cdaa887395704
-/home/specter/Escritorio/GitHub/bmc/.git/objects/84/ae183479a6b0d356d1faf50fd263bc6fc8ff02
-/home/specter/Escritorio/GitHub/bmc/.git/objects/81/ad19e8c01121c4a4ecd8a78d148f9a7d510d75
-/home/specter/Escritorio/GitHub/bmc/.git/objects/80/14e631cd9ef450fbd41d4635d40654de344967
-/home/specter/Escritorio/GitHub/bmc/.git/objects/80/27fb016b08785bf039a7fb06613dc64a406bfa
-/home/specter/Escritorio/GitHub/bmc/.git/objects/80/66116156c2e774a129a9958c0c50f64c00efd5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/80/843239cd5028694465cca20f1a57199cb5d0d4
-/home/specter/Escritorio/GitHub/bmc/.git/objects/7e/fafebcfa37db500609f08c5bd375dba717b7db
-/home/specter/Escritorio/GitHub/bmc/.git/objects/7c/ecdead398c1a6f8ba9c253f2ca6c5075ce72d4
-/home/specter/Escritorio/GitHub/bmc/.git/objects/7b/5913d1f4378abd9983dccfeab7f91d5046ea09
-/home/specter/Escritorio/GitHub/bmc/.git/objects/77/5579463d2a385c59760faeffd846a1b2845200
-/home/specter/Escritorio/GitHub/bmc/.git/objects/76/4ce46d8a3c6a3e762304c37a637e792052836a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/74/d317bb17f06bc9651888de070901d9495e1048
-/home/specter/Escritorio/GitHub/bmc/.git/objects/73/33389128cf11ef7084b73cda86c0fb422dad22
-/home/specter/Escritorio/GitHub/bmc/.git/objects/72/b3368ee0a83f44d5f9285c691cf0076b95eeb0
-/home/specter/Escritorio/GitHub/bmc/.git/objects/70/59b0a94aef6dc6a8f5b9c42bc0fb1acd15279e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/70/694e29eb77d61736dfc240d261aaec4a410fa5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/70/de44b6cdfc8ee1a8eda2034c991aa71d31cb36
-/home/specter/Escritorio/GitHub/bmc/.git/objects/6f/38a545168266fd833c0fcb1c19737145edf640
-/home/specter/Escritorio/GitHub/bmc/.git/objects/6f/5d0257963ba7f2d579e2b500d71087798ba1d7
-/home/specter/Escritorio/GitHub/bmc/.git/objects/68/ef5d38da455fd075f0b289735115c402f44621
-/home/specter/Escritorio/GitHub/bmc/.git/objects/66/d947516015a282f0e980fb6761e5a67b7113f1
-/home/specter/Escritorio/GitHub/bmc/.git/objects/66/e7b7b0d53e758879ed8f059e17527ba2f9a55f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/65/c32ab99061f1592bc0bebaf26fbb9a268ea877
-/home/specter/Escritorio/GitHub/bmc/.git/objects/63/a7a0ed5db0b656cbb8a38550ada68653a8d58d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/62/a5ad8e437baa1696b63fcc58820bf8ea72ca29
-/home/specter/Escritorio/GitHub/bmc/.git/objects/61/24b981f4aa42b72799e239ef8b919e7eac9669
-/home/specter/Escritorio/GitHub/bmc/.git/objects/61/a6b33b834783d94026489ce36165ad76482036
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5e/ad9021f4661ec87f9addfb030822e2eb8053fa
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5c/2c7d50411496d43178c049f9c22e88f09beccc
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5c/db14a3ae31bfd23e9a62630abd3752606612a5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5b/2a82cd334cee1a05d494c9031d66b908ba2abe
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5a/8bb8b165c9a84c8301b841d984901926c0d792
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5a/ec711f5cf59a54d5cbbbb3ef2b522b33da286a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/59/c84d72a950c3b92502bf4d1cc64827f851003a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/58/860b382c6bab784234b95c3ee5191e89c7dd08
-/home/specter/Escritorio/GitHub/bmc/.git/objects/58/931f2222fe018442588e57a89a4e7e1a85ad1d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/58/eaa1e3e5983226b8ad8e25cb11ea20b309bbd8
-/home/specter/Escritorio/GitHub/bmc/.git/objects/57/4f0c536dbaa334ab8187df3a85cfe750e86e93
-/home/specter/Escritorio/GitHub/bmc/.git/objects/56/07f226183c2a6e169a9339c9a8419be1982da3
-/home/specter/Escritorio/GitHub/bmc/.git/objects/54/cf2cc1883cc032c7ece05b5ca9d389cbeea0b0
-/home/specter/Escritorio/GitHub/bmc/.git/objects/54/e85d9ba9674f964dfb169bf48d0bd18a7b2bc0
-/home/specter/Escritorio/GitHub/bmc/.git/objects/52/3d8ec188b11d32a092fc7b9b666984ee98191b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/51/07f682d1e56d2785b7f61fac79d4770431ecf0
-/home/specter/Escritorio/GitHub/bmc/.git/objects/4f/baa10df80f0f7e09b835351b9d60d140fbc54e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/4e/cd65efb2a203026a313c8f76e2f8c488e68841
-/home/specter/Escritorio/GitHub/bmc/.git/objects/49/b7fae7165be766164a996a26752eb49313d303
-/home/specter/Escritorio/GitHub/bmc/.git/objects/49/be694fa5cd856871f7328a3bb54087675c9b8f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/49/fb4fe94bdf47a1e1a547bee4389aa621ada081
-/home/specter/Escritorio/GitHub/bmc/.git/objects/45/72e8ce93c4b64d4f836aff65a8aa47cb36f16c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/45/ed74aa785c3fc6e75b4e3e51267332d141ae56
-/home/specter/Escritorio/GitHub/bmc/.git/objects/42/a483a36d38ee245f4a76c5d421b5775f0afe01
-/home/specter/Escritorio/GitHub/bmc/.git/objects/42/f368f02872ea11ab11872f144a5700653fbfd8
-/home/specter/Escritorio/GitHub/bmc/.git/objects/41/7718f01e4d2b29d35056620032e99e19cb5556
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3f/083cbd3577a9ea5c239006c4f268b63ce81ed7
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3f/41d55e6176228f4b9c972a9c4701583fc27cb7
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3f/7115581351f205d81b2e6796e301a22e410646
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3d/9d66a6a44221a18bfac2367644ce96fbb492da
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3d/a100b4a2801372f497dfe9b9c3d5187ae3e938
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3c/4893ebef5bd3d2b939a3891a15f9b0d7d4158c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3b/e27dc294e4749cdb73658e8a107e267fbfbdef
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3a/764737d89b5014cd621c030d2552e396cc69a5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/38/43517d5902e993ce73d30f63edaffccf352e85
-/home/specter/Escritorio/GitHub/bmc/.git/objects/38/64d351c3293fd67aa10ff1b860e10edb718604
-/home/specter/Escritorio/GitHub/bmc/.git/objects/38/9488fbe43f5e817b2e52af53bf5f90e9078ac8
-/home/specter/Escritorio/GitHub/bmc/.git/objects/38/e589f0acbec3d430cbaad6233ce07401f138ab
-/home/specter/Escritorio/GitHub/bmc/.git/objects/32/53a4df7f8f16e446507319130a33ba43fbcd82
-/home/specter/Escritorio/GitHub/bmc/.git/objects/31/97b62d15a902f37589c02b80e53ffa922d9315
-/home/specter/Escritorio/GitHub/bmc/.git/objects/30/5684eea1374940ad64bcfbaab6f8b780a71eb6
-/home/specter/Escritorio/GitHub/bmc/.git/objects/2d/b8abe70a0de8154b5071877ce4ce823a635ab2
-/home/specter/Escritorio/GitHub/bmc/.git/objects/25/298844e565613287fbe2b7fe60f1d754c5aed9
-/home/specter/Escritorio/GitHub/bmc/.git/objects/23/09784875133fbba0913b904029700e572c8f1c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/1f/3a012ff99eae2136ab4253c143452f280207df
-/home/specter/Escritorio/GitHub/bmc/.git/objects/1e/8c405731426548683af65cedacfeeb7e28f68a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/1c/cfbb4e3ca5225b263b6d03a356b1218d9ad327
-/home/specter/Escritorio/GitHub/bmc/.git/objects/1a/a9310c6d05512f2c8798b43b2b48843641278e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/19/1c96429cb8c066f1c97bef3ee25b2d3baffcf3
-/home/specter/Escritorio/GitHub/bmc/.git/objects/18/d7238fbf29a11574035c51b756bb8d0652d702
-/home/specter/Escritorio/GitHub/bmc/.git/objects/15/395e175893c103d56086fce11adecde626501f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/14/80b7c019fd8fa941228a18f7d262c2a1b1b28a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/12/64ecf01958ac02241c3c8dad8f85be12ac0b57
-/home/specter/Escritorio/GitHub/bmc/.git/objects/10/d0cd56e61585369c89895dce52b3873d327c6b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/0e/5dbdd35490441e45fbda46fd2e2ac2eb9fe595
-/home/specter/Escritorio/GitHub/bmc/.git/objects/0e/60ccacb052c687d095f550b60d5575014f2cf6
-/home/specter/Escritorio/GitHub/bmc/.git/objects/0d/053c1206e9f5c476c937e5fa643c8f6e90e18b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/0d/1da5ddb697568310f11e9b4b402d255e53e643
-/home/specter/Escritorio/GitHub/bmc/.git/objects/09/482a4db535d8a618aa0edfd8165cd6ceb70a3d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/08/fa9fafff2e89caebbddc424aca09f5a7c72d4f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/07/9a4076a9efd0b63229921c62b978dbb761f63f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/06/d9bb91cbd8e79d74faf267b41eadaecc83136c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/05/12d8cc54302a378a8ee5fb4aae8a727c126cbf
-/home/specter/Escritorio/GitHub/bmc/.git/objects/05/678ccfecb0936859c1de0633de305e56dae631
-/home/specter/Escritorio/GitHub/bmc/.git/objects/05/94e69e696908f6e0d2b6446fab54b1cfeecd48
-/home/specter/Escritorio/GitHub/bmc/.git/objects/02/89265be760af1e3ad518d3e9e8bcd01e5e1cc1
-/home/specter/Escritorio/GitHub/bmc/.git/logs/HEAD
-/home/specter/Escritorio/GitHub/bmc/.git/logs/refs/remotes/origin/HEAD
-/home/specter/Escritorio/GitHub/bmc/.git/logs/refs/remotes/origin/main
-/home/specter/Escritorio/GitHub/bmc/.git/logs/refs/heads/main
-/home/specter/Escritorio/GitHub/bmc/.git/info/exclude
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/applypatch-msg.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/commit-msg.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/fsmonitor-watchman.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/post-update.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/pre-applypatch.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/pre-commit.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/pre-merge-commit.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/pre-push.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/pre-rebase.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/pre-receive.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/prepare-commit-msg.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/push-to-checkout.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/sendemail-validate.sample
-/home/specter/Escritorio/GitHub/bmc/.git/hooks/update.sample
+/home/specter/Escritorio/target/DataValue/.gitignore
+/home/specter/Escritorio/target/DataValue/pyproject.toml
+/home/specter/Escritorio/target/DataValue/README.md
+/home/specter/Escritorio/target/DataValue/tests/ComplexData_test.py
+/home/specter/Escritorio/target/DataValue/tests/datavalue_positional.py
+/home/specter/Escritorio/target/DataValue/tests/example_positional.py
+/home/specter/Escritorio/target/DataValue/tests/PrimitiveData_test.py
+/home/specter/Escritorio/target/DataValue/scripts/pypi/publish.sh
+/home/specter/Escritorio/target/DataValue/scripts/pypi/upgrade.sh
+/home/specter/Escritorio/target/DataValue/docs/capabilities.md
+/home/specter/Escritorio/target/DataValue/docs/limitations.md
+/home/specter/Escritorio/target/DataValue/docs/todo.md
+/home/specter/Escritorio/target/DataValue/docs/use-cases.md
+/home/specter/Escritorio/target/DataValue/docs/what-is.md
+/home/specter/Escritorio/target/DataValue/docs/demostrations/index.md
+/home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029020829.png
+/home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029021431.png
+/home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029021545.png
+/home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029021739.png
+/home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029022230.png
+/home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029022425.png
+/home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029023721.png
+/home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029023836.png
+/home/specter/Escritorio/target/DataValue/docs/demostrations/use-case-complex-data.md
+/home/specter/Escritorio/target/DataValue/docs/demostrations/use-case-primitive-data.md
+/home/specter/Escritorio/target/DataValue/docs/classes/complex.md
+/home/specter/Escritorio/target/DataValue/docs/classes/primitive.md
+/home/specter/Escritorio/target/DataValue/dist/datavalue-0.1.21-py3-none-any.whl
+/home/specter/Escritorio/target/DataValue/dist/datavalue-0.1.21.tar.gz
+/home/specter/Escritorio/target/DataValue/datavalue.egg-info/dependency_links.txt
+/home/specter/Escritorio/target/DataValue/datavalue.egg-info/PKG-INFO
+/home/specter/Escritorio/target/DataValue/datavalue.egg-info/SOURCES.txt
+/home/specter/Escritorio/target/DataValue/datavalue.egg-info/top_level.txt
+/home/specter/Escritorio/target/DataValue/datavalue/__init__.py
+/home/specter/Escritorio/target/DataValue/datavalue/exceptions/__init__.py
+/home/specter/Escritorio/target/DataValue/datavalue/exceptions/__pycache__/__init__.cpython-312.pyc
+/home/specter/Escritorio/target/DataValue/datavalue/classes/__init__.py
+/home/specter/Escritorio/target/DataValue/datavalue/classes/complex_data.py
+/home/specter/Escritorio/target/DataValue/datavalue/classes/primitive_data.py
+/home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__/__init__.cpython-312.pyc
+/home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__/complex_data.cpython-312.pyc
+/home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__/primitive_data.cpython-312.pyc
+/home/specter/Escritorio/target/DataValue/datavalue/__pycache__/__init__.cpython-312.pyc
+/home/specter/Escritorio/target/DataValue/.obsidian/app.json
+/home/specter/Escritorio/target/DataValue/.obsidian/appearance.json
+/home/specter/Escritorio/target/DataValue/.obsidian/core-plugins.json
+/home/specter/Escritorio/target/DataValue/.obsidian/workspace.json
+/home/specter/Escritorio/target/DataValue/.git/COMMIT_EDITMSG
+/home/specter/Escritorio/target/DataValue/.git/config
+/home/specter/Escritorio/target/DataValue/.git/description
+/home/specter/Escritorio/target/DataValue/.git/FETCH_HEAD
+/home/specter/Escritorio/target/DataValue/.git/HEAD
+/home/specter/Escritorio/target/DataValue/.git/index
+/home/specter/Escritorio/target/DataValue/.git/ORIG_HEAD
+/home/specter/Escritorio/target/DataValue/.git/packed-refs
+/home/specter/Escritorio/target/DataValue/.git/refs/tags/datavalue-v0.1.20
+/home/specter/Escritorio/target/DataValue/.git/refs/tags/datavalue-v0.1.21
+/home/specter/Escritorio/target/DataValue/.git/refs/remotes/origin/HEAD
+/home/specter/Escritorio/target/DataValue/.git/refs/remotes/origin/main
+/home/specter/Escritorio/target/DataValue/.git/refs/heads/main
+/home/specter/Escritorio/target/DataValue/.git/objects/pack/pack-d996f1c308eea8376b04afef7c0c05c89069d6b6.idx
+/home/specter/Escritorio/target/DataValue/.git/objects/pack/pack-d996f1c308eea8376b04afef7c0c05c89069d6b6.pack
+/home/specter/Escritorio/target/DataValue/.git/objects/pack/pack-d996f1c308eea8376b04afef7c0c05c89069d6b6.rev
+/home/specter/Escritorio/target/DataValue/.git/objects/fd/1e36b427fb3f6e37fb55c8fa7e931f3da81624
+/home/specter/Escritorio/target/DataValue/.git/objects/fc/24744b4ca8bb9b450cb9d9b0bd3b7e1e28203b
+/home/specter/Escritorio/target/DataValue/.git/objects/fc/866b40d67bcd0255017f7b82d48dfe0530bee6
+/home/specter/Escritorio/target/DataValue/.git/objects/fb/25701c2cac599eb426f8a5d9b1f1e315d89940
+/home/specter/Escritorio/target/DataValue/.git/objects/f8/6db5e8b63bdb4b05c3fd18d7520f8306a0cc6f
+/home/specter/Escritorio/target/DataValue/.git/objects/f5/a579c43009bde6ce86827138a82a9a869f10c7
+/home/specter/Escritorio/target/DataValue/.git/objects/f0/812c88caeba9c0478a606be764e0ff1d55f467
+/home/specter/Escritorio/target/DataValue/.git/objects/ec/c6dae58f59cbbccb07aeed175ed7b89b007e26
+/home/specter/Escritorio/target/DataValue/.git/objects/e6/9de29bb2d1d6434b8b29ae775ad8c2e48c5391
+/home/specter/Escritorio/target/DataValue/.git/objects/e1/975afb4980d3cd58a78159ba1cf24bea9ae1da
+/home/specter/Escritorio/target/DataValue/.git/objects/dd/ba99f6a8b7aef9386ecf6d8d34b1b8c44082f6
+/home/specter/Escritorio/target/DataValue/.git/objects/da/3211a2e4480e65d79cb4d8774fe504d12d6a60
+/home/specter/Escritorio/target/DataValue/.git/objects/d7/7d65c1cdb0d888dd849880720ee33ff6904511
+/home/specter/Escritorio/target/DataValue/.git/objects/d5/4b398456b88bece65b90132d0f65188626d9ba
+/home/specter/Escritorio/target/DataValue/.git/objects/d4/bc63ac358f80537422c54f99dbfaed505d5ed7
+/home/specter/Escritorio/target/DataValue/.git/objects/bc/f37a710e0897ac7f16fbc77da21dd96238eae3
+/home/specter/Escritorio/target/DataValue/.git/objects/bb/4ae9b05eb2ac6dfb3701a2745474b206c718e0
+/home/specter/Escritorio/target/DataValue/.git/objects/b9/5c9c1b27a6cec4bc0abac394f7f611abd28d0b
+/home/specter/Escritorio/target/DataValue/.git/objects/b9/b1b1fecd7c015f2b3e6417c8889a26044a0d60
+/home/specter/Escritorio/target/DataValue/.git/objects/b4/60cd0ec38e88bd69d7123d86a88b8e90ed8254
+/home/specter/Escritorio/target/DataValue/.git/objects/b4/b9901dd59c1d0b54ae08a52fafd1cfff7a450f
+/home/specter/Escritorio/target/DataValue/.git/objects/b1/087eff4daacdf3201b9f403bb3a3be92e260da
+/home/specter/Escritorio/target/DataValue/.git/objects/b0/fa07e626e7542c3e0ff47a812260d5f6ddfde2
+/home/specter/Escritorio/target/DataValue/.git/objects/ad/7214083f5509fa0c35f43456ac60fecc63d007
+/home/specter/Escritorio/target/DataValue/.git/objects/a5/6851ce291c5b22fe9f590bf3471e154ad91e1e
+/home/specter/Escritorio/target/DataValue/.git/objects/a5/db76cf42678b61183a6b5283225386d3025c3f
+/home/specter/Escritorio/target/DataValue/.git/objects/a3/dc17eba0aeeeddd2343f6b73862adeeae5f236
+/home/specter/Escritorio/target/DataValue/.git/objects/9e/26dfeeb6e641a33dae4961196235bdb965b21b
+/home/specter/Escritorio/target/DataValue/.git/objects/9d/79e254524c5cc2b5eea6019972b470c8348751
+/home/specter/Escritorio/target/DataValue/.git/objects/96/98c9b2db332773dcb5af1333c2ca23e182c60a
+/home/specter/Escritorio/target/DataValue/.git/objects/90/87a58e264eba739a6c1cf3337940a9e3056cc4
+/home/specter/Escritorio/target/DataValue/.git/objects/90/a3bee2b51e529521ac2b8a5b05a00f8c054706
+/home/specter/Escritorio/target/DataValue/.git/objects/8b/137891791fe96927ad78e64b0aad7bded08bdc
+/home/specter/Escritorio/target/DataValue/.git/objects/86/989c32f13d6259f4e4ba164912d467b9a89a73
+/home/specter/Escritorio/target/DataValue/.git/objects/7a/05b84beb29b90f864aa12b9144e88b99dcf5eb
+/home/specter/Escritorio/target/DataValue/.git/objects/78/56291ef74cf0232d9ca0e33787f65ffb7b96e4
+/home/specter/Escritorio/target/DataValue/.git/objects/74/03bba5bbec2be2663003e3e18490ce9a8da937
+/home/specter/Escritorio/target/DataValue/.git/objects/6d/7d143b0ae06f7e5186b5a602053926047c3ecd
+/home/specter/Escritorio/target/DataValue/.git/objects/6c/c56f87a9c6abf57525039bf8bdeed6e312b69f
+/home/specter/Escritorio/target/DataValue/.git/objects/6c/f5073a994cf6b03088d8aea87d41c83f86d391
+/home/specter/Escritorio/target/DataValue/.git/objects/69/a7b3748e1b531c2532d3139d307dfbfb374ded
+/home/specter/Escritorio/target/DataValue/.git/objects/66/b4ab05f4bc2f3d45254835a5a613fb005db9d1
+/home/specter/Escritorio/target/DataValue/.git/objects/66/dbb091c80900bdf3cb4290a76cae1c9c72ddc2
+/home/specter/Escritorio/target/DataValue/.git/objects/63/9b90da7172bebbc1a65e30ed0a1c611b5b26dc
+/home/specter/Escritorio/target/DataValue/.git/objects/62/4f2e99865e258b343ced1d87d4683c9457583a
+/home/specter/Escritorio/target/DataValue/.git/objects/5f/19a5746c0d7cfff252f72f7b36d45b02343b3b
+/home/specter/Escritorio/target/DataValue/.git/objects/5c/65efc954ec0c98686b4555a8fadf3fd992e818
+/home/specter/Escritorio/target/DataValue/.git/objects/57/c66b40684231b308ed408c3d131d71743b0cd7
+/home/specter/Escritorio/target/DataValue/.git/objects/54/17863de5fafcef55daa7e153aa14fe42e7ca56
+/home/specter/Escritorio/target/DataValue/.git/objects/52/091f13b504d7b6acbc6a904116fbf0241a1619
+/home/specter/Escritorio/target/DataValue/.git/objects/51/e435cf555286dcd299f11d96127a2b4b6fd3d5
+/home/specter/Escritorio/target/DataValue/.git/objects/50/538771c730a2e3b0cb7895e93b5f6d5638ae05
+/home/specter/Escritorio/target/DataValue/.git/objects/50/676b27e69989e6ea8b08720ef41fe5e29d2040
+/home/specter/Escritorio/target/DataValue/.git/objects/4b/e796930b138486378ed536558e1109ef148421
+/home/specter/Escritorio/target/DataValue/.git/objects/4a/5aa82138e00bf7ff64f6ccaca06c5d830ff724
+/home/specter/Escritorio/target/DataValue/.git/objects/48/4c7a1117db5d6fb63690c5a16e670df70ea4d4
+/home/specter/Escritorio/target/DataValue/.git/objects/45/54709a31c16dddf3df270071989ccf4ef90e69
+/home/specter/Escritorio/target/DataValue/.git/objects/3c/1b125376a7756fd54de9aa0d1aac886266e90e
+/home/specter/Escritorio/target/DataValue/.git/objects/3a/2ece1142ddd4564a088fcc4e3e925326cf3593
+/home/specter/Escritorio/target/DataValue/.git/objects/34/73be1abeab77761a49f41ba6897903e730d6c9
+/home/specter/Escritorio/target/DataValue/.git/objects/33/77982e0d40cbe377b093ad01b20faf82f4d847
+/home/specter/Escritorio/target/DataValue/.git/objects/2a/177d24a44e8e265852c1d985d13b802c2ee92d
+/home/specter/Escritorio/target/DataValue/.git/objects/28/9090b92b09171a18c6899ad066e57431b9a470
+/home/specter/Escritorio/target/DataValue/.git/objects/21/97bdbfa341eb0ca0cea89648a00171ed12d436
+/home/specter/Escritorio/target/DataValue/.git/objects/20/75499ce889f2805a00787d87b85d8e290ab146
+/home/specter/Escritorio/target/DataValue/.git/objects/1e/5c1c25ee1e91902b3c72bb29dd68eccf6c3530
+/home/specter/Escritorio/target/DataValue/.git/objects/1d/0bc95b67f430d8b2aa1716f8981ef264202d55
+/home/specter/Escritorio/target/DataValue/.git/objects/1d/7287bfd40dc5915bd21a72a8a8cb7aa0873f21
+/home/specter/Escritorio/target/DataValue/.git/objects/1c/8f79ef19eb5737171060454a3bdbf48c3d6184
+/home/specter/Escritorio/target/DataValue/.git/objects/0f/5019050ebfd0074abf1a9872d5e892470d6a35
+/home/specter/Escritorio/target/DataValue/.git/objects/0f/81badbd1363943682db2489a293b15694d180f
+/home/specter/Escritorio/target/DataValue/.git/objects/0e/d75b49ab39922c78d7d70a6964dc2643b6f00a
+/home/specter/Escritorio/target/DataValue/.git/objects/0e/ee6e394cb795b348b60d1b66993bdf3056ac41
+/home/specter/Escritorio/target/DataValue/.git/objects/05/05ef860cdd6d098c87756a6e4bb7fb71dd6b32
+/home/specter/Escritorio/target/DataValue/.git/objects/00/75e85417b80aec452cceff0510c3bdf401bf0b
+/home/specter/Escritorio/target/DataValue/.git/objects/00/d0f1781b3fb0106c8695a4a7c743457f7342d6
+/home/specter/Escritorio/target/DataValue/.git/logs/HEAD
+/home/specter/Escritorio/target/DataValue/.git/logs/refs/remotes/origin/HEAD
+/home/specter/Escritorio/target/DataValue/.git/logs/refs/remotes/origin/main
+/home/specter/Escritorio/target/DataValue/.git/logs/refs/heads/main
+/home/specter/Escritorio/target/DataValue/.git/info/exclude
+/home/specter/Escritorio/target/DataValue/.git/hooks/applypatch-msg.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/commit-msg.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/fsmonitor-watchman.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/post-update.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/pre-applypatch.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/pre-commit.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/pre-merge-commit.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/pre-push.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/pre-rebase.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/pre-receive.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/prepare-commit-msg.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/push-to-checkout.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/sendemail-validate.sample
+/home/specter/Escritorio/target/DataValue/.git/hooks/update.sample
+/home/specter/Escritorio/target/bmc/.gitignore
+/home/specter/Escritorio/target/bmc/bmc_o.py
+/home/specter/Escritorio/target/bmc/bmc_s.py
+/home/specter/Escritorio/target/bmc/create_task.py
+/home/specter/Escritorio/target/bmc/log.tmp
+/home/specter/Escritorio/target/bmc/modules.json
+/home/specter/Escritorio/target/bmc/README.md
+/home/specter/Escritorio/target/bmc/requirements.txt
+/home/specter/Escritorio/target/bmc/tests/test_capability_source.py
+/home/specter/Escritorio/target/bmc/tests/test_entity.py
+/home/specter/Escritorio/target/bmc/tests/test_knowledge_source.py
+/home/specter/Escritorio/target/bmc/tests/__pycache__/test_capability_source.cpython-312.pyc
+/home/specter/Escritorio/target/bmc/tests/__pycache__/test_entity.cpython-312.pyc
+/home/specter/Escritorio/target/bmc/tests/__pycache__/test_knowledge_source.cpython-312.pyc
+/home/specter/Escritorio/target/bmc/src/capability_source.py
+/home/specter/Escritorio/target/bmc/src/contracts.py
+/home/specter/Escritorio/target/bmc/src/entity.py
+/home/specter/Escritorio/target/bmc/src/knowledge_source.py
+/home/specter/Escritorio/target/bmc/src/module_contract.py
+/home/specter/Escritorio/target/bmc/src/profile_collector.py
+/home/specter/Escritorio/target/bmc/src/types.py
+/home/specter/Escritorio/target/bmc/src/utils.py
+/home/specter/Escritorio/target/bmc/src/modules/get.py
+/home/specter/Escritorio/target/bmc/src/modules/__pycache__/get.cpython-312.pyc
+/home/specter/Escritorio/target/bmc/src/__pycache__/capability_source.cpython-312.pyc
+/home/specter/Escritorio/target/bmc/src/__pycache__/entity.cpython-312.pyc
+/home/specter/Escritorio/target/bmc/src/__pycache__/knowledge_source.cpython-312.pyc
+/home/specter/Escritorio/target/bmc/src/__pycache__/module_contract.cpython-312.pyc
+/home/specter/Escritorio/target/bmc/src/__pycache__/profile_collector.cpython-312.pyc
+/home/specter/Escritorio/target/bmc/docs/application-architecture.md
+/home/specter/Escritorio/target/bmc/docs/bmc-o.md
+/home/specter/Escritorio/target/bmc/docs/capability-source.md
+/home/specter/Escritorio/target/bmc/docs/compatibility.md
+/home/specter/Escritorio/target/bmc/docs/discovery.md
+/home/specter/Escritorio/target/bmc/docs/entities.md
+/home/specter/Escritorio/target/bmc/docs/identity.md
+/home/specter/Escritorio/target/bmc/docs/knowledge-source.md
+/home/specter/Escritorio/target/bmc/docs/legal-advise.md
+/home/specter/Escritorio/target/bmc/docs/profile.md
+/home/specter/Escritorio/target/bmc/docs/terminology.md
+/home/specter/Escritorio/target/bmc/.git/COMMIT_EDITMSG
+/home/specter/Escritorio/target/bmc/.git/config
+/home/specter/Escritorio/target/bmc/.git/description
+/home/specter/Escritorio/target/bmc/.git/FETCH_HEAD
+/home/specter/Escritorio/target/bmc/.git/HEAD
+/home/specter/Escritorio/target/bmc/.git/index
+/home/specter/Escritorio/target/bmc/.git/ORIG_HEAD
+/home/specter/Escritorio/target/bmc/.git/packed-refs
+/home/specter/Escritorio/target/bmc/.git/refs/remotes/origin/HEAD
+/home/specter/Escritorio/target/bmc/.git/refs/remotes/origin/main
+/home/specter/Escritorio/target/bmc/.git/refs/heads/main
+/home/specter/Escritorio/target/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.idx
+/home/specter/Escritorio/target/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.pack
+/home/specter/Escritorio/target/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.rev
+/home/specter/Escritorio/target/bmc/.git/objects/fe/5b9b570247fa0f898b0d468391048889b08c11
+/home/specter/Escritorio/target/bmc/.git/objects/fe/f5adfe1a38a0c9e97dc543760ab38baefaf6ad
+/home/specter/Escritorio/target/bmc/.git/objects/fd/7dbaa6541f5ac01332d639a0c7f1e5348ffdf4
+/home/specter/Escritorio/target/bmc/.git/objects/fc/e576b34f5287077400b5780ddd6ae30afa2424
+/home/specter/Escritorio/target/bmc/.git/objects/fb/19198d706c106922e22d109a5b70662182de20
+/home/specter/Escritorio/target/bmc/.git/objects/f9/b1bb7b0f7aef6148ff02add5540e6753274861
+/home/specter/Escritorio/target/bmc/.git/objects/f8/dd0c756046b98f781aa7ada25d8adeffae65e6
+/home/specter/Escritorio/target/bmc/.git/objects/f6/0dac6a985307f38ff865c0798bbd8a5da6be4d
+/home/specter/Escritorio/target/bmc/.git/objects/f6/67fbcff46a390640d284c1add0df9fa51ab699
+/home/specter/Escritorio/target/bmc/.git/objects/f5/39f95500134e34d78a3448dd7f888c88e9b05d
+/home/specter/Escritorio/target/bmc/.git/objects/f4/5b110796a7c0e7bb01bcfaee70a0b7103ddb85
+/home/specter/Escritorio/target/bmc/.git/objects/f3/38ab78611aa849f9659b43cb5f961b2142564c
+/home/specter/Escritorio/target/bmc/.git/objects/f1/ca248de2444309d414b8d4df672e4eaa4643d9
+/home/specter/Escritorio/target/bmc/.git/objects/f0/a4d2418cfe69abd3e792ae1baaff02c57e4653
+/home/specter/Escritorio/target/bmc/.git/objects/f0/e318928181cce4d1dcaab976ef40bea81f9b93
+/home/specter/Escritorio/target/bmc/.git/objects/ef/54f4d6c04c89ab3b407754c1df9dd3f0ee98d1
+/home/specter/Escritorio/target/bmc/.git/objects/ef/a85a8df70a2cbdfecbcead799d910309668951
+/home/specter/Escritorio/target/bmc/.git/objects/ee/181e73c4c1a5ab374a50c7c9b7c379fc4049fa
+/home/specter/Escritorio/target/bmc/.git/objects/ee/fc9e02c178e8f4b824452bc29c459823a34d5a
+/home/specter/Escritorio/target/bmc/.git/objects/ec/f70e2386356e25bdaeb3ccdcddb50eca7f2615
+/home/specter/Escritorio/target/bmc/.git/objects/e9/074ce3affc4a8fa4b21608046135a50dff2640
+/home/specter/Escritorio/target/bmc/.git/objects/e5/7669a76f749f27a6e1ead1a915e13ca577b131
+/home/specter/Escritorio/target/bmc/.git/objects/e5/fd0a9f96261527b5c6573c9515b4cd47a68809
+/home/specter/Escritorio/target/bmc/.git/objects/e4/c7809cd564bb9af7690464816598854abdb5c9
+/home/specter/Escritorio/target/bmc/.git/objects/e0/c3d5971468bb224d5dbe5cd91ae41ff5a7a6c6
+/home/specter/Escritorio/target/bmc/.git/objects/de/bbc4e25bc70c8bcc56f7dc12f24d776b9c63dc
+/home/specter/Escritorio/target/bmc/.git/objects/dd/099fbea9987d5036b23180a1454ebe87f79efd
+/home/specter/Escritorio/target/bmc/.git/objects/dd/45aa1fa58a8441042a6bb52b4d2395f1e7cc43
+/home/specter/Escritorio/target/bmc/.git/objects/dd/f8aaf99708ca41fbaf4f7161d774804e2af488
+/home/specter/Escritorio/target/bmc/.git/objects/dc/dd3ccf35d60eb6c9c5e268a570ee1031c4f038
+/home/specter/Escritorio/target/bmc/.git/objects/db/b649969a540235ebb84d3f988bfc4814b91a80
+/home/specter/Escritorio/target/bmc/.git/objects/d7/9e02f69a21906dfdfa8bae7c868d9fd77a5b7b
+/home/specter/Escritorio/target/bmc/.git/objects/d7/a425f739abb71da746c7c65bf3e09b6c224143
+/home/specter/Escritorio/target/bmc/.git/objects/d5/1e02c139228d30e9ecd2d6a67dedd1e8cb479f
+/home/specter/Escritorio/target/bmc/.git/objects/d5/8cbe4db10b755ae4a45737f6e51fb4be73dfd6
+/home/specter/Escritorio/target/bmc/.git/objects/d4/7c9693abbc75a999f858216b23afcde7f7bb1c
+/home/specter/Escritorio/target/bmc/.git/objects/d4/e8fe1c10f4ac1537ac572ff0fe2754c927543b
+/home/specter/Escritorio/target/bmc/.git/objects/cd/16873b56ebe9b31fc58ca019186db555a977d0
+/home/specter/Escritorio/target/bmc/.git/objects/cc/acacde9985506d170889279b7615a1f101e6d1
+/home/specter/Escritorio/target/bmc/.git/objects/cb/77199a56b727b22a974f0179fd6d37a3e6f632
+/home/specter/Escritorio/target/bmc/.git/objects/cb/ee9a93eadba6329da5c927381ab7a03beb6259
+/home/specter/Escritorio/target/bmc/.git/objects/ca/467d140222642622a78563052c59d25711a0f2
+/home/specter/Escritorio/target/bmc/.git/objects/ca/aaba20e09d938a032264ac99306c00021c6caa
+/home/specter/Escritorio/target/bmc/.git/objects/ca/c592e4ec8fc59df12db0f7819204b5634638ff
+/home/specter/Escritorio/target/bmc/.git/objects/c9/0cd76afebe10269600fc1586905aecbecf07fe
+/home/specter/Escritorio/target/bmc/.git/objects/c9/e3533af2c006bd160971a805f6661e9e2c25a8
+/home/specter/Escritorio/target/bmc/.git/objects/c7/5359cde3e9a40f5b076e595c2e65a9a650b5e5
+/home/specter/Escritorio/target/bmc/.git/objects/c5/64c52a0d9b8ab87c60053c3636cb78d6dec060
+/home/specter/Escritorio/target/bmc/.git/objects/c5/9af8b5689173f63b22a023d754ebee482a6df6
+/home/specter/Escritorio/target/bmc/.git/objects/c5/cad905a5d02447a4ef330e3878116183edda44
+/home/specter/Escritorio/target/bmc/.git/objects/c3/2534d23589da479af0bf75923fd9da8ff00540
+/home/specter/Escritorio/target/bmc/.git/objects/c2/ea382f4d1183e1bc8de58f7667d2d169ccb5fe
+/home/specter/Escritorio/target/bmc/.git/objects/c0/e8fdf7bdb636de81711654683a7c92425933fc
+/home/specter/Escritorio/target/bmc/.git/objects/be/73fca0d253ee30dd71c716ad67357c94128b8b
+/home/specter/Escritorio/target/bmc/.git/objects/bd/a7218a57de41b48cf05c8b1db12fdfcdbc498b
+/home/specter/Escritorio/target/bmc/.git/objects/bc/02e961f1fa058a111475da8492bc861d9dcb13
+/home/specter/Escritorio/target/bmc/.git/objects/b7/ca97ee3ef2910f01d38beb1c0bd180bdbaf034
+/home/specter/Escritorio/target/bmc/.git/objects/b7/e3e495efd6b8fec819f31239fe9bffb8956094
+/home/specter/Escritorio/target/bmc/.git/objects/b7/fad72ded021379bd7e3331a248d73abed7140d
+/home/specter/Escritorio/target/bmc/.git/objects/b6/240990b3d7d21cfee75a27cf7381295d345779
+/home/specter/Escritorio/target/bmc/.git/objects/b6/6ad913124561573a941d6dc528868dcda919eb
+/home/specter/Escritorio/target/bmc/.git/objects/b5/67c80bebe1c652b76a24caa8eee0666424f565
+/home/specter/Escritorio/target/bmc/.git/objects/b4/b19c2678e59b59db1c80943a2d31d77a0a8d6a
+/home/specter/Escritorio/target/bmc/.git/objects/af/5bc1257eaaf89453bff13deb0aef8f2733b98f
+/home/specter/Escritorio/target/bmc/.git/objects/ae/a354a09de69ad538f970eb5d616347d132549e
+/home/specter/Escritorio/target/bmc/.git/objects/ad/130cee0821db78b1faafba9f4b436d2a9a49ae
+/home/specter/Escritorio/target/bmc/.git/objects/ac/fe0836e71d2125fbb3c2b6630aa99ed6a54615
+/home/specter/Escritorio/target/bmc/.git/objects/ab/5c5fffa21b44da36a5e9d6001b2ecf5acd3d5c
+/home/specter/Escritorio/target/bmc/.git/objects/ab/fd8548636c7b48f874fc73251a48d80d16859f
+/home/specter/Escritorio/target/bmc/.git/objects/a9/7b3f5481712147f5192a4202991c9c591432a8
+/home/specter/Escritorio/target/bmc/.git/objects/a9/f7776e5fa25de51a696ad9bc70bd712fac587f
+/home/specter/Escritorio/target/bmc/.git/objects/a7/bd9791116647df8a21738ddf6c9811bf1c850b
+/home/specter/Escritorio/target/bmc/.git/objects/a7/fdd9cbb129193d27f6443c20344e47741ce6a5
+/home/specter/Escritorio/target/bmc/.git/objects/a6/6ae10c596194a88339f5259b2b834334c70b93
+/home/specter/Escritorio/target/bmc/.git/objects/a6/de31a529d0977e592092ee59ce3e5405d4ded5
+/home/specter/Escritorio/target/bmc/.git/objects/a1/e88996aa4ee87c1eb9451229562a522c5069a7
+/home/specter/Escritorio/target/bmc/.git/objects/99/7e0cebdf1a65097cffbaaac33e7ebecd07ce8c
+/home/specter/Escritorio/target/bmc/.git/objects/99/c9af3aa87d5a348c0c27cf644c8110a566b143
+/home/specter/Escritorio/target/bmc/.git/objects/98/9152ef95a2811795e51c65bb105d96e6354268
+/home/specter/Escritorio/target/bmc/.git/objects/94/1fd675eef9c15866e6ab15a877f0638d1e6264
+/home/specter/Escritorio/target/bmc/.git/objects/94/2a9623b9b92528c3db08f11ff4d4788fc01f38
+/home/specter/Escritorio/target/bmc/.git/objects/93/317cdd7d4331d5c139d318748c65acc2fefbf2
+/home/specter/Escritorio/target/bmc/.git/objects/90/2158fdd2b5efbd45b5cb228746569b1573fa1b
+/home/specter/Escritorio/target/bmc/.git/objects/8f/9498875ec6ba286d9596149c3bb320952baea0
+/home/specter/Escritorio/target/bmc/.git/objects/8e/85e15a41c9e0f09da892195e92b6ca9e436e26
+/home/specter/Escritorio/target/bmc/.git/objects/8d/79ef813dff005ebe6cc2fad0af2ec5794a4481
+/home/specter/Escritorio/target/bmc/.git/objects/8b/8d8a2793776e0c7664d43fa20dd9be3b5636f5
+/home/specter/Escritorio/target/bmc/.git/objects/8b/eed0db76d436d905ed0962a1a457e9c565014b
+/home/specter/Escritorio/target/bmc/.git/objects/8a/6729e72c98e87b4cf1388edea7a782246e7d0e
+/home/specter/Escritorio/target/bmc/.git/objects/89/9873816d584b329a8a66ef5ec6c5a9efb4be09
+/home/specter/Escritorio/target/bmc/.git/objects/87/1e7c0b516f381a7c70f8993010d7615846ea7c
+/home/specter/Escritorio/target/bmc/.git/objects/85/86c2de536e48628fa54155c92e728da1d55529
+/home/specter/Escritorio/target/bmc/.git/objects/85/ba29758a2ed83be77cc545223cdaa887395704
+/home/specter/Escritorio/target/bmc/.git/objects/84/ae183479a6b0d356d1faf50fd263bc6fc8ff02
+/home/specter/Escritorio/target/bmc/.git/objects/81/ad19e8c01121c4a4ecd8a78d148f9a7d510d75
+/home/specter/Escritorio/target/bmc/.git/objects/80/14e631cd9ef450fbd41d4635d40654de344967
+/home/specter/Escritorio/target/bmc/.git/objects/80/27fb016b08785bf039a7fb06613dc64a406bfa
+/home/specter/Escritorio/target/bmc/.git/objects/80/66116156c2e774a129a9958c0c50f64c00efd5
+/home/specter/Escritorio/target/bmc/.git/objects/80/843239cd5028694465cca20f1a57199cb5d0d4
+/home/specter/Escritorio/target/bmc/.git/objects/7e/fafebcfa37db500609f08c5bd375dba717b7db
+/home/specter/Escritorio/target/bmc/.git/objects/7c/ecdead398c1a6f8ba9c253f2ca6c5075ce72d4
+/home/specter/Escritorio/target/bmc/.git/objects/7b/5913d1f4378abd9983dccfeab7f91d5046ea09
+/home/specter/Escritorio/target/bmc/.git/objects/77/5579463d2a385c59760faeffd846a1b2845200
+/home/specter/Escritorio/target/bmc/.git/objects/76/4ce46d8a3c6a3e762304c37a637e792052836a
+/home/specter/Escritorio/target/bmc/.git/objects/74/d317bb17f06bc9651888de070901d9495e1048
+/home/specter/Escritorio/target/bmc/.git/objects/73/33389128cf11ef7084b73cda86c0fb422dad22
+/home/specter/Escritorio/target/bmc/.git/objects/72/b3368ee0a83f44d5f9285c691cf0076b95eeb0
+/home/specter/Escritorio/target/bmc/.git/objects/70/59b0a94aef6dc6a8f5b9c42bc0fb1acd15279e
+/home/specter/Escritorio/target/bmc/.git/objects/70/694e29eb77d61736dfc240d261aaec4a410fa5
+/home/specter/Escritorio/target/bmc/.git/objects/70/de44b6cdfc8ee1a8eda2034c991aa71d31cb36
+/home/specter/Escritorio/target/bmc/.git/objects/6f/38a545168266fd833c0fcb1c19737145edf640
+/home/specter/Escritorio/target/bmc/.git/objects/6f/5d0257963ba7f2d579e2b500d71087798ba1d7
+/home/specter/Escritorio/target/bmc/.git/objects/68/ef5d38da455fd075f0b289735115c402f44621
+/home/specter/Escritorio/target/bmc/.git/objects/66/d947516015a282f0e980fb6761e5a67b7113f1
+/home/specter/Escritorio/target/bmc/.git/objects/66/e7b7b0d53e758879ed8f059e17527ba2f9a55f
+/home/specter/Escritorio/target/bmc/.git/objects/65/c32ab99061f1592bc0bebaf26fbb9a268ea877
+/home/specter/Escritorio/target/bmc/.git/objects/63/a7a0ed5db0b656cbb8a38550ada68653a8d58d
+/home/specter/Escritorio/target/bmc/.git/objects/62/a5ad8e437baa1696b63fcc58820bf8ea72ca29
+/home/specter/Escritorio/target/bmc/.git/objects/61/24b981f4aa42b72799e239ef8b919e7eac9669
+/home/specter/Escritorio/target/bmc/.git/objects/61/a6b33b834783d94026489ce36165ad76482036
+/home/specter/Escritorio/target/bmc/.git/objects/5e/ad9021f4661ec87f9addfb030822e2eb8053fa
+/home/specter/Escritorio/target/bmc/.git/objects/5c/2c7d50411496d43178c049f9c22e88f09beccc
+/home/specter/Escritorio/target/bmc/.git/objects/5c/db14a3ae31bfd23e9a62630abd3752606612a5
+/home/specter/Escritorio/target/bmc/.git/objects/5b/2a82cd334cee1a05d494c9031d66b908ba2abe
+/home/specter/Escritorio/target/bmc/.git/objects/5a/8bb8b165c9a84c8301b841d984901926c0d792
+/home/specter/Escritorio/target/bmc/.git/objects/5a/ec711f5cf59a54d5cbbbb3ef2b522b33da286a
+/home/specter/Escritorio/target/bmc/.git/objects/59/c84d72a950c3b92502bf4d1cc64827f851003a
+/home/specter/Escritorio/target/bmc/.git/objects/58/860b382c6bab784234b95c3ee5191e89c7dd08
+/home/specter/Escritorio/target/bmc/.git/objects/58/931f2222fe018442588e57a89a4e7e1a85ad1d
+/home/specter/Escritorio/target/bmc/.git/objects/58/eaa1e3e5983226b8ad8e25cb11ea20b309bbd8
+/home/specter/Escritorio/target/bmc/.git/objects/57/4f0c536dbaa334ab8187df3a85cfe750e86e93
+/home/specter/Escritorio/target/bmc/.git/objects/56/07f226183c2a6e169a9339c9a8419be1982da3
+/home/specter/Escritorio/target/bmc/.git/objects/54/cf2cc1883cc032c7ece05b5ca9d389cbeea0b0
+/home/specter/Escritorio/target/bmc/.git/objects/54/e85d9ba9674f964dfb169bf48d0bd18a7b2bc0
+/home/specter/Escritorio/target/bmc/.git/objects/52/3d8ec188b11d32a092fc7b9b666984ee98191b
+/home/specter/Escritorio/target/bmc/.git/objects/51/07f682d1e56d2785b7f61fac79d4770431ecf0
+/home/specter/Escritorio/target/bmc/.git/objects/4f/baa10df80f0f7e09b835351b9d60d140fbc54e
+/home/specter/Escritorio/target/bmc/.git/objects/4e/cd65efb2a203026a313c8f76e2f8c488e68841
+/home/specter/Escritorio/target/bmc/.git/objects/49/b7fae7165be766164a996a26752eb49313d303
+/home/specter/Escritorio/target/bmc/.git/objects/49/be694fa5cd856871f7328a3bb54087675c9b8f
+/home/specter/Escritorio/target/bmc/.git/objects/49/fb4fe94bdf47a1e1a547bee4389aa621ada081
+/home/specter/Escritorio/target/bmc/.git/objects/45/72e8ce93c4b64d4f836aff65a8aa47cb36f16c
+/home/specter/Escritorio/target/bmc/.git/objects/45/ed74aa785c3fc6e75b4e3e51267332d141ae56
+/home/specter/Escritorio/target/bmc/.git/objects/42/a483a36d38ee245f4a76c5d421b5775f0afe01
+/home/specter/Escritorio/target/bmc/.git/objects/42/f368f02872ea11ab11872f144a5700653fbfd8
+/home/specter/Escritorio/target/bmc/.git/objects/41/7718f01e4d2b29d35056620032e99e19cb5556
+/home/specter/Escritorio/target/bmc/.git/objects/3f/083cbd3577a9ea5c239006c4f268b63ce81ed7
+/home/specter/Escritorio/target/bmc/.git/objects/3f/41d55e6176228f4b9c972a9c4701583fc27cb7
+/home/specter/Escritorio/target/bmc/.git/objects/3f/7115581351f205d81b2e6796e301a22e410646
+/home/specter/Escritorio/target/bmc/.git/objects/3d/9d66a6a44221a18bfac2367644ce96fbb492da
+/home/specter/Escritorio/target/bmc/.git/objects/3d/a100b4a2801372f497dfe9b9c3d5187ae3e938
+/home/specter/Escritorio/target/bmc/.git/objects/3c/4893ebef5bd3d2b939a3891a15f9b0d7d4158c
+/home/specter/Escritorio/target/bmc/.git/objects/3b/e27dc294e4749cdb73658e8a107e267fbfbdef
+/home/specter/Escritorio/target/bmc/.git/objects/3a/764737d89b5014cd621c030d2552e396cc69a5
+/home/specter/Escritorio/target/bmc/.git/objects/38/43517d5902e993ce73d30f63edaffccf352e85
+/home/specter/Escritorio/target/bmc/.git/objects/38/64d351c3293fd67aa10ff1b860e10edb718604
+/home/specter/Escritorio/target/bmc/.git/objects/38/9488fbe43f5e817b2e52af53bf5f90e9078ac8
+/home/specter/Escritorio/target/bmc/.git/objects/38/e589f0acbec3d430cbaad6233ce07401f138ab
+/home/specter/Escritorio/target/bmc/.git/objects/32/53a4df7f8f16e446507319130a33ba43fbcd82
+/home/specter/Escritorio/target/bmc/.git/objects/31/97b62d15a902f37589c02b80e53ffa922d9315
+/home/specter/Escritorio/target/bmc/.git/objects/30/5684eea1374940ad64bcfbaab6f8b780a71eb6
+/home/specter/Escritorio/target/bmc/.git/objects/2d/b8abe70a0de8154b5071877ce4ce823a635ab2
+/home/specter/Escritorio/target/bmc/.git/objects/25/298844e565613287fbe2b7fe60f1d754c5aed9
+/home/specter/Escritorio/target/bmc/.git/objects/23/09784875133fbba0913b904029700e572c8f1c
+/home/specter/Escritorio/target/bmc/.git/objects/1f/3a012ff99eae2136ab4253c143452f280207df
+/home/specter/Escritorio/target/bmc/.git/objects/1e/8c405731426548683af65cedacfeeb7e28f68a
+/home/specter/Escritorio/target/bmc/.git/objects/1c/cfbb4e3ca5225b263b6d03a356b1218d9ad327
+/home/specter/Escritorio/target/bmc/.git/objects/1a/a9310c6d05512f2c8798b43b2b48843641278e
+/home/specter/Escritorio/target/bmc/.git/objects/19/1c96429cb8c066f1c97bef3ee25b2d3baffcf3
+/home/specter/Escritorio/target/bmc/.git/objects/18/d7238fbf29a11574035c51b756bb8d0652d702
+/home/specter/Escritorio/target/bmc/.git/objects/15/395e175893c103d56086fce11adecde626501f
+/home/specter/Escritorio/target/bmc/.git/objects/14/80b7c019fd8fa941228a18f7d262c2a1b1b28a
+/home/specter/Escritorio/target/bmc/.git/objects/12/64ecf01958ac02241c3c8dad8f85be12ac0b57
+/home/specter/Escritorio/target/bmc/.git/objects/10/d0cd56e61585369c89895dce52b3873d327c6b
+/home/specter/Escritorio/target/bmc/.git/objects/0e/5dbdd35490441e45fbda46fd2e2ac2eb9fe595
+/home/specter/Escritorio/target/bmc/.git/objects/0e/60ccacb052c687d095f550b60d5575014f2cf6
+/home/specter/Escritorio/target/bmc/.git/objects/0d/053c1206e9f5c476c937e5fa643c8f6e90e18b
+/home/specter/Escritorio/target/bmc/.git/objects/0d/1da5ddb697568310f11e9b4b402d255e53e643
+/home/specter/Escritorio/target/bmc/.git/objects/09/482a4db535d8a618aa0edfd8165cd6ceb70a3d
+/home/specter/Escritorio/target/bmc/.git/objects/08/fa9fafff2e89caebbddc424aca09f5a7c72d4f
+/home/specter/Escritorio/target/bmc/.git/objects/07/9a4076a9efd0b63229921c62b978dbb761f63f
+/home/specter/Escritorio/target/bmc/.git/objects/06/d9bb91cbd8e79d74faf267b41eadaecc83136c
+/home/specter/Escritorio/target/bmc/.git/objects/05/12d8cc54302a378a8ee5fb4aae8a727c126cbf
+/home/specter/Escritorio/target/bmc/.git/objects/05/678ccfecb0936859c1de0633de305e56dae631
+/home/specter/Escritorio/target/bmc/.git/objects/05/94e69e696908f6e0d2b6446fab54b1cfeecd48
+/home/specter/Escritorio/target/bmc/.git/objects/02/89265be760af1e3ad518d3e9e8bcd01e5e1cc1
+/home/specter/Escritorio/target/bmc/.git/logs/HEAD
+/home/specter/Escritorio/target/bmc/.git/logs/refs/remotes/origin/HEAD
+/home/specter/Escritorio/target/bmc/.git/logs/refs/remotes/origin/main
+/home/specter/Escritorio/target/bmc/.git/logs/refs/heads/main
+/home/specter/Escritorio/target/bmc/.git/info/exclude
+/home/specter/Escritorio/target/bmc/.git/hooks/applypatch-msg.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/commit-msg.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/fsmonitor-watchman.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/post-update.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/pre-applypatch.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/pre-commit.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/pre-merge-commit.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/pre-push.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/pre-rebase.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/pre-receive.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/prepare-commit-msg.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/push-to-checkout.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/sendemail-validate.sample
+/home/specter/Escritorio/target/bmc/.git/hooks/update.sample
 ==========
 Directorios:
-/home/specter/Escritorio/GitHub/bmc
-/home/specter/Escritorio/GitHub/bmc/.git
-/home/specter/Escritorio/GitHub/bmc/docs
-/home/specter/Escritorio/GitHub/bmc/src
-/home/specter/Escritorio/GitHub/bmc/tests
-/home/specter/Escritorio/GitHub/bmc/tests/__pycache__
-/home/specter/Escritorio/GitHub/bmc/src/__pycache__
-/home/specter/Escritorio/GitHub/bmc/src/modules
-/home/specter/Escritorio/GitHub/bmc/src/modules/__pycache__
-/home/specter/Escritorio/GitHub/bmc/.git/branches
-/home/specter/Escritorio/GitHub/bmc/.git/hooks
-/home/specter/Escritorio/GitHub/bmc/.git/info
-/home/specter/Escritorio/GitHub/bmc/.git/logs
-/home/specter/Escritorio/GitHub/bmc/.git/objects
-/home/specter/Escritorio/GitHub/bmc/.git/refs
-/home/specter/Escritorio/GitHub/bmc/.git/refs/heads
-/home/specter/Escritorio/GitHub/bmc/.git/refs/remotes
-/home/specter/Escritorio/GitHub/bmc/.git/refs/tags
-/home/specter/Escritorio/GitHub/bmc/.git/refs/remotes/origin
-/home/specter/Escritorio/GitHub/bmc/.git/objects/02
-/home/specter/Escritorio/GitHub/bmc/.git/objects/05
-/home/specter/Escritorio/GitHub/bmc/.git/objects/06
-/home/specter/Escritorio/GitHub/bmc/.git/objects/07
-/home/specter/Escritorio/GitHub/bmc/.git/objects/08
-/home/specter/Escritorio/GitHub/bmc/.git/objects/09
-/home/specter/Escritorio/GitHub/bmc/.git/objects/0d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/0e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/10
-/home/specter/Escritorio/GitHub/bmc/.git/objects/12
-/home/specter/Escritorio/GitHub/bmc/.git/objects/14
-/home/specter/Escritorio/GitHub/bmc/.git/objects/15
-/home/specter/Escritorio/GitHub/bmc/.git/objects/18
-/home/specter/Escritorio/GitHub/bmc/.git/objects/19
-/home/specter/Escritorio/GitHub/bmc/.git/objects/1a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/1c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/1e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/1f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/23
-/home/specter/Escritorio/GitHub/bmc/.git/objects/25
-/home/specter/Escritorio/GitHub/bmc/.git/objects/2d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/30
-/home/specter/Escritorio/GitHub/bmc/.git/objects/31
-/home/specter/Escritorio/GitHub/bmc/.git/objects/32
-/home/specter/Escritorio/GitHub/bmc/.git/objects/38
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/3f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/41
-/home/specter/Escritorio/GitHub/bmc/.git/objects/42
-/home/specter/Escritorio/GitHub/bmc/.git/objects/45
-/home/specter/Escritorio/GitHub/bmc/.git/objects/49
-/home/specter/Escritorio/GitHub/bmc/.git/objects/4e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/4f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/51
-/home/specter/Escritorio/GitHub/bmc/.git/objects/52
-/home/specter/Escritorio/GitHub/bmc/.git/objects/54
-/home/specter/Escritorio/GitHub/bmc/.git/objects/56
-/home/specter/Escritorio/GitHub/bmc/.git/objects/57
-/home/specter/Escritorio/GitHub/bmc/.git/objects/58
-/home/specter/Escritorio/GitHub/bmc/.git/objects/59
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/5e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/61
-/home/specter/Escritorio/GitHub/bmc/.git/objects/62
-/home/specter/Escritorio/GitHub/bmc/.git/objects/63
-/home/specter/Escritorio/GitHub/bmc/.git/objects/65
-/home/specter/Escritorio/GitHub/bmc/.git/objects/66
-/home/specter/Escritorio/GitHub/bmc/.git/objects/68
-/home/specter/Escritorio/GitHub/bmc/.git/objects/6f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/70
-/home/specter/Escritorio/GitHub/bmc/.git/objects/72
-/home/specter/Escritorio/GitHub/bmc/.git/objects/73
-/home/specter/Escritorio/GitHub/bmc/.git/objects/74
-/home/specter/Escritorio/GitHub/bmc/.git/objects/76
-/home/specter/Escritorio/GitHub/bmc/.git/objects/77
-/home/specter/Escritorio/GitHub/bmc/.git/objects/7b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/7c
-/home/specter/Escritorio/GitHub/bmc/.git/objects/7e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/80
-/home/specter/Escritorio/GitHub/bmc/.git/objects/81
-/home/specter/Escritorio/GitHub/bmc/.git/objects/84
-/home/specter/Escritorio/GitHub/bmc/.git/objects/85
-/home/specter/Escritorio/GitHub/bmc/.git/objects/87
-/home/specter/Escritorio/GitHub/bmc/.git/objects/89
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8a
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8b
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8d
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8e
-/home/specter/Escritorio/GitHub/bmc/.git/objects/8f
-/home/specter/Escritorio/GitHub/bmc/.git/objects/90
-/home/specter/Escritorio/GitHub/bmc/.git/objects/93
-/home/specter/Escritorio/GitHub/bmc/.git/objects/94
-/home/specter/Escritorio/GitHub/bmc/.git/objects/98
-/home/specter/Escritorio/GitHub/bmc/.git/objects/99
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a1
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a6
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a7
-/home/specter/Escritorio/GitHub/bmc/.git/objects/a9
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ab
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ac
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ad
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ae
-/home/specter/Escritorio/GitHub/bmc/.git/objects/af
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b4
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b6
-/home/specter/Escritorio/GitHub/bmc/.git/objects/b7
-/home/specter/Escritorio/GitHub/bmc/.git/objects/bc
-/home/specter/Escritorio/GitHub/bmc/.git/objects/bd
-/home/specter/Escritorio/GitHub/bmc/.git/objects/be
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c0
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c2
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c3
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c7
-/home/specter/Escritorio/GitHub/bmc/.git/objects/c9
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ca
-/home/specter/Escritorio/GitHub/bmc/.git/objects/cb
-/home/specter/Escritorio/GitHub/bmc/.git/objects/cc
-/home/specter/Escritorio/GitHub/bmc/.git/objects/cd
-/home/specter/Escritorio/GitHub/bmc/.git/objects/d4
-/home/specter/Escritorio/GitHub/bmc/.git/objects/d5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/d7
-/home/specter/Escritorio/GitHub/bmc/.git/objects/db
-/home/specter/Escritorio/GitHub/bmc/.git/objects/dc
-/home/specter/Escritorio/GitHub/bmc/.git/objects/dd
-/home/specter/Escritorio/GitHub/bmc/.git/objects/de
-/home/specter/Escritorio/GitHub/bmc/.git/objects/e0
-/home/specter/Escritorio/GitHub/bmc/.git/objects/e4
-/home/specter/Escritorio/GitHub/bmc/.git/objects/e5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/e9
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ec
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ee
-/home/specter/Escritorio/GitHub/bmc/.git/objects/ef
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f0
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f1
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f3
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f4
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f5
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f6
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f8
-/home/specter/Escritorio/GitHub/bmc/.git/objects/f9
-/home/specter/Escritorio/GitHub/bmc/.git/objects/fb
-/home/specter/Escritorio/GitHub/bmc/.git/objects/fc
-/home/specter/Escritorio/GitHub/bmc/.git/objects/fd
-/home/specter/Escritorio/GitHub/bmc/.git/objects/fe
-/home/specter/Escritorio/GitHub/bmc/.git/objects/info
-/home/specter/Escritorio/GitHub/bmc/.git/objects/pack
-/home/specter/Escritorio/GitHub/bmc/.git/logs/refs
-/home/specter/Escritorio/GitHub/bmc/.git/logs/refs/heads
-/home/specter/Escritorio/GitHub/bmc/.git/logs/refs/remotes
-/home/specter/Escritorio/GitHub/bmc/.git/logs/refs/remotes/origin
-Directorio objetivo: /home/specter/Escritorio/GitHub/fscryptography
-Archivos objetivo: 43
-Directorios objetivo: 24
-==========
-Archivos:
-/home/specter/Escritorio/GitHub/fscryptography/README.md
-/home/specter/Escritorio/GitHub/fscryptography/docs/specification/cryptographic-requirements.md
-/home/specter/Escritorio/GitHub/fscryptography/docs/specification/filesystem-behavior.md
-/home/specter/Escritorio/GitHub/fscryptography/docs/specification/functional-specification.md
-/home/specter/Escritorio/GitHub/fscryptography/docs/specification/open-decisions.md
-/home/specter/Escritorio/GitHub/fscryptography/docs/specification/public-api.md
-/home/specter/Escritorio/GitHub/fscryptography/docs/research/platform-dependency-feasibility.md
-/home/specter/Escritorio/GitHub/fscryptography/docs/research/streaming-cryptographic-construction-comparison.md
-/home/specter/Escritorio/GitHub/fscryptography/docs/research/streaming-encryption-review.md
-/home/specter/Escritorio/GitHub/fscryptography/.git/COMMIT_EDITMSG
-/home/specter/Escritorio/GitHub/fscryptography/.git/config
-/home/specter/Escritorio/GitHub/fscryptography/.git/description
-/home/specter/Escritorio/GitHub/fscryptography/.git/HEAD
-/home/specter/Escritorio/GitHub/fscryptography/.git/index
-/home/specter/Escritorio/GitHub/fscryptography/.git/packed-refs
-/home/specter/Escritorio/GitHub/fscryptography/.git/refs/remotes/origin/HEAD
-/home/specter/Escritorio/GitHub/fscryptography/.git/refs/remotes/origin/main
-/home/specter/Escritorio/GitHub/fscryptography/.git/refs/heads/main
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/pack/pack-8588eab841dc12cd139ba2e31169de3c28d354ba.idx
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/pack/pack-8588eab841dc12cd139ba2e31169de3c28d354ba.pack
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/pack/pack-8588eab841dc12cd139ba2e31169de3c28d354ba.rev
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/ec/63171d3e067064a8eed81a5d3503eea62e5432
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/d0/217e0c6179aab424d11338baf377cb3028d6ed
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/ad/71d29aec75fcc8e4b16109574a0fda19c765b9
-/home/specter/Escritorio/GitHub/fscryptography/.git/logs/HEAD
-/home/specter/Escritorio/GitHub/fscryptography/.git/logs/refs/remotes/origin/HEAD
-/home/specter/Escritorio/GitHub/fscryptography/.git/logs/refs/remotes/origin/main
-/home/specter/Escritorio/GitHub/fscryptography/.git/logs/refs/heads/main
-/home/specter/Escritorio/GitHub/fscryptography/.git/info/exclude
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/applypatch-msg.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/commit-msg.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/fsmonitor-watchman.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/post-update.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/pre-applypatch.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/pre-commit.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/pre-merge-commit.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/pre-push.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/pre-rebase.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/pre-receive.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/prepare-commit-msg.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/push-to-checkout.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/sendemail-validate.sample
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks/update.sample
-==========
-Directorios:
-/home/specter/Escritorio/GitHub/fscryptography
-/home/specter/Escritorio/GitHub/fscryptography/.git
-/home/specter/Escritorio/GitHub/fscryptography/docs
-/home/specter/Escritorio/GitHub/fscryptography/docs/research
-/home/specter/Escritorio/GitHub/fscryptography/docs/specification
-/home/specter/Escritorio/GitHub/fscryptography/.git/branches
-/home/specter/Escritorio/GitHub/fscryptography/.git/hooks
-/home/specter/Escritorio/GitHub/fscryptography/.git/info
-/home/specter/Escritorio/GitHub/fscryptography/.git/logs
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects
-/home/specter/Escritorio/GitHub/fscryptography/.git/refs
-/home/specter/Escritorio/GitHub/fscryptography/.git/refs/heads
-/home/specter/Escritorio/GitHub/fscryptography/.git/refs/remotes
-/home/specter/Escritorio/GitHub/fscryptography/.git/refs/tags
-/home/specter/Escritorio/GitHub/fscryptography/.git/refs/remotes/origin
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/ad
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/d0
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/ec
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/info
-/home/specter/Escritorio/GitHub/fscryptography/.git/objects/pack
-/home/specter/Escritorio/GitHub/fscryptography/.git/logs/refs
-/home/specter/Escritorio/GitHub/fscryptography/.git/logs/refs/heads
-/home/specter/Escritorio/GitHub/fscryptography/.git/logs/refs/remotes
-/home/specter/Escritorio/GitHub/fscryptography/.git/logs/refs/remotes/origin
+/home/specter/Escritorio/target
+/home/specter/Escritorio/target/bmc
+/home/specter/Escritorio/target/DataValue
+/home/specter/Escritorio/target/DataValue/.git
+/home/specter/Escritorio/target/DataValue/.obsidian
+/home/specter/Escritorio/target/DataValue/datavalue
+/home/specter/Escritorio/target/DataValue/datavalue.egg-info
+/home/specter/Escritorio/target/DataValue/dist
+/home/specter/Escritorio/target/DataValue/docs
+/home/specter/Escritorio/target/DataValue/scripts
+/home/specter/Escritorio/target/DataValue/tests
+/home/specter/Escritorio/target/DataValue/scripts/pypi
+/home/specter/Escritorio/target/DataValue/docs/classes
+/home/specter/Escritorio/target/DataValue/docs/demostrations
+/home/specter/Escritorio/target/DataValue/datavalue/__pycache__
+/home/specter/Escritorio/target/DataValue/datavalue/classes
+/home/specter/Escritorio/target/DataValue/datavalue/exceptions
+/home/specter/Escritorio/target/DataValue/datavalue/exceptions/__pycache__
+/home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__
+/home/specter/Escritorio/target/DataValue/.git/branches
+/home/specter/Escritorio/target/DataValue/.git/hooks
+/home/specter/Escritorio/target/DataValue/.git/info
+/home/specter/Escritorio/target/DataValue/.git/logs
+/home/specter/Escritorio/target/DataValue/.git/objects
+/home/specter/Escritorio/target/DataValue/.git/refs
+/home/specter/Escritorio/target/DataValue/.git/refs/heads
+/home/specter/Escritorio/target/DataValue/.git/refs/remotes
+/home/specter/Escritorio/target/DataValue/.git/refs/tags
+/home/specter/Escritorio/target/DataValue/.git/refs/remotes/origin
+/home/specter/Escritorio/target/DataValue/.git/objects/00
+/home/specter/Escritorio/target/DataValue/.git/objects/05
+/home/specter/Escritorio/target/DataValue/.git/objects/0e
+/home/specter/Escritorio/target/DataValue/.git/objects/0f
+/home/specter/Escritorio/target/DataValue/.git/objects/1c
+/home/specter/Escritorio/target/DataValue/.git/objects/1d
+/home/specter/Escritorio/target/DataValue/.git/objects/1e
+/home/specter/Escritorio/target/DataValue/.git/objects/20
+/home/specter/Escritorio/target/DataValue/.git/objects/21
+/home/specter/Escritorio/target/DataValue/.git/objects/28
+/home/specter/Escritorio/target/DataValue/.git/objects/2a
+/home/specter/Escritorio/target/DataValue/.git/objects/33
+/home/specter/Escritorio/target/DataValue/.git/objects/34
+/home/specter/Escritorio/target/DataValue/.git/objects/3a
+/home/specter/Escritorio/target/DataValue/.git/objects/3c
+/home/specter/Escritorio/target/DataValue/.git/objects/45
+/home/specter/Escritorio/target/DataValue/.git/objects/48
+/home/specter/Escritorio/target/DataValue/.git/objects/4a
+/home/specter/Escritorio/target/DataValue/.git/objects/4b
+/home/specter/Escritorio/target/DataValue/.git/objects/50
+/home/specter/Escritorio/target/DataValue/.git/objects/51
+/home/specter/Escritorio/target/DataValue/.git/objects/52
+/home/specter/Escritorio/target/DataValue/.git/objects/54
+/home/specter/Escritorio/target/DataValue/.git/objects/57
+/home/specter/Escritorio/target/DataValue/.git/objects/5c
+/home/specter/Escritorio/target/DataValue/.git/objects/5f
+/home/specter/Escritorio/target/DataValue/.git/objects/62
+/home/specter/Escritorio/target/DataValue/.git/objects/63
+/home/specter/Escritorio/target/DataValue/.git/objects/66
+/home/specter/Escritorio/target/DataValue/.git/objects/69
+/home/specter/Escritorio/target/DataValue/.git/objects/6c
+/home/specter/Escritorio/target/DataValue/.git/objects/6d
+/home/specter/Escritorio/target/DataValue/.git/objects/74
+/home/specter/Escritorio/target/DataValue/.git/objects/78
+/home/specter/Escritorio/target/DataValue/.git/objects/7a
+/home/specter/Escritorio/target/DataValue/.git/objects/86
+/home/specter/Escritorio/target/DataValue/.git/objects/8b
+/home/specter/Escritorio/target/DataValue/.git/objects/90
+/home/specter/Escritorio/target/DataValue/.git/objects/96
+/home/specter/Escritorio/target/DataValue/.git/objects/9d
+/home/specter/Escritorio/target/DataValue/.git/objects/9e
+/home/specter/Escritorio/target/DataValue/.git/objects/a3
+/home/specter/Escritorio/target/DataValue/.git/objects/a5
+/home/specter/Escritorio/target/DataValue/.git/objects/ad
+/home/specter/Escritorio/target/DataValue/.git/objects/b0
+/home/specter/Escritorio/target/DataValue/.git/objects/b1
+/home/specter/Escritorio/target/DataValue/.git/objects/b4
+/home/specter/Escritorio/target/DataValue/.git/objects/b9
+/home/specter/Escritorio/target/DataValue/.git/objects/bb
+/home/specter/Escritorio/target/DataValue/.git/objects/bc
+/home/specter/Escritorio/target/DataValue/.git/objects/d4
+/home/specter/Escritorio/target/DataValue/.git/objects/d5
+/home/specter/Escritorio/target/DataValue/.git/objects/d7
+/home/specter/Escritorio/target/DataValue/.git/objects/da
+/home/specter/Escritorio/target/DataValue/.git/objects/dd
+/home/specter/Escritorio/target/DataValue/.git/objects/e1
+/home/specter/Escritorio/target/DataValue/.git/objects/e6
+/home/specter/Escritorio/target/DataValue/.git/objects/ec
+/home/specter/Escritorio/target/DataValue/.git/objects/f0
+/home/specter/Escritorio/target/DataValue/.git/objects/f5
+/home/specter/Escritorio/target/DataValue/.git/objects/f8
+/home/specter/Escritorio/target/DataValue/.git/objects/fb
+/home/specter/Escritorio/target/DataValue/.git/objects/fc
+/home/specter/Escritorio/target/DataValue/.git/objects/fd
+/home/specter/Escritorio/target/DataValue/.git/objects/info
+/home/specter/Escritorio/target/DataValue/.git/objects/pack
+/home/specter/Escritorio/target/DataValue/.git/logs/refs
+/home/specter/Escritorio/target/DataValue/.git/logs/refs/heads
+/home/specter/Escritorio/target/DataValue/.git/logs/refs/remotes
+/home/specter/Escritorio/target/DataValue/.git/logs/refs/remotes/origin
+/home/specter/Escritorio/target/bmc/.git
+/home/specter/Escritorio/target/bmc/docs
+/home/specter/Escritorio/target/bmc/src
+/home/specter/Escritorio/target/bmc/tests
+/home/specter/Escritorio/target/bmc/tests/__pycache__
+/home/specter/Escritorio/target/bmc/src/__pycache__
+/home/specter/Escritorio/target/bmc/src/modules
+/home/specter/Escritorio/target/bmc/src/modules/__pycache__
+/home/specter/Escritorio/target/bmc/.git/branches
+/home/specter/Escritorio/target/bmc/.git/hooks
+/home/specter/Escritorio/target/bmc/.git/info
+/home/specter/Escritorio/target/bmc/.git/logs
+/home/specter/Escritorio/target/bmc/.git/objects
+/home/specter/Escritorio/target/bmc/.git/refs
+/home/specter/Escritorio/target/bmc/.git/refs/heads
+/home/specter/Escritorio/target/bmc/.git/refs/remotes
+/home/specter/Escritorio/target/bmc/.git/refs/tags
+/home/specter/Escritorio/target/bmc/.git/refs/remotes/origin
+/home/specter/Escritorio/target/bmc/.git/objects/02
+/home/specter/Escritorio/target/bmc/.git/objects/05
+/home/specter/Escritorio/target/bmc/.git/objects/06
+/home/specter/Escritorio/target/bmc/.git/objects/07
+/home/specter/Escritorio/target/bmc/.git/objects/08
+/home/specter/Escritorio/target/bmc/.git/objects/09
+/home/specter/Escritorio/target/bmc/.git/objects/0d
+/home/specter/Escritorio/target/bmc/.git/objects/0e
+/home/specter/Escritorio/target/bmc/.git/objects/10
+/home/specter/Escritorio/target/bmc/.git/objects/12
+/home/specter/Escritorio/target/bmc/.git/objects/14
+/home/specter/Escritorio/target/bmc/.git/objects/15
+/home/specter/Escritorio/target/bmc/.git/objects/18
+/home/specter/Escritorio/target/bmc/.git/objects/19
+/home/specter/Escritorio/target/bmc/.git/objects/1a
+/home/specter/Escritorio/target/bmc/.git/objects/1c
+/home/specter/Escritorio/target/bmc/.git/objects/1e
+/home/specter/Escritorio/target/bmc/.git/objects/1f
+/home/specter/Escritorio/target/bmc/.git/objects/23
+/home/specter/Escritorio/target/bmc/.git/objects/25
+/home/specter/Escritorio/target/bmc/.git/objects/2d
+/home/specter/Escritorio/target/bmc/.git/objects/30
+/home/specter/Escritorio/target/bmc/.git/objects/31
+/home/specter/Escritorio/target/bmc/.git/objects/32
+/home/specter/Escritorio/target/bmc/.git/objects/38
+/home/specter/Escritorio/target/bmc/.git/objects/3a
+/home/specter/Escritorio/target/bmc/.git/objects/3b
+/home/specter/Escritorio/target/bmc/.git/objects/3c
+/home/specter/Escritorio/target/bmc/.git/objects/3d
+/home/specter/Escritorio/target/bmc/.git/objects/3f
+/home/specter/Escritorio/target/bmc/.git/objects/41
+/home/specter/Escritorio/target/bmc/.git/objects/42
+/home/specter/Escritorio/target/bmc/.git/objects/45
+/home/specter/Escritorio/target/bmc/.git/objects/49
+/home/specter/Escritorio/target/bmc/.git/objects/4e
+/home/specter/Escritorio/target/bmc/.git/objects/4f
+/home/specter/Escritorio/target/bmc/.git/objects/51
+/home/specter/Escritorio/target/bmc/.git/objects/52
+/home/specter/Escritorio/target/bmc/.git/objects/54
+/home/specter/Escritorio/target/bmc/.git/objects/56
+/home/specter/Escritorio/target/bmc/.git/objects/57
+/home/specter/Escritorio/target/bmc/.git/objects/58
+/home/specter/Escritorio/target/bmc/.git/objects/59
+/home/specter/Escritorio/target/bmc/.git/objects/5a
+/home/specter/Escritorio/target/bmc/.git/objects/5b
+/home/specter/Escritorio/target/bmc/.git/objects/5c
+/home/specter/Escritorio/target/bmc/.git/objects/5e
+/home/specter/Escritorio/target/bmc/.git/objects/61
+/home/specter/Escritorio/target/bmc/.git/objects/62
+/home/specter/Escritorio/target/bmc/.git/objects/63
+/home/specter/Escritorio/target/bmc/.git/objects/65
+/home/specter/Escritorio/target/bmc/.git/objects/66
+/home/specter/Escritorio/target/bmc/.git/objects/68
+/home/specter/Escritorio/target/bmc/.git/objects/6f
+/home/specter/Escritorio/target/bmc/.git/objects/70
+/home/specter/Escritorio/target/bmc/.git/objects/72
+/home/specter/Escritorio/target/bmc/.git/objects/73
+/home/specter/Escritorio/target/bmc/.git/objects/74
+/home/specter/Escritorio/target/bmc/.git/objects/76
+/home/specter/Escritorio/target/bmc/.git/objects/77
+/home/specter/Escritorio/target/bmc/.git/objects/7b
+/home/specter/Escritorio/target/bmc/.git/objects/7c
+/home/specter/Escritorio/target/bmc/.git/objects/7e
+/home/specter/Escritorio/target/bmc/.git/objects/80
+/home/specter/Escritorio/target/bmc/.git/objects/81
+/home/specter/Escritorio/target/bmc/.git/objects/84
+/home/specter/Escritorio/target/bmc/.git/objects/85
+/home/specter/Escritorio/target/bmc/.git/objects/87
+/home/specter/Escritorio/target/bmc/.git/objects/89
+/home/specter/Escritorio/target/bmc/.git/objects/8a
+/home/specter/Escritorio/target/bmc/.git/objects/8b
+/home/specter/Escritorio/target/bmc/.git/objects/8d
+/home/specter/Escritorio/target/bmc/.git/objects/8e
+/home/specter/Escritorio/target/bmc/.git/objects/8f
+/home/specter/Escritorio/target/bmc/.git/objects/90
+/home/specter/Escritorio/target/bmc/.git/objects/93
+/home/specter/Escritorio/target/bmc/.git/objects/94
+/home/specter/Escritorio/target/bmc/.git/objects/98
+/home/specter/Escritorio/target/bmc/.git/objects/99
+/home/specter/Escritorio/target/bmc/.git/objects/a1
+/home/specter/Escritorio/target/bmc/.git/objects/a6
+/home/specter/Escritorio/target/bmc/.git/objects/a7
+/home/specter/Escritorio/target/bmc/.git/objects/a9
+/home/specter/Escritorio/target/bmc/.git/objects/ab
+/home/specter/Escritorio/target/bmc/.git/objects/ac
+/home/specter/Escritorio/target/bmc/.git/objects/ad
+/home/specter/Escritorio/target/bmc/.git/objects/ae
+/home/specter/Escritorio/target/bmc/.git/objects/af
+/home/specter/Escritorio/target/bmc/.git/objects/b4
+/home/specter/Escritorio/target/bmc/.git/objects/b5
+/home/specter/Escritorio/target/bmc/.git/objects/b6
+/home/specter/Escritorio/target/bmc/.git/objects/b7
+/home/specter/Escritorio/target/bmc/.git/objects/bc
+/home/specter/Escritorio/target/bmc/.git/objects/bd
+/home/specter/Escritorio/target/bmc/.git/objects/be
+/home/specter/Escritorio/target/bmc/.git/objects/c0
+/home/specter/Escritorio/target/bmc/.git/objects/c2
+/home/specter/Escritorio/target/bmc/.git/objects/c3
+/home/specter/Escritorio/target/bmc/.git/objects/c5
+/home/specter/Escritorio/target/bmc/.git/objects/c7
+/home/specter/Escritorio/target/bmc/.git/objects/c9
+/home/specter/Escritorio/target/bmc/.git/objects/ca
+/home/specter/Escritorio/target/bmc/.git/objects/cb
+/home/specter/Escritorio/target/bmc/.git/objects/cc
+/home/specter/Escritorio/target/bmc/.git/objects/cd
+/home/specter/Escritorio/target/bmc/.git/objects/d4
+/home/specter/Escritorio/target/bmc/.git/objects/d5
+/home/specter/Escritorio/target/bmc/.git/objects/d7
+/home/specter/Escritorio/target/bmc/.git/objects/db
+/home/specter/Escritorio/target/bmc/.git/objects/dc
+/home/specter/Escritorio/target/bmc/.git/objects/dd
+/home/specter/Escritorio/target/bmc/.git/objects/de
+/home/specter/Escritorio/target/bmc/.git/objects/e0
+/home/specter/Escritorio/target/bmc/.git/objects/e4
+/home/specter/Escritorio/target/bmc/.git/objects/e5
+/home/specter/Escritorio/target/bmc/.git/objects/e9
+/home/specter/Escritorio/target/bmc/.git/objects/ec
+/home/specter/Escritorio/target/bmc/.git/objects/ee
+/home/specter/Escritorio/target/bmc/.git/objects/ef
+/home/specter/Escritorio/target/bmc/.git/objects/f0
+/home/specter/Escritorio/target/bmc/.git/objects/f1
+/home/specter/Escritorio/target/bmc/.git/objects/f3
+/home/specter/Escritorio/target/bmc/.git/objects/f4
+/home/specter/Escritorio/target/bmc/.git/objects/f5
+/home/specter/Escritorio/target/bmc/.git/objects/f6
+/home/specter/Escritorio/target/bmc/.git/objects/f8
+/home/specter/Escritorio/target/bmc/.git/objects/f9
+/home/specter/Escritorio/target/bmc/.git/objects/fb
+/home/specter/Escritorio/target/bmc/.git/objects/fc
+/home/specter/Escritorio/target/bmc/.git/objects/fd
+/home/specter/Escritorio/target/bmc/.git/objects/fe
+/home/specter/Escritorio/target/bmc/.git/objects/info
+/home/specter/Escritorio/target/bmc/.git/objects/pack
+/home/specter/Escritorio/target/bmc/.git/logs/refs
+/home/specter/Escritorio/target/bmc/.git/logs/refs/heads
+/home/specter/Escritorio/target/bmc/.git/logs/refs/remotes
+/home/specter/Escritorio/target/bmc/.git/logs/refs/remotes/origin
+Generacion de clave:
+Clave binaria: b'\x87\xfe\t\xe1\xe3\x19\xdd\xab\x00y`g\xa8\xc7\x9d\xaf\xee)\x88\x08\xa1\xa3\xf4\xc9y\xf7L\x93\xf18Hd'
+Clave codificada: h/4J4eMZ3asAeWBnqMedr+4piAiho/TJefdMk/E4SGQ=
+Cifrado de archivos
+Encriptando: /home/specter/Escritorio/target/DataValue/.gitignore
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.gitignore.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/pyproject.toml
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/pyproject.toml.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/README.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/README.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/tests/ComplexData_test.py
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/tests/ComplexData_test.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/tests/datavalue_positional.py
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/tests/datavalue_positional.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/tests/example_positional.py
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/tests/example_positional.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/tests/PrimitiveData_test.py
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/tests/PrimitiveData_test.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/scripts/pypi/publish.sh
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/scripts/pypi/publish.sh.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/scripts/pypi/upgrade.sh
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/scripts/pypi/upgrade.sh.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/capabilities.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/capabilities.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/limitations.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/limitations.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/todo.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/todo.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/use-cases.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/use-cases.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/what-is.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/what-is.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/index.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/index.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029020829.png
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029020829.png.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029021431.png
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029021431.png.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029021545.png
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029021545.png.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029021739.png
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029021739.png.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029022230.png
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029022230.png.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029022425.png
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029022425.png.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029023721.png
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029023721.png.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029023836.png
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/Pasted image 20261029023836.png.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/use-case-complex-data.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/use-case-complex-data.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/demostrations/use-case-primitive-data.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/demostrations/use-case-primitive-data.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/classes/complex.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/classes/complex.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/docs/classes/primitive.md
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/docs/classes/primitive.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/dist/datavalue-0.1.21-py3-none-any.whl
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/dist/datavalue-0.1.21-py3-none-any.whl.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/dist/datavalue-0.1.21.tar.gz
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/dist/datavalue-0.1.21.tar.gz.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue.egg-info/dependency_links.txt
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue.egg-info/dependency_links.txt.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue.egg-info/PKG-INFO
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue.egg-info/PKG-INFO.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue.egg-info/SOURCES.txt
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue.egg-info/SOURCES.txt.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue.egg-info/top_level.txt
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue.egg-info/top_level.txt.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/__init__.py
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/__init__.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/exceptions/__init__.py
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/exceptions/__init__.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/exceptions/__pycache__/__init__.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/exceptions/__pycache__/__init__.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/classes/__init__.py
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/classes/__init__.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/classes/complex_data.py
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/classes/complex_data.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/classes/primitive_data.py
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/classes/primitive_data.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__/__init__.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__/__init__.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__/complex_data.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__/complex_data.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__/primitive_data.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/classes/__pycache__/primitive_data.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/datavalue/__pycache__/__init__.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/datavalue/__pycache__/__init__.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.obsidian/app.json
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.obsidian/app.json.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.obsidian/appearance.json
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.obsidian/appearance.json.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.obsidian/core-plugins.json
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.obsidian/core-plugins.json.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.obsidian/workspace.json
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.obsidian/workspace.json.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/COMMIT_EDITMSG
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/COMMIT_EDITMSG.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/config
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/config.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/description
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/description.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/FETCH_HEAD
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/FETCH_HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/HEAD
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/index
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/index.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/ORIG_HEAD
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/ORIG_HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/packed-refs
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/packed-refs.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/refs/tags/datavalue-v0.1.20
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/refs/tags/datavalue-v0.1.20.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/refs/tags/datavalue-v0.1.21
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/refs/tags/datavalue-v0.1.21.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/refs/remotes/origin/HEAD
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/refs/remotes/origin/HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/refs/remotes/origin/main
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/refs/remotes/origin/main.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/refs/heads/main
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/refs/heads/main.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/pack/pack-d996f1c308eea8376b04afef7c0c05c89069d6b6.idx
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/pack/pack-d996f1c308eea8376b04afef7c0c05c89069d6b6.idx.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/pack/pack-d996f1c308eea8376b04afef7c0c05c89069d6b6.pack
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/pack/pack-d996f1c308eea8376b04afef7c0c05c89069d6b6.pack.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/pack/pack-d996f1c308eea8376b04afef7c0c05c89069d6b6.rev
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/pack/pack-d996f1c308eea8376b04afef7c0c05c89069d6b6.rev.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/fd/1e36b427fb3f6e37fb55c8fa7e931f3da81624
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/fd/1e36b427fb3f6e37fb55c8fa7e931f3da81624.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/fc/24744b4ca8bb9b450cb9d9b0bd3b7e1e28203b
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/fc/24744b4ca8bb9b450cb9d9b0bd3b7e1e28203b.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/fc/866b40d67bcd0255017f7b82d48dfe0530bee6
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/fc/866b40d67bcd0255017f7b82d48dfe0530bee6.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/fb/25701c2cac599eb426f8a5d9b1f1e315d89940
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/fb/25701c2cac599eb426f8a5d9b1f1e315d89940.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/f8/6db5e8b63bdb4b05c3fd18d7520f8306a0cc6f
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/f8/6db5e8b63bdb4b05c3fd18d7520f8306a0cc6f.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/f5/a579c43009bde6ce86827138a82a9a869f10c7
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/f5/a579c43009bde6ce86827138a82a9a869f10c7.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/f0/812c88caeba9c0478a606be764e0ff1d55f467
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/f0/812c88caeba9c0478a606be764e0ff1d55f467.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/ec/c6dae58f59cbbccb07aeed175ed7b89b007e26
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/ec/c6dae58f59cbbccb07aeed175ed7b89b007e26.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/e6/9de29bb2d1d6434b8b29ae775ad8c2e48c5391
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/e6/9de29bb2d1d6434b8b29ae775ad8c2e48c5391.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/e1/975afb4980d3cd58a78159ba1cf24bea9ae1da
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/e1/975afb4980d3cd58a78159ba1cf24bea9ae1da.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/dd/ba99f6a8b7aef9386ecf6d8d34b1b8c44082f6
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/dd/ba99f6a8b7aef9386ecf6d8d34b1b8c44082f6.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/da/3211a2e4480e65d79cb4d8774fe504d12d6a60
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/da/3211a2e4480e65d79cb4d8774fe504d12d6a60.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/d7/7d65c1cdb0d888dd849880720ee33ff6904511
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/d7/7d65c1cdb0d888dd849880720ee33ff6904511.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/d5/4b398456b88bece65b90132d0f65188626d9ba
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/d5/4b398456b88bece65b90132d0f65188626d9ba.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/d4/bc63ac358f80537422c54f99dbfaed505d5ed7
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/d4/bc63ac358f80537422c54f99dbfaed505d5ed7.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/bc/f37a710e0897ac7f16fbc77da21dd96238eae3
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/bc/f37a710e0897ac7f16fbc77da21dd96238eae3.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/bb/4ae9b05eb2ac6dfb3701a2745474b206c718e0
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/bb/4ae9b05eb2ac6dfb3701a2745474b206c718e0.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/b9/5c9c1b27a6cec4bc0abac394f7f611abd28d0b
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/b9/5c9c1b27a6cec4bc0abac394f7f611abd28d0b.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/b9/b1b1fecd7c015f2b3e6417c8889a26044a0d60
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/b9/b1b1fecd7c015f2b3e6417c8889a26044a0d60.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/b4/60cd0ec38e88bd69d7123d86a88b8e90ed8254
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/b4/60cd0ec38e88bd69d7123d86a88b8e90ed8254.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/b4/b9901dd59c1d0b54ae08a52fafd1cfff7a450f
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/b4/b9901dd59c1d0b54ae08a52fafd1cfff7a450f.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/b1/087eff4daacdf3201b9f403bb3a3be92e260da
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/b1/087eff4daacdf3201b9f403bb3a3be92e260da.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/b0/fa07e626e7542c3e0ff47a812260d5f6ddfde2
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/b0/fa07e626e7542c3e0ff47a812260d5f6ddfde2.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/ad/7214083f5509fa0c35f43456ac60fecc63d007
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/ad/7214083f5509fa0c35f43456ac60fecc63d007.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/a5/6851ce291c5b22fe9f590bf3471e154ad91e1e
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/a5/6851ce291c5b22fe9f590bf3471e154ad91e1e.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/a5/db76cf42678b61183a6b5283225386d3025c3f
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/a5/db76cf42678b61183a6b5283225386d3025c3f.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/a3/dc17eba0aeeeddd2343f6b73862adeeae5f236
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/a3/dc17eba0aeeeddd2343f6b73862adeeae5f236.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/9e/26dfeeb6e641a33dae4961196235bdb965b21b
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/9e/26dfeeb6e641a33dae4961196235bdb965b21b.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/9d/79e254524c5cc2b5eea6019972b470c8348751
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/9d/79e254524c5cc2b5eea6019972b470c8348751.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/96/98c9b2db332773dcb5af1333c2ca23e182c60a
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/96/98c9b2db332773dcb5af1333c2ca23e182c60a.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/90/87a58e264eba739a6c1cf3337940a9e3056cc4
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/90/87a58e264eba739a6c1cf3337940a9e3056cc4.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/90/a3bee2b51e529521ac2b8a5b05a00f8c054706
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/90/a3bee2b51e529521ac2b8a5b05a00f8c054706.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/8b/137891791fe96927ad78e64b0aad7bded08bdc
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/8b/137891791fe96927ad78e64b0aad7bded08bdc.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/86/989c32f13d6259f4e4ba164912d467b9a89a73
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/86/989c32f13d6259f4e4ba164912d467b9a89a73.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/7a/05b84beb29b90f864aa12b9144e88b99dcf5eb
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/7a/05b84beb29b90f864aa12b9144e88b99dcf5eb.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/78/56291ef74cf0232d9ca0e33787f65ffb7b96e4
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/78/56291ef74cf0232d9ca0e33787f65ffb7b96e4.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/74/03bba5bbec2be2663003e3e18490ce9a8da937
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/74/03bba5bbec2be2663003e3e18490ce9a8da937.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/6d/7d143b0ae06f7e5186b5a602053926047c3ecd
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/6d/7d143b0ae06f7e5186b5a602053926047c3ecd.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/6c/c56f87a9c6abf57525039bf8bdeed6e312b69f
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/6c/c56f87a9c6abf57525039bf8bdeed6e312b69f.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/6c/f5073a994cf6b03088d8aea87d41c83f86d391
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/6c/f5073a994cf6b03088d8aea87d41c83f86d391.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/69/a7b3748e1b531c2532d3139d307dfbfb374ded
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/69/a7b3748e1b531c2532d3139d307dfbfb374ded.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/66/b4ab05f4bc2f3d45254835a5a613fb005db9d1
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/66/b4ab05f4bc2f3d45254835a5a613fb005db9d1.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/66/dbb091c80900bdf3cb4290a76cae1c9c72ddc2
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/66/dbb091c80900bdf3cb4290a76cae1c9c72ddc2.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/63/9b90da7172bebbc1a65e30ed0a1c611b5b26dc
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/63/9b90da7172bebbc1a65e30ed0a1c611b5b26dc.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/62/4f2e99865e258b343ced1d87d4683c9457583a
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/62/4f2e99865e258b343ced1d87d4683c9457583a.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/5f/19a5746c0d7cfff252f72f7b36d45b02343b3b
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/5f/19a5746c0d7cfff252f72f7b36d45b02343b3b.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/5c/65efc954ec0c98686b4555a8fadf3fd992e818
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/5c/65efc954ec0c98686b4555a8fadf3fd992e818.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/57/c66b40684231b308ed408c3d131d71743b0cd7
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/57/c66b40684231b308ed408c3d131d71743b0cd7.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/54/17863de5fafcef55daa7e153aa14fe42e7ca56
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/54/17863de5fafcef55daa7e153aa14fe42e7ca56.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/52/091f13b504d7b6acbc6a904116fbf0241a1619
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/52/091f13b504d7b6acbc6a904116fbf0241a1619.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/51/e435cf555286dcd299f11d96127a2b4b6fd3d5
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/51/e435cf555286dcd299f11d96127a2b4b6fd3d5.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/50/538771c730a2e3b0cb7895e93b5f6d5638ae05
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/50/538771c730a2e3b0cb7895e93b5f6d5638ae05.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/50/676b27e69989e6ea8b08720ef41fe5e29d2040
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/50/676b27e69989e6ea8b08720ef41fe5e29d2040.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/4b/e796930b138486378ed536558e1109ef148421
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/4b/e796930b138486378ed536558e1109ef148421.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/4a/5aa82138e00bf7ff64f6ccaca06c5d830ff724
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/4a/5aa82138e00bf7ff64f6ccaca06c5d830ff724.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/48/4c7a1117db5d6fb63690c5a16e670df70ea4d4
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/48/4c7a1117db5d6fb63690c5a16e670df70ea4d4.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/45/54709a31c16dddf3df270071989ccf4ef90e69
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/45/54709a31c16dddf3df270071989ccf4ef90e69.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/3c/1b125376a7756fd54de9aa0d1aac886266e90e
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/3c/1b125376a7756fd54de9aa0d1aac886266e90e.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/3a/2ece1142ddd4564a088fcc4e3e925326cf3593
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/3a/2ece1142ddd4564a088fcc4e3e925326cf3593.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/34/73be1abeab77761a49f41ba6897903e730d6c9
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/34/73be1abeab77761a49f41ba6897903e730d6c9.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/33/77982e0d40cbe377b093ad01b20faf82f4d847
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/33/77982e0d40cbe377b093ad01b20faf82f4d847.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/2a/177d24a44e8e265852c1d985d13b802c2ee92d
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/2a/177d24a44e8e265852c1d985d13b802c2ee92d.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/28/9090b92b09171a18c6899ad066e57431b9a470
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/28/9090b92b09171a18c6899ad066e57431b9a470.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/21/97bdbfa341eb0ca0cea89648a00171ed12d436
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/21/97bdbfa341eb0ca0cea89648a00171ed12d436.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/20/75499ce889f2805a00787d87b85d8e290ab146
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/20/75499ce889f2805a00787d87b85d8e290ab146.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/1e/5c1c25ee1e91902b3c72bb29dd68eccf6c3530
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/1e/5c1c25ee1e91902b3c72bb29dd68eccf6c3530.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/1d/0bc95b67f430d8b2aa1716f8981ef264202d55
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/1d/0bc95b67f430d8b2aa1716f8981ef264202d55.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/1d/7287bfd40dc5915bd21a72a8a8cb7aa0873f21
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/1d/7287bfd40dc5915bd21a72a8a8cb7aa0873f21.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/1c/8f79ef19eb5737171060454a3bdbf48c3d6184
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/1c/8f79ef19eb5737171060454a3bdbf48c3d6184.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/0f/5019050ebfd0074abf1a9872d5e892470d6a35
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/0f/5019050ebfd0074abf1a9872d5e892470d6a35.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/0f/81badbd1363943682db2489a293b15694d180f
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/0f/81badbd1363943682db2489a293b15694d180f.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/0e/d75b49ab39922c78d7d70a6964dc2643b6f00a
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/0e/d75b49ab39922c78d7d70a6964dc2643b6f00a.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/0e/ee6e394cb795b348b60d1b66993bdf3056ac41
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/0e/ee6e394cb795b348b60d1b66993bdf3056ac41.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/05/05ef860cdd6d098c87756a6e4bb7fb71dd6b32
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/05/05ef860cdd6d098c87756a6e4bb7fb71dd6b32.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/00/75e85417b80aec452cceff0510c3bdf401bf0b
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/00/75e85417b80aec452cceff0510c3bdf401bf0b.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/objects/00/d0f1781b3fb0106c8695a4a7c743457f7342d6
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/objects/00/d0f1781b3fb0106c8695a4a7c743457f7342d6.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/logs/HEAD
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/logs/HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/logs/refs/remotes/origin/HEAD
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/logs/refs/remotes/origin/HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/logs/refs/remotes/origin/main
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/logs/refs/remotes/origin/main.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/logs/refs/heads/main
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/logs/refs/heads/main.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/info/exclude
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/info/exclude.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/applypatch-msg.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/applypatch-msg.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/commit-msg.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/commit-msg.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/fsmonitor-watchman.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/fsmonitor-watchman.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/post-update.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/post-update.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-applypatch.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-applypatch.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-commit.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-commit.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-merge-commit.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-merge-commit.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-push.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-push.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-rebase.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-rebase.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-receive.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/pre-receive.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/prepare-commit-msg.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/prepare-commit-msg.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/push-to-checkout.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/push-to-checkout.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/sendemail-validate.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/sendemail-validate.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/DataValue/.git/hooks/update.sample
+Nuevo archivo: /home/specter/Escritorio/target/DataValue/.git/hooks/update.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.gitignore
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.gitignore.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/bmc_o.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/bmc_o.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/bmc_s.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/bmc_s.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/create_task.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/create_task.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/log.tmp
+Nuevo archivo: /home/specter/Escritorio/target/bmc/log.tmp.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/modules.json
+Nuevo archivo: /home/specter/Escritorio/target/bmc/modules.json.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/README.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/README.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/requirements.txt
+Nuevo archivo: /home/specter/Escritorio/target/bmc/requirements.txt.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/tests/test_capability_source.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/tests/test_capability_source.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/tests/test_entity.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/tests/test_entity.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/tests/test_knowledge_source.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/tests/test_knowledge_source.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/tests/__pycache__/test_capability_source.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/tests/__pycache__/test_capability_source.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/tests/__pycache__/test_entity.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/tests/__pycache__/test_entity.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/tests/__pycache__/test_knowledge_source.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/tests/__pycache__/test_knowledge_source.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/capability_source.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/capability_source.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/contracts.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/contracts.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/entity.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/entity.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/knowledge_source.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/knowledge_source.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/module_contract.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/module_contract.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/profile_collector.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/profile_collector.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/types.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/types.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/utils.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/utils.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/modules/get.py
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/modules/get.py.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/modules/__pycache__/get.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/modules/__pycache__/get.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/__pycache__/capability_source.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/__pycache__/capability_source.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/__pycache__/entity.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/__pycache__/entity.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/__pycache__/knowledge_source.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/__pycache__/knowledge_source.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/__pycache__/module_contract.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/__pycache__/module_contract.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/src/__pycache__/profile_collector.cpython-312.pyc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/src/__pycache__/profile_collector.cpython-312.pyc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/application-architecture.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/application-architecture.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/bmc-o.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/bmc-o.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/capability-source.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/capability-source.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/compatibility.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/compatibility.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/discovery.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/discovery.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/entities.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/entities.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/identity.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/identity.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/knowledge-source.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/knowledge-source.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/legal-advise.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/legal-advise.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/profile.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/profile.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/docs/terminology.md
+Nuevo archivo: /home/specter/Escritorio/target/bmc/docs/terminology.md.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/COMMIT_EDITMSG
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/COMMIT_EDITMSG.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/config
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/config.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/description
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/description.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/FETCH_HEAD
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/FETCH_HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/HEAD
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/index
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/index.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/ORIG_HEAD
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/ORIG_HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/packed-refs
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/packed-refs.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/refs/remotes/origin/HEAD
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/refs/remotes/origin/HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/refs/remotes/origin/main
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/refs/remotes/origin/main.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/refs/heads/main
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/refs/heads/main.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.idx
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.idx.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.pack
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.pack.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.rev
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/pack/pack-f128b3917aa2c1c6704b4ca1dd869f2a5574ccb5.rev.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/fe/5b9b570247fa0f898b0d468391048889b08c11
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/fe/5b9b570247fa0f898b0d468391048889b08c11.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/fe/f5adfe1a38a0c9e97dc543760ab38baefaf6ad
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/fe/f5adfe1a38a0c9e97dc543760ab38baefaf6ad.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/fd/7dbaa6541f5ac01332d639a0c7f1e5348ffdf4
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/fd/7dbaa6541f5ac01332d639a0c7f1e5348ffdf4.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/fc/e576b34f5287077400b5780ddd6ae30afa2424
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/fc/e576b34f5287077400b5780ddd6ae30afa2424.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/fb/19198d706c106922e22d109a5b70662182de20
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/fb/19198d706c106922e22d109a5b70662182de20.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f9/b1bb7b0f7aef6148ff02add5540e6753274861
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f9/b1bb7b0f7aef6148ff02add5540e6753274861.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f8/dd0c756046b98f781aa7ada25d8adeffae65e6
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f8/dd0c756046b98f781aa7ada25d8adeffae65e6.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f6/0dac6a985307f38ff865c0798bbd8a5da6be4d
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f6/0dac6a985307f38ff865c0798bbd8a5da6be4d.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f6/67fbcff46a390640d284c1add0df9fa51ab699
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f6/67fbcff46a390640d284c1add0df9fa51ab699.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f5/39f95500134e34d78a3448dd7f888c88e9b05d
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f5/39f95500134e34d78a3448dd7f888c88e9b05d.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f4/5b110796a7c0e7bb01bcfaee70a0b7103ddb85
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f4/5b110796a7c0e7bb01bcfaee70a0b7103ddb85.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f3/38ab78611aa849f9659b43cb5f961b2142564c
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f3/38ab78611aa849f9659b43cb5f961b2142564c.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f1/ca248de2444309d414b8d4df672e4eaa4643d9
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f1/ca248de2444309d414b8d4df672e4eaa4643d9.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f0/a4d2418cfe69abd3e792ae1baaff02c57e4653
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f0/a4d2418cfe69abd3e792ae1baaff02c57e4653.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/f0/e318928181cce4d1dcaab976ef40bea81f9b93
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/f0/e318928181cce4d1dcaab976ef40bea81f9b93.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ef/54f4d6c04c89ab3b407754c1df9dd3f0ee98d1
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ef/54f4d6c04c89ab3b407754c1df9dd3f0ee98d1.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ef/a85a8df70a2cbdfecbcead799d910309668951
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ef/a85a8df70a2cbdfecbcead799d910309668951.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ee/181e73c4c1a5ab374a50c7c9b7c379fc4049fa
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ee/181e73c4c1a5ab374a50c7c9b7c379fc4049fa.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ee/fc9e02c178e8f4b824452bc29c459823a34d5a
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ee/fc9e02c178e8f4b824452bc29c459823a34d5a.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ec/f70e2386356e25bdaeb3ccdcddb50eca7f2615
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ec/f70e2386356e25bdaeb3ccdcddb50eca7f2615.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/e9/074ce3affc4a8fa4b21608046135a50dff2640
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/e9/074ce3affc4a8fa4b21608046135a50dff2640.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/e5/7669a76f749f27a6e1ead1a915e13ca577b131
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/e5/7669a76f749f27a6e1ead1a915e13ca577b131.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/e5/fd0a9f96261527b5c6573c9515b4cd47a68809
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/e5/fd0a9f96261527b5c6573c9515b4cd47a68809.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/e4/c7809cd564bb9af7690464816598854abdb5c9
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/e4/c7809cd564bb9af7690464816598854abdb5c9.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/e0/c3d5971468bb224d5dbe5cd91ae41ff5a7a6c6
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/e0/c3d5971468bb224d5dbe5cd91ae41ff5a7a6c6.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/de/bbc4e25bc70c8bcc56f7dc12f24d776b9c63dc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/de/bbc4e25bc70c8bcc56f7dc12f24d776b9c63dc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/dd/099fbea9987d5036b23180a1454ebe87f79efd
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/dd/099fbea9987d5036b23180a1454ebe87f79efd.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/dd/45aa1fa58a8441042a6bb52b4d2395f1e7cc43
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/dd/45aa1fa58a8441042a6bb52b4d2395f1e7cc43.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/dd/f8aaf99708ca41fbaf4f7161d774804e2af488
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/dd/f8aaf99708ca41fbaf4f7161d774804e2af488.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/dc/dd3ccf35d60eb6c9c5e268a570ee1031c4f038
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/dc/dd3ccf35d60eb6c9c5e268a570ee1031c4f038.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/db/b649969a540235ebb84d3f988bfc4814b91a80
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/db/b649969a540235ebb84d3f988bfc4814b91a80.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/d7/9e02f69a21906dfdfa8bae7c868d9fd77a5b7b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/d7/9e02f69a21906dfdfa8bae7c868d9fd77a5b7b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/d7/a425f739abb71da746c7c65bf3e09b6c224143
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/d7/a425f739abb71da746c7c65bf3e09b6c224143.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/d5/1e02c139228d30e9ecd2d6a67dedd1e8cb479f
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/d5/1e02c139228d30e9ecd2d6a67dedd1e8cb479f.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/d5/8cbe4db10b755ae4a45737f6e51fb4be73dfd6
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/d5/8cbe4db10b755ae4a45737f6e51fb4be73dfd6.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/d4/7c9693abbc75a999f858216b23afcde7f7bb1c
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/d4/7c9693abbc75a999f858216b23afcde7f7bb1c.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/d4/e8fe1c10f4ac1537ac572ff0fe2754c927543b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/d4/e8fe1c10f4ac1537ac572ff0fe2754c927543b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/cd/16873b56ebe9b31fc58ca019186db555a977d0
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/cd/16873b56ebe9b31fc58ca019186db555a977d0.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/cc/acacde9985506d170889279b7615a1f101e6d1
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/cc/acacde9985506d170889279b7615a1f101e6d1.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/cb/77199a56b727b22a974f0179fd6d37a3e6f632
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/cb/77199a56b727b22a974f0179fd6d37a3e6f632.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/cb/ee9a93eadba6329da5c927381ab7a03beb6259
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/cb/ee9a93eadba6329da5c927381ab7a03beb6259.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ca/467d140222642622a78563052c59d25711a0f2
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ca/467d140222642622a78563052c59d25711a0f2.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ca/aaba20e09d938a032264ac99306c00021c6caa
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ca/aaba20e09d938a032264ac99306c00021c6caa.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ca/c592e4ec8fc59df12db0f7819204b5634638ff
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ca/c592e4ec8fc59df12db0f7819204b5634638ff.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/c9/0cd76afebe10269600fc1586905aecbecf07fe
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/c9/0cd76afebe10269600fc1586905aecbecf07fe.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/c9/e3533af2c006bd160971a805f6661e9e2c25a8
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/c9/e3533af2c006bd160971a805f6661e9e2c25a8.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/c7/5359cde3e9a40f5b076e595c2e65a9a650b5e5
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/c7/5359cde3e9a40f5b076e595c2e65a9a650b5e5.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/c5/64c52a0d9b8ab87c60053c3636cb78d6dec060
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/c5/64c52a0d9b8ab87c60053c3636cb78d6dec060.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/c5/9af8b5689173f63b22a023d754ebee482a6df6
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/c5/9af8b5689173f63b22a023d754ebee482a6df6.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/c5/cad905a5d02447a4ef330e3878116183edda44
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/c5/cad905a5d02447a4ef330e3878116183edda44.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/c3/2534d23589da479af0bf75923fd9da8ff00540
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/c3/2534d23589da479af0bf75923fd9da8ff00540.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/c2/ea382f4d1183e1bc8de58f7667d2d169ccb5fe
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/c2/ea382f4d1183e1bc8de58f7667d2d169ccb5fe.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/c0/e8fdf7bdb636de81711654683a7c92425933fc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/c0/e8fdf7bdb636de81711654683a7c92425933fc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/be/73fca0d253ee30dd71c716ad67357c94128b8b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/be/73fca0d253ee30dd71c716ad67357c94128b8b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/bd/a7218a57de41b48cf05c8b1db12fdfcdbc498b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/bd/a7218a57de41b48cf05c8b1db12fdfcdbc498b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/bc/02e961f1fa058a111475da8492bc861d9dcb13
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/bc/02e961f1fa058a111475da8492bc861d9dcb13.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/b7/ca97ee3ef2910f01d38beb1c0bd180bdbaf034
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/b7/ca97ee3ef2910f01d38beb1c0bd180bdbaf034.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/b7/e3e495efd6b8fec819f31239fe9bffb8956094
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/b7/e3e495efd6b8fec819f31239fe9bffb8956094.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/b7/fad72ded021379bd7e3331a248d73abed7140d
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/b7/fad72ded021379bd7e3331a248d73abed7140d.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/b6/240990b3d7d21cfee75a27cf7381295d345779
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/b6/240990b3d7d21cfee75a27cf7381295d345779.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/b6/6ad913124561573a941d6dc528868dcda919eb
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/b6/6ad913124561573a941d6dc528868dcda919eb.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/b5/67c80bebe1c652b76a24caa8eee0666424f565
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/b5/67c80bebe1c652b76a24caa8eee0666424f565.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/b4/b19c2678e59b59db1c80943a2d31d77a0a8d6a
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/b4/b19c2678e59b59db1c80943a2d31d77a0a8d6a.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/af/5bc1257eaaf89453bff13deb0aef8f2733b98f
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/af/5bc1257eaaf89453bff13deb0aef8f2733b98f.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ae/a354a09de69ad538f970eb5d616347d132549e
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ae/a354a09de69ad538f970eb5d616347d132549e.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ad/130cee0821db78b1faafba9f4b436d2a9a49ae
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ad/130cee0821db78b1faafba9f4b436d2a9a49ae.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ac/fe0836e71d2125fbb3c2b6630aa99ed6a54615
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ac/fe0836e71d2125fbb3c2b6630aa99ed6a54615.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ab/5c5fffa21b44da36a5e9d6001b2ecf5acd3d5c
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ab/5c5fffa21b44da36a5e9d6001b2ecf5acd3d5c.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/ab/fd8548636c7b48f874fc73251a48d80d16859f
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/ab/fd8548636c7b48f874fc73251a48d80d16859f.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/a9/7b3f5481712147f5192a4202991c9c591432a8
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/a9/7b3f5481712147f5192a4202991c9c591432a8.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/a9/f7776e5fa25de51a696ad9bc70bd712fac587f
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/a9/f7776e5fa25de51a696ad9bc70bd712fac587f.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/a7/bd9791116647df8a21738ddf6c9811bf1c850b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/a7/bd9791116647df8a21738ddf6c9811bf1c850b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/a7/fdd9cbb129193d27f6443c20344e47741ce6a5
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/a7/fdd9cbb129193d27f6443c20344e47741ce6a5.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/a6/6ae10c596194a88339f5259b2b834334c70b93
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/a6/6ae10c596194a88339f5259b2b834334c70b93.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/a6/de31a529d0977e592092ee59ce3e5405d4ded5
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/a6/de31a529d0977e592092ee59ce3e5405d4ded5.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/a1/e88996aa4ee87c1eb9451229562a522c5069a7
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/a1/e88996aa4ee87c1eb9451229562a522c5069a7.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/99/7e0cebdf1a65097cffbaaac33e7ebecd07ce8c
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/99/7e0cebdf1a65097cffbaaac33e7ebecd07ce8c.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/99/c9af3aa87d5a348c0c27cf644c8110a566b143
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/99/c9af3aa87d5a348c0c27cf644c8110a566b143.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/98/9152ef95a2811795e51c65bb105d96e6354268
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/98/9152ef95a2811795e51c65bb105d96e6354268.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/94/1fd675eef9c15866e6ab15a877f0638d1e6264
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/94/1fd675eef9c15866e6ab15a877f0638d1e6264.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/94/2a9623b9b92528c3db08f11ff4d4788fc01f38
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/94/2a9623b9b92528c3db08f11ff4d4788fc01f38.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/93/317cdd7d4331d5c139d318748c65acc2fefbf2
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/93/317cdd7d4331d5c139d318748c65acc2fefbf2.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/90/2158fdd2b5efbd45b5cb228746569b1573fa1b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/90/2158fdd2b5efbd45b5cb228746569b1573fa1b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/8f/9498875ec6ba286d9596149c3bb320952baea0
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/8f/9498875ec6ba286d9596149c3bb320952baea0.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/8e/85e15a41c9e0f09da892195e92b6ca9e436e26
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/8e/85e15a41c9e0f09da892195e92b6ca9e436e26.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/8d/79ef813dff005ebe6cc2fad0af2ec5794a4481
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/8d/79ef813dff005ebe6cc2fad0af2ec5794a4481.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/8b/8d8a2793776e0c7664d43fa20dd9be3b5636f5
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/8b/8d8a2793776e0c7664d43fa20dd9be3b5636f5.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/8b/eed0db76d436d905ed0962a1a457e9c565014b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/8b/eed0db76d436d905ed0962a1a457e9c565014b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/8a/6729e72c98e87b4cf1388edea7a782246e7d0e
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/8a/6729e72c98e87b4cf1388edea7a782246e7d0e.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/89/9873816d584b329a8a66ef5ec6c5a9efb4be09
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/89/9873816d584b329a8a66ef5ec6c5a9efb4be09.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/87/1e7c0b516f381a7c70f8993010d7615846ea7c
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/87/1e7c0b516f381a7c70f8993010d7615846ea7c.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/85/86c2de536e48628fa54155c92e728da1d55529
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/85/86c2de536e48628fa54155c92e728da1d55529.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/85/ba29758a2ed83be77cc545223cdaa887395704
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/85/ba29758a2ed83be77cc545223cdaa887395704.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/84/ae183479a6b0d356d1faf50fd263bc6fc8ff02
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/84/ae183479a6b0d356d1faf50fd263bc6fc8ff02.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/81/ad19e8c01121c4a4ecd8a78d148f9a7d510d75
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/81/ad19e8c01121c4a4ecd8a78d148f9a7d510d75.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/80/14e631cd9ef450fbd41d4635d40654de344967
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/80/14e631cd9ef450fbd41d4635d40654de344967.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/80/27fb016b08785bf039a7fb06613dc64a406bfa
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/80/27fb016b08785bf039a7fb06613dc64a406bfa.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/80/66116156c2e774a129a9958c0c50f64c00efd5
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/80/66116156c2e774a129a9958c0c50f64c00efd5.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/80/843239cd5028694465cca20f1a57199cb5d0d4
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/80/843239cd5028694465cca20f1a57199cb5d0d4.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/7e/fafebcfa37db500609f08c5bd375dba717b7db
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/7e/fafebcfa37db500609f08c5bd375dba717b7db.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/7c/ecdead398c1a6f8ba9c253f2ca6c5075ce72d4
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/7c/ecdead398c1a6f8ba9c253f2ca6c5075ce72d4.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/7b/5913d1f4378abd9983dccfeab7f91d5046ea09
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/7b/5913d1f4378abd9983dccfeab7f91d5046ea09.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/77/5579463d2a385c59760faeffd846a1b2845200
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/77/5579463d2a385c59760faeffd846a1b2845200.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/76/4ce46d8a3c6a3e762304c37a637e792052836a
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/76/4ce46d8a3c6a3e762304c37a637e792052836a.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/74/d317bb17f06bc9651888de070901d9495e1048
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/74/d317bb17f06bc9651888de070901d9495e1048.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/73/33389128cf11ef7084b73cda86c0fb422dad22
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/73/33389128cf11ef7084b73cda86c0fb422dad22.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/72/b3368ee0a83f44d5f9285c691cf0076b95eeb0
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/72/b3368ee0a83f44d5f9285c691cf0076b95eeb0.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/70/59b0a94aef6dc6a8f5b9c42bc0fb1acd15279e
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/70/59b0a94aef6dc6a8f5b9c42bc0fb1acd15279e.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/70/694e29eb77d61736dfc240d261aaec4a410fa5
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/70/694e29eb77d61736dfc240d261aaec4a410fa5.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/70/de44b6cdfc8ee1a8eda2034c991aa71d31cb36
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/70/de44b6cdfc8ee1a8eda2034c991aa71d31cb36.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/6f/38a545168266fd833c0fcb1c19737145edf640
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/6f/38a545168266fd833c0fcb1c19737145edf640.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/6f/5d0257963ba7f2d579e2b500d71087798ba1d7
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/6f/5d0257963ba7f2d579e2b500d71087798ba1d7.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/68/ef5d38da455fd075f0b289735115c402f44621
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/68/ef5d38da455fd075f0b289735115c402f44621.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/66/d947516015a282f0e980fb6761e5a67b7113f1
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/66/d947516015a282f0e980fb6761e5a67b7113f1.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/66/e7b7b0d53e758879ed8f059e17527ba2f9a55f
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/66/e7b7b0d53e758879ed8f059e17527ba2f9a55f.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/65/c32ab99061f1592bc0bebaf26fbb9a268ea877
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/65/c32ab99061f1592bc0bebaf26fbb9a268ea877.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/63/a7a0ed5db0b656cbb8a38550ada68653a8d58d
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/63/a7a0ed5db0b656cbb8a38550ada68653a8d58d.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/62/a5ad8e437baa1696b63fcc58820bf8ea72ca29
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/62/a5ad8e437baa1696b63fcc58820bf8ea72ca29.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/61/24b981f4aa42b72799e239ef8b919e7eac9669
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/61/24b981f4aa42b72799e239ef8b919e7eac9669.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/61/a6b33b834783d94026489ce36165ad76482036
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/61/a6b33b834783d94026489ce36165ad76482036.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/5e/ad9021f4661ec87f9addfb030822e2eb8053fa
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/5e/ad9021f4661ec87f9addfb030822e2eb8053fa.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/5c/2c7d50411496d43178c049f9c22e88f09beccc
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/5c/2c7d50411496d43178c049f9c22e88f09beccc.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/5c/db14a3ae31bfd23e9a62630abd3752606612a5
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/5c/db14a3ae31bfd23e9a62630abd3752606612a5.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/5b/2a82cd334cee1a05d494c9031d66b908ba2abe
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/5b/2a82cd334cee1a05d494c9031d66b908ba2abe.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/5a/8bb8b165c9a84c8301b841d984901926c0d792
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/5a/8bb8b165c9a84c8301b841d984901926c0d792.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/5a/ec711f5cf59a54d5cbbbb3ef2b522b33da286a
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/5a/ec711f5cf59a54d5cbbbb3ef2b522b33da286a.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/59/c84d72a950c3b92502bf4d1cc64827f851003a
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/59/c84d72a950c3b92502bf4d1cc64827f851003a.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/58/860b382c6bab784234b95c3ee5191e89c7dd08
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/58/860b382c6bab784234b95c3ee5191e89c7dd08.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/58/931f2222fe018442588e57a89a4e7e1a85ad1d
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/58/931f2222fe018442588e57a89a4e7e1a85ad1d.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/58/eaa1e3e5983226b8ad8e25cb11ea20b309bbd8
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/58/eaa1e3e5983226b8ad8e25cb11ea20b309bbd8.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/57/4f0c536dbaa334ab8187df3a85cfe750e86e93
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/57/4f0c536dbaa334ab8187df3a85cfe750e86e93.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/56/07f226183c2a6e169a9339c9a8419be1982da3
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/56/07f226183c2a6e169a9339c9a8419be1982da3.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/54/cf2cc1883cc032c7ece05b5ca9d389cbeea0b0
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/54/cf2cc1883cc032c7ece05b5ca9d389cbeea0b0.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/54/e85d9ba9674f964dfb169bf48d0bd18a7b2bc0
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/54/e85d9ba9674f964dfb169bf48d0bd18a7b2bc0.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/52/3d8ec188b11d32a092fc7b9b666984ee98191b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/52/3d8ec188b11d32a092fc7b9b666984ee98191b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/51/07f682d1e56d2785b7f61fac79d4770431ecf0
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/51/07f682d1e56d2785b7f61fac79d4770431ecf0.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/4f/baa10df80f0f7e09b835351b9d60d140fbc54e
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/4f/baa10df80f0f7e09b835351b9d60d140fbc54e.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/4e/cd65efb2a203026a313c8f76e2f8c488e68841
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/4e/cd65efb2a203026a313c8f76e2f8c488e68841.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/49/b7fae7165be766164a996a26752eb49313d303
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/49/b7fae7165be766164a996a26752eb49313d303.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/49/be694fa5cd856871f7328a3bb54087675c9b8f
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/49/be694fa5cd856871f7328a3bb54087675c9b8f.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/49/fb4fe94bdf47a1e1a547bee4389aa621ada081
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/49/fb4fe94bdf47a1e1a547bee4389aa621ada081.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/45/72e8ce93c4b64d4f836aff65a8aa47cb36f16c
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/45/72e8ce93c4b64d4f836aff65a8aa47cb36f16c.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/45/ed74aa785c3fc6e75b4e3e51267332d141ae56
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/45/ed74aa785c3fc6e75b4e3e51267332d141ae56.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/42/a483a36d38ee245f4a76c5d421b5775f0afe01
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/42/a483a36d38ee245f4a76c5d421b5775f0afe01.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/42/f368f02872ea11ab11872f144a5700653fbfd8
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/42/f368f02872ea11ab11872f144a5700653fbfd8.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/41/7718f01e4d2b29d35056620032e99e19cb5556
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/41/7718f01e4d2b29d35056620032e99e19cb5556.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/3f/083cbd3577a9ea5c239006c4f268b63ce81ed7
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/3f/083cbd3577a9ea5c239006c4f268b63ce81ed7.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/3f/41d55e6176228f4b9c972a9c4701583fc27cb7
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/3f/41d55e6176228f4b9c972a9c4701583fc27cb7.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/3f/7115581351f205d81b2e6796e301a22e410646
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/3f/7115581351f205d81b2e6796e301a22e410646.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/3d/9d66a6a44221a18bfac2367644ce96fbb492da
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/3d/9d66a6a44221a18bfac2367644ce96fbb492da.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/3d/a100b4a2801372f497dfe9b9c3d5187ae3e938
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/3d/a100b4a2801372f497dfe9b9c3d5187ae3e938.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/3c/4893ebef5bd3d2b939a3891a15f9b0d7d4158c
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/3c/4893ebef5bd3d2b939a3891a15f9b0d7d4158c.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/3b/e27dc294e4749cdb73658e8a107e267fbfbdef
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/3b/e27dc294e4749cdb73658e8a107e267fbfbdef.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/3a/764737d89b5014cd621c030d2552e396cc69a5
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/3a/764737d89b5014cd621c030d2552e396cc69a5.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/38/43517d5902e993ce73d30f63edaffccf352e85
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/38/43517d5902e993ce73d30f63edaffccf352e85.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/38/64d351c3293fd67aa10ff1b860e10edb718604
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/38/64d351c3293fd67aa10ff1b860e10edb718604.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/38/9488fbe43f5e817b2e52af53bf5f90e9078ac8
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/38/9488fbe43f5e817b2e52af53bf5f90e9078ac8.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/38/e589f0acbec3d430cbaad6233ce07401f138ab
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/38/e589f0acbec3d430cbaad6233ce07401f138ab.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/32/53a4df7f8f16e446507319130a33ba43fbcd82
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/32/53a4df7f8f16e446507319130a33ba43fbcd82.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/31/97b62d15a902f37589c02b80e53ffa922d9315
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/31/97b62d15a902f37589c02b80e53ffa922d9315.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/30/5684eea1374940ad64bcfbaab6f8b780a71eb6
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/30/5684eea1374940ad64bcfbaab6f8b780a71eb6.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/2d/b8abe70a0de8154b5071877ce4ce823a635ab2
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/2d/b8abe70a0de8154b5071877ce4ce823a635ab2.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/25/298844e565613287fbe2b7fe60f1d754c5aed9
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/25/298844e565613287fbe2b7fe60f1d754c5aed9.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/23/09784875133fbba0913b904029700e572c8f1c
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/23/09784875133fbba0913b904029700e572c8f1c.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/1f/3a012ff99eae2136ab4253c143452f280207df
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/1f/3a012ff99eae2136ab4253c143452f280207df.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/1e/8c405731426548683af65cedacfeeb7e28f68a
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/1e/8c405731426548683af65cedacfeeb7e28f68a.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/1c/cfbb4e3ca5225b263b6d03a356b1218d9ad327
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/1c/cfbb4e3ca5225b263b6d03a356b1218d9ad327.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/1a/a9310c6d05512f2c8798b43b2b48843641278e
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/1a/a9310c6d05512f2c8798b43b2b48843641278e.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/19/1c96429cb8c066f1c97bef3ee25b2d3baffcf3
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/19/1c96429cb8c066f1c97bef3ee25b2d3baffcf3.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/18/d7238fbf29a11574035c51b756bb8d0652d702
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/18/d7238fbf29a11574035c51b756bb8d0652d702.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/15/395e175893c103d56086fce11adecde626501f
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/15/395e175893c103d56086fce11adecde626501f.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/14/80b7c019fd8fa941228a18f7d262c2a1b1b28a
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/14/80b7c019fd8fa941228a18f7d262c2a1b1b28a.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/12/64ecf01958ac02241c3c8dad8f85be12ac0b57
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/12/64ecf01958ac02241c3c8dad8f85be12ac0b57.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/10/d0cd56e61585369c89895dce52b3873d327c6b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/10/d0cd56e61585369c89895dce52b3873d327c6b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/0e/5dbdd35490441e45fbda46fd2e2ac2eb9fe595
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/0e/5dbdd35490441e45fbda46fd2e2ac2eb9fe595.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/0e/60ccacb052c687d095f550b60d5575014f2cf6
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/0e/60ccacb052c687d095f550b60d5575014f2cf6.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/0d/053c1206e9f5c476c937e5fa643c8f6e90e18b
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/0d/053c1206e9f5c476c937e5fa643c8f6e90e18b.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/0d/1da5ddb697568310f11e9b4b402d255e53e643
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/0d/1da5ddb697568310f11e9b4b402d255e53e643.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/09/482a4db535d8a618aa0edfd8165cd6ceb70a3d
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/09/482a4db535d8a618aa0edfd8165cd6ceb70a3d.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/08/fa9fafff2e89caebbddc424aca09f5a7c72d4f
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/08/fa9fafff2e89caebbddc424aca09f5a7c72d4f.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/07/9a4076a9efd0b63229921c62b978dbb761f63f
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/07/9a4076a9efd0b63229921c62b978dbb761f63f.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/06/d9bb91cbd8e79d74faf267b41eadaecc83136c
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/06/d9bb91cbd8e79d74faf267b41eadaecc83136c.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/05/12d8cc54302a378a8ee5fb4aae8a727c126cbf
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/05/12d8cc54302a378a8ee5fb4aae8a727c126cbf.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/05/678ccfecb0936859c1de0633de305e56dae631
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/05/678ccfecb0936859c1de0633de305e56dae631.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/05/94e69e696908f6e0d2b6446fab54b1cfeecd48
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/05/94e69e696908f6e0d2b6446fab54b1cfeecd48.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/objects/02/89265be760af1e3ad518d3e9e8bcd01e5e1cc1
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/objects/02/89265be760af1e3ad518d3e9e8bcd01e5e1cc1.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/logs/HEAD
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/logs/HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/logs/refs/remotes/origin/HEAD
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/logs/refs/remotes/origin/HEAD.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/logs/refs/remotes/origin/main
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/logs/refs/remotes/origin/main.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/logs/refs/heads/main
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/logs/refs/heads/main.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/info/exclude
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/info/exclude.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/applypatch-msg.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/applypatch-msg.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/commit-msg.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/commit-msg.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/fsmonitor-watchman.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/fsmonitor-watchman.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/post-update.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/post-update.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/pre-applypatch.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/pre-applypatch.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/pre-commit.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/pre-commit.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/pre-merge-commit.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/pre-merge-commit.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/pre-push.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/pre-push.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/pre-rebase.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/pre-rebase.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/pre-receive.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/pre-receive.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/prepare-commit-msg.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/prepare-commit-msg.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/push-to-checkout.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/push-to-checkout.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/sendemail-validate.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/sendemail-validate.sample.fscrypt
+Encriptando: /home/specter/Escritorio/target/bmc/.git/hooks/update.sample
+Nuevo archivo: /home/specter/Escritorio/target/bmc/.git/hooks/update.sample.fscrypt
+
+"
