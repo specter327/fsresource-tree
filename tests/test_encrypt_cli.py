@@ -1,7 +1,9 @@
+import hashlib
+
 import pytest
 from pathlib import Path
 
-from demos.rware import explore_target, is_managed_key, main, parse_arguments, print_progress, resolve_target
+from demos.rware import explore_target, is_managed_key, main, parse_arguments, print_progress, resolve_target, sha256_file
 
 
 def test_parse_arguments_accepts_target():
@@ -132,6 +134,14 @@ def test_explore_target_accepts_but_does_not_follow_directory_symlinks(tmp_path)
     assert files == [file_path.resolve()]
     assert set(directories) == {target.resolve(), nested.resolve()}
     assert link not in directories
+
+
+def test_sha256_file_matches_hashlib(tmp_path):
+    file_path = tmp_path / "resource.bin"
+    content = b"SHA-256 integrity check" * 100
+    file_path.write_bytes(content)
+
+    assert sha256_file(file_path) == hashlib.sha256(content).hexdigest()
 
 
 def test_is_managed_key_identifies_rware_key_files(monkeypatch, tmp_path):
@@ -278,6 +288,12 @@ def test_main_appends_log_and_excludes_it_from_encryption_and_decryption(
     assert encrypt_log.startswith("previous record\n")
     assert "Operación: encrypt" in encrypt_log
     assert "Clave Base64: " in encrypt_log
+    assert "SHA-256 antes del cifrado: " in encrypt_log
+    assert "SHA-256 después del cifrado: " in encrypt_log
+    original_hash = hashlib.sha256(original_content).hexdigest()
+    assert f"SHA-256 antes del cifrado: {original_hash}" in encrypt_log
+    encrypted_hash = hashlib.sha256(encrypted.read_bytes()).hexdigest()
+    assert f"SHA-256 después del cifrado: {encrypted_hash}" in encrypt_log
     assert str(logfile.resolve()) not in encrypt_log.split("Archivo seleccionado: ")
 
     output = capsys.readouterr().out
@@ -299,5 +315,9 @@ def test_main_appends_log_and_excludes_it_from_encryption_and_decryption(
     decrypt_log = logfile.read_text(encoding="utf-8")
     assert decrypt_log.count("Inicio de operación") == 2
     assert "Operación: decrypt" in decrypt_log
+    assert "SHA-256 antes del descifrado: " in decrypt_log
+    assert "SHA-256 después del descifrado: " in decrypt_log
+    assert f"SHA-256 antes del descifrado: {encrypted_hash}" in decrypt_log
+    assert f"SHA-256 después del descifrado: {original_hash}" in decrypt_log
     assert "Archivos procesados correctamente: 1" in decrypt_log
     assert "Errores: 0" in decrypt_log
