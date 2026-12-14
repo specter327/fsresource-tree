@@ -252,6 +252,58 @@ def is_log_file(file: Path, logfile: Path | None) -> bool:
         return file.absolute() == logfile
 
 
+def terminal_supports_color(stream: typing.TextIO | None = None) -> bool:
+    """Determine whether the terminal supports ANSI colors."""
+    stream = sys.stdout if stream is None else stream
+    return (
+        hasattr(stream, "isatty")
+        and stream.isatty()
+        and "NO_COLOR" not in os.environ
+        and os.environ.get("TERM") != "dumb"
+    )
+
+
+def colorize(value: str, color: str, stream: typing.TextIO | None = None) -> str:
+    """Apply an ANSI color when the output supports it."""
+    if not terminal_supports_color(stream):
+        return value
+
+    return f"\\033[{color}m{value}\\033[0m"
+
+
+def print_progress(
+    processed: int,
+    total: int,
+    stream: typing.TextIO | None = None,
+) -> None:
+    """Render an in-place progress bar for the current operation."""
+    stream = sys.stdout if stream is None else stream
+    percentage = (processed / total) * 100
+    width = 24
+    completed = round(width * processed / total)
+    bar = "█" * completed + "░" * (width - completed)
+
+    if terminal_supports_color(stream):
+        bar = (
+            colorize("█" * completed, "92", stream)
+            + colorize("░" * (width - completed), "90", stream)
+        )
+        label = colorize("Progreso", "96;1", stream)
+        percentage_text = colorize(f"{percentage:6.2f}%", "1;97", stream)
+        count_text = colorize(f"{processed}/{total}", "90", stream)
+    else:
+        label = "Progreso"
+        percentage_text = f"{percentage:6.2f}%"
+        count_text = f"{processed}/{total}"
+
+    stream.write(
+        f"\\r{label} [{bar}] {percentage_text} {count_text}"
+    )
+    if processed >= total:
+        stream.write("\\n")
+    stream.flush()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
@@ -332,8 +384,8 @@ def main(argv: list[str] | None = None) -> int:
         append_log(logfile, "Errores: 0")
         append_log(logfile, "Fin de operación")
         append_log(logfile, "=" * 10)
-        print("Archivos procesados: 0")
-        print("Errores: 0")
+        print(colorize("Archivos procesados: 0", "92"))
+        print(colorize("Errores: 0", "92"))
         return 0
 
     for destination in destinations:
@@ -349,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
             key_path = store_generated_key(encoded_key)
             append_log(logfile, f"Clave generada y almacenada en: {key_path}")
         append_log(logfile, f"Clave Base64: {encoded_key}")
-        print(f"Clave Base64: {encoded_key}")
+        print(colorize(f"Clave Base64: {encoded_key}", "93;1"))
     except (OSError, TypeError, ValueError) as exc:
         append_log(logfile, f"Error resolviendo la clave: {exc}")
         parser.error(str(exc))
@@ -375,8 +427,7 @@ def main(argv: list[str] | None = None) -> int:
                 append_log(logfile, f"Error procesando {file}: {type(exc).__name__}: {exc}")
 
             processed += 1
-            percentage = (processed / total) * 100
-            print(f"Progreso: {percentage:.2f}% ({processed}/{total})", flush=True)
+            print_progress(processed, total)
     finally:
         manager.close()
 
@@ -386,8 +437,8 @@ def main(argv: list[str] | None = None) -> int:
     append_log(logfile, "Fin de operación")
     append_log(logfile, "=" * 10)
 
-    print(f"Archivos procesados: {successful}/{total}")
-    print(f"Errores: {len(errors)}")
+    print(colorize(f"Archivos procesados: {successful}/{total}", "92" if successful == total else "93"))
+    print(colorize(f"Errores: {len(errors)}", "91" if errors else "92"))
 
     return 1 if errors else 0
 
