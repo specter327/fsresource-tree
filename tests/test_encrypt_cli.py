@@ -1,7 +1,7 @@
 import pytest
 from pathlib import Path
 
-from demos.rware import explore_target, main, parse_arguments, resolve_target
+from demos.rware import explore_target, is_managed_key, main, parse_arguments, resolve_target
 
 
 def test_parse_arguments_accepts_target():
@@ -131,6 +131,19 @@ def test_explore_target_accepts_but_does_not_follow_directory_symlinks(tmp_path)
     assert files == [file_path.resolve()]
     assert set(directories) == {target.resolve(), nested.resolve()}
     assert link not in directories
+
+
+def test_is_managed_key_identifies_rware_key_files(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    key_directory = tmp_path / ".config" / "rware" / "keys"
+    key_directory.mkdir(parents=True)
+    key_file = key_directory / "generated.key"
+    key_file.write_text("encoded-key", encoding="ascii")
+    other_file = tmp_path / "resource.txt"
+    other_file.write_text("data", encoding="utf-8")
+
+    assert is_managed_key(key_file)
+    assert not is_managed_key(other_file)
 
 
 def test_main_requests_target_and_operation_when_arguments_are_missing(
