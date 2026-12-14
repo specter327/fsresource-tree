@@ -66,6 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="operation to perform; if omitted, it is requested interactively",
     )
     parser.add_argument(
+        "--logfile",
+        metavar="FILE",
+        help="append operation records to this log file",
+    )
+    parser.add_argument(
         "--key",
         metavar="BASE64",
         help="Base64-encoded encryption key; if omitted, it is generated or requested",
@@ -222,9 +227,40 @@ def resolve_key(operation: str, value: str | None) -> bytes:
         raise ValueError("la clave no contiene un valor Base64 válido") from exc
 
 
+def append_log(path: Path | None, message: str) -> None:
+    """Append one operation record to the log file, creating it if necessary."""
+    if path is None:
+        return
+
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    with os.fdopen(descriptor, "a", encoding="utf-8") as log_file:
+        log_file.write(message + "\n")
+
+
+def is_log_file(file: Path, logfile: Path | None) -> bool:
+    """Identify the operation log by its resolved absolute path."""
+    if logfile is None:
+        return False
+
+    try:
+        return file.resolve() == logfile
+    except (OSError, RuntimeError):
+        return file.absolute() == logfile
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
+
+    logfile = None
+    if arguments.logfile is not None:
+        try:
+            logfile = Path(arguments.logfile).expanduser().resolve()
+            append_log(logfile, "=" * 10)
+            append_log(logfile, "Inicio de operación")
+            append_log(logfile, f"Archivo de registro: {logfile}")
+        except OSError as exc:
+            parser.error(f"no se pudo abrir el archivo de registro: {exc}")
 
     target_value = arguments.target
     if target_value is None:
@@ -236,6 +272,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         target = resolve_target(target_value)
     except ValueError as exc:
+        append_log(logfile, f"Error resolviendo el objetivo: {exc}")
         parser.error(str(exc))
 
     operation = arguments.operation
@@ -243,28 +280,21 @@ def main(argv: list[str] | None = None) -> int:
         try:
             operation = request_operation()
         except ValueError as exc:
+            append_log(logfile, f"Error determinando la operación: {exc}")
             parser.error(str(exc))
 
-    print(f"Directorio objetivo: {target}")
-    print(f"Operacion: {operation}")
+    append_log(logfile, f"Directorio objetivo: {target}")
+    append_log(logfile, f"Operación: {operation}")
 
     try:
         files, directories = explore_target(target)
     except (OSError, TypeError, ValueError) as exc:
+        append_log(logfile, f"Error explorando el objetivo: {exc}")
         parser.error(str(exc))
 
-    print(f"Archivos objetivo: {len(files)}")
-    print(f"Directorios objetivo: {len(directories)}")
-
-    print("="*10)
-    print("Archivos:")
-    for file in files:
-        print(file)
-
-    print("="*10)
-    print("Directorios:")
-    for directory in directories:
-        print(directory)
+    files = [file for file in files if not is_log_file(file, logfile)]
+    append_log(logfile, f"Archivos encontrados: {len(files)}")
+    append_log(logfile, f"Directorios encontrados: {len(directories)}")
 
     if operation == "encrypt":
         resources = [
@@ -288,51 +318,70 @@ def main(argv: list[str] | None = None) -> int:
             for file in resources
         ]
 
-    print(f"Archivos seleccionados: {len(resources)}")
+    append_log(logfile, f"Archivos seleccionados: {len(resources)}")
+    for file in resources:
+        append_log(logfile, f"Archivo seleccionado: {file}")
+
     if not resources:
-        print("No hay archivos para procesar.")
+        append_log(logfile, "No hay archivos para procesar.")
+        print("Archivos procesados: 0")
+        print("Errores: 0")
         return 0
 
     for destination in destinations:
         if os.path.lexists(destination):
-            parser.error(f"el destino ya existe: {destination}")
+            message = f"el destino ya existe: {destination}"
+            append_log(logfile, f"Error de prevalidación: {message}")
+            parser.error(message)
 
     try:
         secret_key = resolve_key(operation, arguments.key)
+        encoded_key = crypt_stream.key.encode(secret_key)
         if operation == "encrypt" and arguments.key is None:
-            encoded_key = crypt_stream.key.encode(secret_key)
             key_path = store_generated_key(encoded_key)
-            print(f"Clave generada y almacenada en: {key_path}")
-            print("Conserva este archivo; es necesario para recuperar los recursos.")
+            append_log(logfile, f"Clave generada y almacenada en: {key_path}")
+        append_log(logfile, f"Clave Base64: {encoded_key}")
+        print(f"Clave Base64: {encoded_key}")
     except (OSError, TypeError, ValueError) as exc:
+        append_log(logfile, f"Error resolviendo la clave: {exc}")
         parser.error(str(exc))
 
+    append_log(logfile, "Inicio del procesamiento")
     manager = crypt_stream.Manager(key=secret_key)
     errors = []
+    processed = 0
+    total = len(resources)
 
     try:
         for file, destiny_file in zip(resources, destinations):
             try:
                 if operation == "encrypt":
-                    print("Encriptando:", file)
                     manager.file.encrypt(file)
                 else:
-                    print("Desencriptando:", file)
                     manager.file.decrypt(file)
 
                 os.rename(file, destiny_file)
-                print("Nuevo archivo:", destiny_file)
+                append_log(logfile, f"Procesado correctamente: {file} -> {destiny_file}")
             except Exception as exc:
                 errors.append((file, exc))
-                print(f"Error procesando {file}: {exc}", file=sys.stderr)
+                append_log(logfile, f"Error procesando {file}: {type(exc).__name__}: {exc}")
+
+            processed += 1
+            percentage = (processed / total) * 100
+            print(f"Progreso: {percentage:.2f}% ({processed}/{total})", flush=True)
     finally:
         manager.close()
 
-    print(f"Archivos procesados: {len(resources) - len(errors)}")
+    successful = total - len(errors)
+    append_log(logfile, f"Archivos procesados correctamente: {successful}")
+    append_log(logfile, f"Errores: {len(errors)}")
+    append_log(logfile, "Fin de operación")
+    append_log(logfile, "=" * 10)
+
+    print(f"Archivos procesados: {successful}/{total}")
     print(f"Errores: {len(errors)}")
 
     return 1 if errors else 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
