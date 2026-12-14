@@ -6,7 +6,7 @@ readme = "README.md"
 license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["resourcetree>=0.5.0"]
+dependencies = ["resourcetree>=0.5.0", "crypt-stream>=0.1.0"]
 
 [tool.setuptools.dynamic]
 version = { attr = "fsresourcetree.__version__" }
