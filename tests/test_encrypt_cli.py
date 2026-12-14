@@ -1,7 +1,7 @@
 import pytest
 from pathlib import Path
 
-from demos.rware import explore_target, is_managed_key, main, parse_arguments, resolve_target
+from demos.rware import explore_target, is_managed_key, main, parse_arguments, print_progress, resolve_target
 
 
 def test_parse_arguments_accepts_target():
