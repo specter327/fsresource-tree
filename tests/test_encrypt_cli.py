@@ -148,6 +148,39 @@ def test_is_managed_key_identifies_rware_key_files(monkeypatch, tmp_path):
     assert not is_managed_key(other_file)
 
 
+
+def test_print_progress_updates_in_place_and_uses_colors(monkeypatch):
+    class Terminal:
+        def __init__(self, interactive):
+            self.interactive = interactive
+            self.output = ""
+
+        def isatty(self):
+            return self.interactive
+
+        def write(self, value):
+            self.output += value
+
+        def flush(self):
+            pass
+
+    terminal = Terminal(interactive=True)
+    print_progress(1, 2, stream=terminal)
+    print_progress(2, 2, stream=terminal)
+
+    assert terminal.output.count("\\r") == 2
+    assert terminal.output.endswith("\\n")
+    assert "\\033[" in terminal.output
+    assert "50.00%" in terminal.output
+    assert "100.00%" in terminal.output
+
+    redirected = Terminal(interactive=False)
+    print_progress(1, 2, stream=redirected)
+    assert "\\033[" not in redirected.output
+    assert "\\r" in redirected.output
+
+
+
 def test_main_requests_target_and_operation_when_arguments_are_missing(
     monkeypatch, tmp_path, capsys
 ):
