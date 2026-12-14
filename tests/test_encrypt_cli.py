@@ -1,6 +1,7 @@
 import pytest
+from pathlib import Path
 
-from demos.encrypt import explore_target, main, parse_arguments, resolve_target
+from demos.rware import explore_target, is_managed_key, main, parse_arguments, resolve_target
 
 
 def test_parse_arguments_accepts_target():
@@ -9,16 +10,33 @@ def test_parse_arguments_accepts_target():
     assert arguments.target == "/tmp/resources"
 
 
+def test_parse_arguments_accepts_operation_and_key():
+    arguments = parse_arguments([
+        "--operation", "decrypt",
+        "--key", "YWJj",
+    ])
+
+    assert arguments.operation == "decrypt"
+    assert arguments.key == "YWJj"
+
+
 def test_parse_arguments_leaves_target_optional():
     arguments = parse_arguments([])
 
     assert arguments.target is None
+    assert arguments.operation is None
+    assert arguments.key is None
 
 
 def test_parse_arguments_uses_sys_argv_by_default(monkeypatch):
-    monkeypatch.setattr("sys.argv", ["encrypt.py", "--target", "/tmp/resources"])
+    monkeypatch.setattr(
+        "sys.argv",
+        ["rware.py", "--target", "/tmp/resources", "--operation", "encrypt"],
+    )
 
-    assert parse_arguments().target == "/tmp/resources"
+    arguments = parse_arguments()
+    assert arguments.target == "/tmp/resources"
+    assert arguments.operation == "encrypt"
 
 
 def test_parse_arguments_rejects_unknown_arguments():
@@ -115,23 +133,83 @@ def test_explore_target_accepts_but_does_not_follow_directory_symlinks(tmp_path)
     assert link not in directories
 
 
-def test_main_requests_target_when_argument_is_missing(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr("builtins.input", lambda _: str(tmp_path))
+def test_is_managed_key_identifies_rware_key_files(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    key_directory = tmp_path / ".config" / "rware" / "keys"
+    key_directory.mkdir(parents=True)
+    key_file = key_directory / "generated.key"
+    key_file.write_text("encoded-key", encoding="ascii")
+    other_file = tmp_path / "resource.txt"
+    other_file.write_text("data", encoding="utf-8")
+
+    assert is_managed_key(key_file)
+    assert not is_managed_key(other_file)
+
+
+def test_main_requests_target_and_operation_when_arguments_are_missing(
+    monkeypatch, tmp_path, capsys
+):
+    values = iter([str(tmp_path), "encrypt"])
+    monkeypatch.setattr("builtins.input", lambda _: next(values))
 
     assert main([]) == 0
     output = capsys.readouterr().out
     assert str(tmp_path.resolve()) in output
     assert "Archivos objetivo: 0" in output
+    assert "Operacion: encrypt" in output
 
 
-def test_main_uses_target_argument_without_prompting(monkeypatch, tmp_path, capsys):
+def test_main_uses_target_and_operation_arguments_without_prompting(
+    monkeypatch, tmp_path, capsys
+):
     def unexpected_prompt(_):
-        pytest.fail("input() must not be called when --target is supplied")
+        pytest.fail("input() must not be called when arguments are supplied")
 
     monkeypatch.setattr("builtins.input", unexpected_prompt)
 
-    assert main(["--target", str(tmp_path)]) == 0
+    assert main([
+        "--target", str(tmp_path),
+        "--operation", "encrypt",
+    ]) == 0
     assert str(tmp_path.resolve()) in capsys.readouterr().out
+
+
+def test_main_encrypts_and_decrypts_using_generated_base64_key(
+    monkeypatch, tmp_path, capsys
+):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    target = tmp_path / "target"
+    target.mkdir()
+    original = target / "resource.txt"
+    original_content = b"resource content for encryption and decryption"
+    original.write_bytes(original_content)
+
+    assert main([
+        "--target", str(target),
+        "--operation", "encrypt",
+    ]) == 0
+
+    encrypted = target / "resource.txt.fscrypt"
+    assert encrypted.is_file()
+    assert not original.exists()
+
+    output = capsys.readouterr().out
+    key_line = next(
+        line for line in output.splitlines()
+        if line.startswith("Clave generada y almacenada en: ")
+    )
+    key_path = key_line.split(": ", 1)[1]
+    encoded_key = Path(key_path).read_text(encoding="ascii").strip()
+
+    assert main([
+        "--target", str(target),
+        "--operation", "decrypt",
+        "--key", encoded_key,
+    ]) == 0
+
+    assert original.read_bytes() == original_content
+    assert not encrypted.exists()
 
 
 def test_main_rejects_empty_interactive_target(monkeypatch):
