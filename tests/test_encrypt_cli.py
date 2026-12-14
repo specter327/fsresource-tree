@@ -135,6 +135,7 @@ def test_explore_target_accepts_but_does_not_follow_directory_symlinks(tmp_path)
 
 def test_is_managed_key_identifies_rware_key_files(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     key_directory = tmp_path / ".config" / "rware" / "keys"
     key_directory.mkdir(parents=True)
     key_file = key_directory / "generated.key"
