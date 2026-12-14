@@ -160,6 +160,47 @@ def test_main_uses_target_and_operation_arguments_without_prompting(
     assert str(tmp_path.resolve()) in capsys.readouterr().out
 
 
+def test_main_encrypts_and_decrypts_using_generated_base64_key(
+    monkeypatch, tmp_path, capsys
+):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    target = tmp_path / "target"
+    target.mkdir()
+    original = target / "resource.txt"
+    original_content = b"resource content for encryption and decryption"
+    original.write_bytes(original_content)
+
+    assert main([
+        "--target", str(target),
+        "--operation", "encrypt",
+    ]) == 0
+
+    encrypted = target / "resource.txt.fscrypt"
+    assert encrypted.is_file()
+    assert not original.exists()
+
+    output = capsys.readouterr().out
+    key_line = next(
+        line for line in output.splitlines()
+        if line.startswith("Clave generada y almacenada en: ")
+    )
+    key_path = key_line.split(": ", 1)[1]
+    encoded_key = (tmp_path / key_path.removeprefix(str(tmp_path) + "/")).read_text(
+        encoding="ascii"
+    ).strip() if key_path.startswith(str(tmp_path) + "/") else __import__("pathlib").Path(key_path).read_text(
+        encoding="ascii"
+    )
+
+    assert main([
+        "--target", str(target),
+        "--operation", "decrypt",
+        "--key", encoded_key,
+    ]) == 0
+
+    assert original.read_bytes() == original_content
+    assert not encrypted.exists()
+
+
 def test_main_rejects_empty_interactive_target(monkeypatch):
     monkeypatch.setattr("builtins.input", lambda _: " ")
 
