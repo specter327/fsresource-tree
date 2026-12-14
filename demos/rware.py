@@ -16,10 +16,20 @@
 # \t2.1 Exploracion de carpeta objetivo
 #\t2.2 Establecimiento de archivos objetivos (lista de rutas absolutas)
 #
-# 3. Cifrado de archivos
-#   3.1 Generacion de clave
-#   3.2 Ciclo iterativo de cifrado
-#   3.3 Impresion de resultados
+# 3. Operacion de recursos
+#   3.1 Determinacion de operacion: cifrado / descifrado
+#   3.2 Ejecucion de operacion determinada
+#
+# 4. Cifrado de archivos
+#   4.1 Generacion de clave
+#   4.2 Ciclo iterativo de cifrado
+#   4.3 Impresion de resultados
+#
+# 5. Descifrado de archivos
+#   5.1 Solicitud de clave por parametros: --key, o en tiempo de ejecucion mediante interfaz CLI
+#   5.2 Filtramiento de recursos con marcador señalizador de cifrado: extension de encriptado
+#   5.3 Ciclo iterativo de descifrado
+#   5.4 Impresion de resultados
 
 # Importacion de librerias
 import argparse
@@ -179,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
 
         # Renombramiento de archivo
         destiny_file = file.with_name(file.name + ENCRYPTED_EXTENSION)
-        
+
         os.rename(
             file,
             destiny_file
