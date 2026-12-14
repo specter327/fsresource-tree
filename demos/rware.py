@@ -33,10 +33,12 @@
 
 # Importacion de librerias
 import argparse
+import getpass
 import sys
 from pathlib import Path
 import typing
 import os
+import uuid
 
 from fsresourcetree import Directory, File, resource_from_path
 import crypt_stream
@@ -57,6 +59,16 @@ def build_parser() -> argparse.ArgumentParser:
             "directory to use as the encryption target; "
             "if omitted, it is requested interactively"
         ),
+    )
+    parser.add_argument(
+        "--operation",
+        choices=("encrypt", "decrypt"),
+        help="operation to perform; if omitted, it is requested interactively",
+    )
+    parser.add_argument(
+        "--key",
+        metavar="BASE64",
+        help="Base64-encoded encryption key; if omitted, it is generated or requested",
     )
     return parser
 
@@ -82,6 +94,27 @@ def request_target() -> str:
         raise ValueError("la ruta del directorio objetivo no puede estar vacía")
 
     return value
+
+
+def request_operation() -> str:
+    """Request the operation when --operation was not supplied."""
+    try:
+        value = input("Operacion (encrypt/decrypt): ").strip().lower()
+    except EOFError as exc:
+        raise ValueError("no se recibió una operación") from exc
+
+    operations = {
+        "encrypt": "encrypt",
+        "cifrar": "encrypt",
+        "cifrado": "encrypt",
+        "decrypt": "decrypt",
+        "descifrar": "decrypt",
+        "descifrado": "decrypt",
+    }
+    if value not in operations:
+        raise ValueError("operación no válida; utiliza encrypt o decrypt")
+
+    return operations[value]
 
 
 def resolve_target(value: str) -> Path:
@@ -135,7 +168,50 @@ def explore_target(directory: Path) -> typing.Tuple[list[Path], list[Path]]:
     finally:
         resource.close_provider()
 
-# Ejecucion principal
+
+def store_generated_key(encoded_key: str) -> Path:
+    """Store a generated key outside the target directory with restrictive permissions."""
+    key_directory = Path.home() / ".config" / "rware" / "keys"
+    key_directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+
+    try:
+        os.chmod(key_directory, 0o700)
+    except OSError:
+        pass
+
+    key_path = key_directory / f"{uuid.uuid4().hex}.key"
+    descriptor = os.open(
+        key_path,
+        os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+        0o600,
+    )
+    with os.fdopen(descriptor, "w", encoding="ascii") as key_file:
+        key_file.write(encoded_key)
+        key_file.write("\n")
+
+    return key_path
+
+
+def resolve_key(operation: str, value: str | None) -> bytes:
+    """Resolve a Base64 key from arguments or the interactive prompt."""
+    if value is None and operation == "decrypt":
+        try:
+            value = getpass.getpass("Clave Base64: ").strip()
+        except EOFError as exc:
+            raise ValueError("no se recibió una clave") from exc
+
+    if value is None:
+        return crypt_stream.key.generate()
+
+    if not value:
+        raise ValueError("la clave no puede estar vacía")
+
+    try:
+        return crypt_stream.key.decode(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("la clave no contiene un valor Base64 válido") from exc
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
@@ -152,7 +228,15 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
 
+    operation = arguments.operation
+    if operation is None:
+        try:
+            operation = request_operation()
+        except ValueError as exc:
+            parser.error(str(exc))
+
     print(f"Directorio objetivo: {target}")
+    print(f"Operacion: {operation}")
 
     try:
         files, directories = explore_target(target)
@@ -165,41 +249,76 @@ def main(argv: list[str] | None = None) -> int:
     print("="*10)
     print("Archivos:")
     for file in files:
-    	print(file)
+        print(file)
 
     print("="*10)
     print("Directorios:")
     for directory in directories:
-    	print(directory)
+        print(directory)
 
-    print("Generacion de clave:")
-    secret_key = crypt_stream.key.generate()
-    encoded_key = crypt_stream.key.encode(secret_key)
+    if operation == "encrypt":
+        resources = [
+            file for file in files
+            if not file.name.endswith(ENCRYPTED_EXTENSION)
+        ]
+        destinations = [
+            file.with_name(file.name + ENCRYPTED_EXTENSION)
+            for file in resources
+        ]
+    else:
+        resources = [
+            file for file in files
+            if file.name.endswith(ENCRYPTED_EXTENSION)
+        ]
+        destinations = [
+            file.with_name(file.name[:-len(ENCRYPTED_EXTENSION)])
+            for file in resources
+        ]
 
-    print("Clave binaria:", secret_key)
-    print("Clave codificada:", encoded_key)
+    print(f"Archivos seleccionados: {len(resources)}")
+    if not resources:
+        print("No hay archivos para procesar.")
+        return 0
 
-    # Creacion de gestor de cifrado
+    for destination in destinations:
+        if os.path.lexists(destination):
+            parser.error(f"el destino ya existe: {destination}")
+
+    try:
+        secret_key = resolve_key(operation, arguments.key)
+        if operation == "encrypt" and arguments.key is None:
+            encoded_key = crypt_stream.key.encode(secret_key)
+            key_path = store_generated_key(encoded_key)
+            print(f"Clave generada y almacenada en: {key_path}")
+            print("Conserva este archivo; es necesario para recuperar los recursos.")
+    except (OSError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
+
     manager = crypt_stream.Manager(key=secret_key)
+    errors = []
 
-    print("Cifrado de archivos")
-    for file in files:
-        print("Encriptando:", file)
-        manager.file.encrypt(file)
+    try:
+        for file, destiny_file in zip(resources, destinations):
+            try:
+                if operation == "encrypt":
+                    print("Encriptando:", file)
+                    manager.file.encrypt(file)
+                else:
+                    print("Desencriptando:", file)
+                    manager.file.decrypt(file)
 
-        # Renombramiento de archivo
-        destiny_file = file.with_name(file.name + ENCRYPTED_EXTENSION)
+                os.rename(file, destiny_file)
+                print("Nuevo archivo:", destiny_file)
+            except Exception as exc:
+                errors.append((file, exc))
+                print(f"Error procesando {file}: {exc}", file=sys.stderr)
+    finally:
+        manager.close()
 
-        os.rename(
-            file,
-            destiny_file
-        )
-        print("Nuevo archivo:", destiny_file)
+    print(f"Archivos procesados: {len(resources) - len(errors)}")
+    print(f"Errores: {len(errors)}")
 
-    # Cierre de gestor
-    manager.close()
-    
-    return 0
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
