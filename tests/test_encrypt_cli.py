@@ -1,6 +1,6 @@
 import pytest
 
-from demos.encrypt import explore_target, main, parse_arguments, resolve_target
+from demos.rware import explore_target, main, parse_arguments, resolve_target
 
 
 def test_parse_arguments_accepts_target():
@@ -9,16 +9,33 @@ def test_parse_arguments_accepts_target():
     assert arguments.target == "/tmp/resources"
 
 
+def test_parse_arguments_accepts_operation_and_key():
+    arguments = parse_arguments([
+        "--operation", "decrypt",
+        "--key", "YWJj",
+    ])
+
+    assert arguments.operation == "decrypt"
+    assert arguments.key == "YWJj"
+
+
 def test_parse_arguments_leaves_target_optional():
     arguments = parse_arguments([])
 
     assert arguments.target is None
+    assert arguments.operation is None
+    assert arguments.key is None
 
 
 def test_parse_arguments_uses_sys_argv_by_default(monkeypatch):
-    monkeypatch.setattr("sys.argv", ["encrypt.py", "--target", "/tmp/resources"])
+    monkeypatch.setattr(
+        "sys.argv",
+        ["rware.py", "--target", "/tmp/resources", "--operation", "encrypt"],
+    )
 
-    assert parse_arguments().target == "/tmp/resources"
+    arguments = parse_arguments()
+    assert arguments.target == "/tmp/resources"
+    assert arguments.operation == "encrypt"
 
 
 def test_parse_arguments_rejects_unknown_arguments():
@@ -115,22 +132,31 @@ def test_explore_target_accepts_but_does_not_follow_directory_symlinks(tmp_path)
     assert link not in directories
 
 
-def test_main_requests_target_when_argument_is_missing(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr("builtins.input", lambda _: str(tmp_path))
+def test_main_requests_target_and_operation_when_arguments_are_missing(
+    monkeypatch, tmp_path, capsys
+):
+    values = iter([str(tmp_path), "encrypt"])
+    monkeypatch.setattr("builtins.input", lambda _: next(values))
 
     assert main([]) == 0
     output = capsys.readouterr().out
     assert str(tmp_path.resolve()) in output
     assert "Archivos objetivo: 0" in output
+    assert "Operacion: encrypt" in output
 
 
-def test_main_uses_target_argument_without_prompting(monkeypatch, tmp_path, capsys):
+def test_main_uses_target_and_operation_arguments_without_prompting(
+    monkeypatch, tmp_path, capsys
+):
     def unexpected_prompt(_):
-        pytest.fail("input() must not be called when --target is supplied")
+        pytest.fail("input() must not be called when arguments are supplied")
 
     monkeypatch.setattr("builtins.input", unexpected_prompt)
 
-    assert main(["--target", str(tmp_path)]) == 0
+    assert main([
+        "--target", str(tmp_path),
+        "--operation", "encrypt",
+    ]) == 0
     assert str(tmp_path.resolve()) in capsys.readouterr().out
 
 
