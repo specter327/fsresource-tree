@@ -21,8 +21,13 @@ import argparse
 import sys
 from pathlib import Path
 import typing
+import os
 
 from fsresourcetree import Directory, File, resource_from_path
+import crypt_stream
+
+# Definicion de constantes
+ENCRYPTED_EXTENSION = ".fscrypt"
 
 # Construccion de funciones
 def build_parser() -> argparse.ArgumentParser:
@@ -152,6 +157,32 @@ def main(argv: list[str] | None = None) -> int:
     for directory in directories:
     	print(directory)
 
+    print("Generacion de clave:")
+    secret_key = crypt_stream.key.generate()
+    encoded_key = crypt_stream.key.encode(secret_key)
+
+    print("Clave binaria:", secret_key)
+    print("Clave codificada:", encoded_key)
+
+    # Creacion de gestor de cifrado
+    manager = crypt_stream.Manager(key=secret_key)
+
+    print("Cifrado de archivos")
+    for file in files:
+        print("Encriptando:", file)
+        manager.file.encrypt(file)
+
+        # Renombramiento de archivo
+        destiny_file = file + ENCRYPTED_EXTENSION
+        os.rename(
+            file,
+            destiny_file
+        )
+        print("Nuevo archivo:", destiny_file)
+
+    # Cierre de gestor
+    manager.close()
+    
     return 0
 
 
