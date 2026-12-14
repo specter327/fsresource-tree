@@ -233,6 +233,10 @@ def append_log(path: Path | None, message: str) -> None:
         return
 
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
     with os.fdopen(descriptor, "a", encoding="utf-8") as log_file:
         log_file.write(message + "\n")
 
@@ -324,6 +328,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if not resources:
         append_log(logfile, "No hay archivos para procesar.")
+        append_log(logfile, "Archivos procesados correctamente: 0")
+        append_log(logfile, "Errores: 0")
+        append_log(logfile, "Fin de operación")
+        append_log(logfile, "=" * 10)
         print("Archivos procesados: 0")
         print("Errores: 0")
         return 0
