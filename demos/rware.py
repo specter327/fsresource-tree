@@ -268,7 +268,7 @@ def colorize(value: str, color: str, stream: typing.TextIO | None = None) -> str
     if not terminal_supports_color(stream):
         return value
 
-    return f"\\033[{color}m{value}\\033[0m"
+    return f"\033[{color}m{value}\033[0m"
 
 
 def print_progress(
@@ -297,10 +297,10 @@ def print_progress(
         count_text = f"{processed}/{total}"
 
     stream.write(
-        f"\\r{label} [{bar}] {percentage_text} {count_text}"
+        f"\r{label} [{bar}] {percentage_text} {count_text}"
     )
     if processed >= total:
-        stream.write("\\n")
+        stream.write("\n")
     stream.flush()
 
 
