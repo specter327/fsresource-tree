@@ -168,16 +168,16 @@ def test_print_progress_updates_in_place_and_uses_colors(monkeypatch):
     print_progress(1, 2, stream=terminal)
     print_progress(2, 2, stream=terminal)
 
-    assert terminal.output.count("\\r") == 2
-    assert terminal.output.endswith("\\n")
-    assert "\\033[" in terminal.output
+    assert terminal.output.count("\r") == 2
+    assert terminal.output.endswith("\n")
+    assert "\033[" in terminal.output
     assert "50.00%" in terminal.output
     assert "100.00%" in terminal.output
 
     redirected = Terminal(interactive=False)
     print_progress(1, 2, stream=redirected)
-    assert "\\033[" not in redirected.output
-    assert "\\r" in redirected.output
+    assert "\033[" not in redirected.output
+    assert "\r" in redirected.output
 
 
 
