@@ -192,6 +192,16 @@ def store_generated_key(encoded_key: str) -> Path:
     return key_path
 
 
+def is_managed_key(file: Path) -> bool:
+    """Identify key files managed by rware."""
+    key_directory = (Path.home() / ".config" / "rware" / "keys").resolve()
+    try:
+        file.resolve().relative_to(key_directory)
+        return True
+    except ValueError:
+        return False
+
+
 def resolve_key(operation: str, value: str | None) -> bytes:
     """Resolve a Base64 key from arguments or the interactive prompt."""
     if value is None and operation == "decrypt":
@@ -259,7 +269,10 @@ def main(argv: list[str] | None = None) -> int:
     if operation == "encrypt":
         resources = [
             file for file in files
-            if not file.name.endswith(ENCRYPTED_EXTENSION)
+            if (
+                not file.name.endswith(ENCRYPTED_EXTENSION)
+                and not is_managed_key(file)
+            )
         ]
         destinations = [
             file.with_name(file.name + ENCRYPTED_EXTENSION)
