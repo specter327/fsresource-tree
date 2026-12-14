@@ -33,6 +33,7 @@
 
 # Importacion de librerias
 import argparse
+import hashlib
 import getpass
 import sys
 from pathlib import Path
@@ -252,6 +253,15 @@ def is_log_file(file: Path, logfile: Path | None) -> bool:
         return file.absolute() == logfile
 
 
+def sha256_file(file: Path, chunk_size: int = 1024 * 1024) -> str:
+    """Calculate a file's SHA-256 digest without loading it entirely into memory."""
+    digest = hashlib.sha256()
+    with file.open("rb") as source:
+        for chunk in iter(lambda: source.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def terminal_supports_color(stream: typing.TextIO | None = None) -> bool:
     """Determine whether the terminal supports ANSI colors."""
     stream = sys.stdout if stream is None else stream
@@ -415,10 +425,29 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for file, destiny_file in zip(resources, destinations):
             try:
+                source_hash = sha256_file(file)
                 if operation == "encrypt":
+                    append_log(
+                        logfile,
+                        f"SHA-256 antes del cifrado: {source_hash} | Archivo: {file}",
+                    )
                     manager.file.encrypt(file)
+                    result_hash = sha256_file(file)
+                    append_log(
+                        logfile,
+                        f"SHA-256 después del cifrado: {result_hash} | Archivo: {destiny_file}",
+                    )
                 else:
+                    append_log(
+                        logfile,
+                        f"SHA-256 antes del descifrado: {source_hash} | Archivo: {file}",
+                    )
                     manager.file.decrypt(file)
+                    result_hash = sha256_file(file)
+                    append_log(
+                        logfile,
+                        f"SHA-256 después del descifrado: {result_hash} | Archivo: {destiny_file}",
+                    )
 
                 os.rename(file, destiny_file)
                 append_log(logfile, f"Procesado correctamente: {file} -> {destiny_file}")
