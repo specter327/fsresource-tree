@@ -1,0 +1,642 @@
+==========
+Inicio de operación
+Archivo de registro: /data/data/com.termux/files/home/workspace/fsresource-tree/demos/termux-log.txt
+Directorio objetivo: /storage/emulated/0/lab
+Operación: encrypt
+Archivos encontrados: 209
+Directorios encontrados: 1
+Archivos seleccionados: 209
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260925_151456_Meet.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260925_160405_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_030259_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_174910_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_175059_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_175117_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_180303_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_180632_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_180737_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_181209_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_182654_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260926_201030_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_062106_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_062127_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_062250_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_133344_Settings.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_145726_Settings.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_145746_AirDroid.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_161750_Permission controller.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_161805_Permission controller.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_162014_Permission controller.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_174513_One UI Home.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_205230_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260928_205234_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20260930_032845.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261001_100713_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261001_101139_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261001_124013_Gmail.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261001_145038_Banorte Mvil.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261001_161421_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261004_201948_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261004_202200_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261004_202420_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261006_024912_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261006_025411_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261006_025422_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261006_025434_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261006_025443_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261006_131047_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261007_000005_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261007_012804_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261007_012838_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261007_013217_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261007_013239_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261007_014615_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261007_042020_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261007_042134_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261008_025216_Gmail.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261008_032023_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261008_122645_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261008_125155_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261009_022655_Claude.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261009_022708_Claude.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261009_022715_Claude.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261009_022926_Google.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261009_173528_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261009_173541_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261009_203221_Google.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261009_210243_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261009_220712_GitHub.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261010_134031_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261011_183022_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261011_183042_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261012_123931_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261013_050732_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261013_052640_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261013_055428_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261013_132018_Google Play services.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261013_132024_Google Play services.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261014_233715_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261014_234432_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261015_000415_Properstar.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261015_002212_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261015_005352_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261015_005543_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261015_053339_GitHub.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261015_165606_OCC.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261016_001638_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261016_022614_Banorte Mvil.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261017_074930_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261017_165352_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261018_174445_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261018_234339_GitHub.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261020_043656_WPS Office.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261021_121532_HTML Viewer.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261021_182222_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261021_182232_One UI Home.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261022_060013_buscar empleos - Computrabajo.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261023_042830_GitHub.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261024_045200_buscar empleos - Computrabajo.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261024_175548_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261024_175605_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261024_175721_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261024_180614_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261024_180626_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261024_180628_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261026_125632_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261026_162626_Banorte Mvil.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261026_162709_Banorte Mvil.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261026_163808_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261027_005232_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261027_005239_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261027_021858_DeepSeek.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261027_030924_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261027_030941_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261027_031410_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261028_120435_One UI Home.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261029_121122_Termux.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261029_215407_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261030_120808_Lite.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261101_113648_DeepSeek.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261101_113727_DeepSeek.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261101_113732_DeepSeek.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261101_114537_DeepSeek.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261101_114821_DeepSeek.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261101_215815_Google Play Store.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261102_000827_DeepSeek.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261104_060248_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261106_085510_Bible.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261107_073844_Bible.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261107_075522_Bible.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261107_075630_Bible.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261108_212658_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261108_212707_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261108_212935_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261108_212943_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261108_212949_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261108_225720_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261108_225734_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261109_181047_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261110_175441_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261111_033518_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261111_182056_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261112_145057_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261112_153029_Obsidian.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261112_153037_Obsidian.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261112_225803_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261115_080704_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261116_102513_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261116_120151_Lite.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261116_124351_Google Play services.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261117_011532_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261117_011651_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261117_011708_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261117_011714_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261117_011726_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261117_152915_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261117_153309_Google Play services.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261118_234716_Termux.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261118_234725_Termux.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261118_234804_GitHub.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261119_230706_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261120_033107_Messages.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261120_095350_Instagram Lite.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261120_211434_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261122_204919_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261122_205303_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261123_104753_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261123_133504_One UI Home.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261124_045756_Chrome.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261124_052325_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261124_052335_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261124_052856_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261125_121544_Instagram Lite.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261125_132711_Instagram Lite.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261125_132719_Instagram Lite.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261125_160210_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261126_002108_YouTube.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261126_150915_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261126_174518_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261127_065147_Lite.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261127_104937_Messages.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261127_134540_One UI Home.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261127_213716_Banorte Mvil.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261130_080507_Camera.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261201_070734_Google Play services.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261201_140611_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261201_140625_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261201_140728_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261201_140901_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261205_191108_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261205_191441_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261205_191853_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261205_192001_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261205_235621_Gmail.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261207_005724_One UI Home.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261207_010109_Termux.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261207_010118_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261207_021355_ChatGPT.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261208_013831_My Files.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261208_013843_Video Player.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261208_013857_Termux.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261208_014143_Termux.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261208_014148_My Files.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261208_014642_My Files.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261208_015739_My Files.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261209_092117_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261209_142059_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261209_142118_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261209_145821_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261209_155750_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261209_160206_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261209_161226_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261212_085231_Termux.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261212_085400_Termux.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261212_231044_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261213_001546_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/Screenshot_20261213_014049_WhatsApp.jpg
+Archivo seleccionado: /storage/emulated/0/lab/test.txt
+Clave generada y almacenada en: /data/data/com.termux/files/home/.config/rware/keys/5b7b97ebf6d54c5f93ba64a1147dc20a.key
+Clave Base64: 5AcFAnEPx7BBPsCXcx+QOSZV5i3CT37p/hGyxQhRE4Y=
+Inicio del procesamiento
+SHA-256 antes del cifrado: e48e853a0ac0c7558fce546e925114ea93ec585fca98d259ebdbd3e8bf214be8 | Archivo: /storage/emulated/0/lab/Screenshot_20260925_151456_Meet.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260925_151456_Meet.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 01201f1cda05f31083954fd0d8a9c63a6ccfee2989f0caa3c63b89458c2ed675 | Archivo: /storage/emulated/0/lab/Screenshot_20260925_160405_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260925_160405_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 4fd2fcc72459bc855a65d7b355abe6d9fa106fef458139156a48a8ae7f73d685 | Archivo: /storage/emulated/0/lab/Screenshot_20260926_030259_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_030259_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: c40cf95c65e12495a305d0930070b0f703906eb3d325236d4fcdc6a6262955cb | Archivo: /storage/emulated/0/lab/Screenshot_20260926_174910_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_174910_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 437928eb9364af396421634e6a5848a1a1d0d20f188904bdf7bae73248eabf1c | Archivo: /storage/emulated/0/lab/Screenshot_20260926_175059_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_175059_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 31ec9d7fb1dc8c97a53450aedd1654b3916487d81250a2df4d21f691122df080 | Archivo: /storage/emulated/0/lab/Screenshot_20260926_175117_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_175117_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: f1bd946436e07673051f79f54c6f0fcfeb693b9d087da77aed04b6be79df92f8 | Archivo: /storage/emulated/0/lab/Screenshot_20260926_180303_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_180303_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 494428951e417a2e8f217d4acbbf032c2f8e957e169c83d24ae28b3ec913f041 | Archivo: /storage/emulated/0/lab/Screenshot_20260926_180632_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_180632_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 1a99885743128b9130fcd312f7cebc55a2b628e4a3ff9c80ef7e2723013cf975 | Archivo: /storage/emulated/0/lab/Screenshot_20260926_180737_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_180737_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 3f76e5b126c583d4134299dccee30a6ec01c7c73122629647d37c2349db3589e | Archivo: /storage/emulated/0/lab/Screenshot_20260926_181209_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_181209_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ee8a393ee63c67c3487b11bebadaabe120f82357c5c5d47794a2db6c47a7a004 | Archivo: /storage/emulated/0/lab/Screenshot_20260926_182654_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_182654_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: e57d5d57b23895bf092aa19845a2ec48e569639392c98603ed2896d019b36638 | Archivo: /storage/emulated/0/lab/Screenshot_20260926_201030_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260926_201030_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 5f9826054d6af0125c06140148a24843c3453e6637666b8d967a3bae6ae649ea | Archivo: /storage/emulated/0/lab/Screenshot_20260928_062106_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_062106_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b5a98cfc47c2fe6310bb8b51893bd18022a8aeef39e3e87b7c91ee2fd45a8c15 | Archivo: /storage/emulated/0/lab/Screenshot_20260928_062127_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_062127_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: db1dddf927961aa360a933d180b5980ef28c0a2e2a26075e8c59d4e13735429d | Archivo: /storage/emulated/0/lab/Screenshot_20260928_062250_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_062250_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b9ca94fd134ad97d59eef2d4149f6a5ac8d804de7cc1ebfe10f9477af16cd556 | Archivo: /storage/emulated/0/lab/Screenshot_20260928_133344_Settings.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_133344_Settings.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8aabe55567d1f8a4ab8a7b62d873b30514cf60dfc72911c3195a5f07998136ae | Archivo: /storage/emulated/0/lab/Screenshot_20260928_145726_Settings.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_145726_Settings.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a8b25eaf314f18fcfdeb5fea59224548363c31ed92a40a04b15c7c9bc0f2fe08 | Archivo: /storage/emulated/0/lab/Screenshot_20260928_145746_AirDroid.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_145746_AirDroid.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: abe33a5fd6ed641004e8062cd22a13e0e01932f227cc5aa7c2ccf0c956023ef4 | Archivo: /storage/emulated/0/lab/Screenshot_20260928_161750_Permission controller.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_161750_Permission controller.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 9dd31431972e2dd3a429a8ae6735b671bfa1e563889bb271775624a684a9d72f | Archivo: /storage/emulated/0/lab/Screenshot_20260928_161805_Permission controller.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_161805_Permission controller.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 2deb6d13c703b01c474e917620b99cc711200df2be2847989c76896fd2ea7640 | Archivo: /storage/emulated/0/lab/Screenshot_20260928_162014_Permission controller.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_162014_Permission controller.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: f6023565440a9d550e4fbc6d20141624cbd7555ed80068d162251c102f8ea2a6 | Archivo: /storage/emulated/0/lab/Screenshot_20260928_174513_One UI Home.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_174513_One UI Home.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 6e6144e94ab489f5a8bd2d41e9038957c0f95db60d6d867d2df6223fc854b804 | Archivo: /storage/emulated/0/lab/Screenshot_20260928_205230_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_205230_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 3a87ced5c4bc7fd10d107a6ac03338c48959e17fe8494042e69b5022f1adad4a | Archivo: /storage/emulated/0/lab/Screenshot_20260928_205234_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260928_205234_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 207406ba53cc6dccaf6d7ed57154c6dab54a15f97b9437e82422ca1c17c6c273 | Archivo: /storage/emulated/0/lab/Screenshot_20260930_032845.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20260930_032845.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: c09e8fc0e2bda80bbd63ffafdfd2fa7c5cd1a3b3a3f8c8705abf09bc875d4556 | Archivo: /storage/emulated/0/lab/Screenshot_20261001_100713_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261001_100713_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 1a80eeb6b3c10af099e8a693add1613469a7e72858b5dd84c667fda0a555e2ef | Archivo: /storage/emulated/0/lab/Screenshot_20261001_101139_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261001_101139_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 7a784adbc2195ad6aae15d32a6c46d3c0d13dc58480a73c00ce63c099812f2e7 | Archivo: /storage/emulated/0/lab/Screenshot_20261001_124013_Gmail.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261001_124013_Gmail.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 9faa7ff0bee2940416dfd70a5449ca970c24f913099c3603daface7f8be5908f | Archivo: /storage/emulated/0/lab/Screenshot_20261001_145038_Banorte Mvil.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261001_145038_Banorte Mvil.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b7fead1cd43e4a7322e0ec4ebbd51b4f035c1cee3dfeb86077a53e1319e40447 | Archivo: /storage/emulated/0/lab/Screenshot_20261001_161421_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261001_161421_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a7d1393b58bd43941b687304624124b696d37a2fa537def1330f26826ffe9f55 | Archivo: /storage/emulated/0/lab/Screenshot_20261004_201948_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261004_201948_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: be4829dda04fcb09e23de8dee62898437f55222b494a64d6fc514910a7edaa0a | Archivo: /storage/emulated/0/lab/Screenshot_20261004_202200_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261004_202200_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 0865ef4ed98931895e4cb3908b4bc1b58ad0e45cbca8a6138c2525800874cb67 | Archivo: /storage/emulated/0/lab/Screenshot_20261004_202420_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261004_202420_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8cde3e5f31b62ed59c3e4477019bde31cfc20faf04417de2ce77e5b9aa585303 | Archivo: /storage/emulated/0/lab/Screenshot_20261006_024912_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261006_024912_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: f3da1a2a5818e364899e217f8be374f0c38b0cc1973d552cea49f485361c8254 | Archivo: /storage/emulated/0/lab/Screenshot_20261006_025411_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261006_025411_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: c213a38cd26f10be36436aa18245a873ac7c5876c0cd8a07a6c799b253801d9d | Archivo: /storage/emulated/0/lab/Screenshot_20261006_025422_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261006_025422_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: d8cb8416f9eba14f5f6873bc3f9ba09957b5d1520d506f1189ab6643cde40e0e | Archivo: /storage/emulated/0/lab/Screenshot_20261006_025434_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261006_025434_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8988324e473a4d91033d6d2b66465b9a45ce7b53f4fc20ad2bf74b01612e6079 | Archivo: /storage/emulated/0/lab/Screenshot_20261006_025443_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261006_025443_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: fef4d63e2c50f9c148f8f7a52c7592e8bbecbfc0372668f6d11a55318a2097da | Archivo: /storage/emulated/0/lab/Screenshot_20261006_131047_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261006_131047_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: bcdc13a52c1596f792ae0465d8ff7ba1662f9935a24cbac1b5c13d4316e0ce32 | Archivo: /storage/emulated/0/lab/Screenshot_20261007_000005_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261007_000005_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 754d2e92054f07a27c3f855ddb98f67f33ec59d69eeac791f322fc9210e1695e | Archivo: /storage/emulated/0/lab/Screenshot_20261007_012804_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261007_012804_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: abaf63c174dc06bcc413b560919fd8a3da6c913156ce237b308aca112b2bf3f0 | Archivo: /storage/emulated/0/lab/Screenshot_20261007_012838_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261007_012838_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 5a17994bbdcc68610cc8227b15d95e7840224713ff3ae08d573ac9a4307e9462 | Archivo: /storage/emulated/0/lab/Screenshot_20261007_013217_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261007_013217_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 606bd4a8d6bcc0e6911b60060ff64e2c9b98888a9b048efb5b8078d4b024b105 | Archivo: /storage/emulated/0/lab/Screenshot_20261007_013239_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261007_013239_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: d4135743ed6d6a155a02ba5663559bafae080686e81c8c14695d1250b160ef40 | Archivo: /storage/emulated/0/lab/Screenshot_20261007_014615_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261007_014615_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 1fccb77b2351abd094d9cb4ca515ed22674eef8ca92fbb6cb3dbbae919986299 | Archivo: /storage/emulated/0/lab/Screenshot_20261007_042020_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261007_042020_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 7945d63e7989e20f78e78fd75a89824e9b9119a5184535a4f44e78e5dcea2b96 | Archivo: /storage/emulated/0/lab/Screenshot_20261007_042134_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261007_042134_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 803a55cfe3e36ec1f4938b29d1a08de31b6640db4b332f4a9d397b344c341c57 | Archivo: /storage/emulated/0/lab/Screenshot_20261008_025216_Gmail.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261008_025216_Gmail.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 2b79c2818795a4bd0ef84f230e44440b742ffd57983b175e9830cfda0ea870c6 | Archivo: /storage/emulated/0/lab/Screenshot_20261008_032023_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261008_032023_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 5fdc5c44ba6acb58dbe9f1e1de0fdec030ea0f9ff2a25d41655972a9c930b78b | Archivo: /storage/emulated/0/lab/Screenshot_20261008_122645_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261008_122645_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 07c1ef3f643a3a210a17095780655266e79083e396e0112811a1d97f313b5baa | Archivo: /storage/emulated/0/lab/Screenshot_20261008_125155_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261008_125155_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b4dda9bb1597ad0992bbea540158b0ad58ba05c894221cbfd834e819d20f9081 | Archivo: /storage/emulated/0/lab/Screenshot_20261009_022655_Claude.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261009_022655_Claude.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: aacf67dacf31a8a1b1d92c798033d6b705143dfd702017185cee909eb8c3723a | Archivo: /storage/emulated/0/lab/Screenshot_20261009_022708_Claude.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261009_022708_Claude.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: e02f7b8e4faa07a7df3dc9a74fbff101dc19ecd33adfcde9dbd2be90e67a701d | Archivo: /storage/emulated/0/lab/Screenshot_20261009_022715_Claude.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261009_022715_Claude.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 734a88334650099ddaccba051943950720ffa200f559e08c42f1a9e77f2e0c91 | Archivo: /storage/emulated/0/lab/Screenshot_20261009_022926_Google.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261009_022926_Google.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 5a8fbd16d9d0724bbb109cf6200dc394195e98b300896ae0febb08076b2bb726 | Archivo: /storage/emulated/0/lab/Screenshot_20261009_173528_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261009_173528_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b44e5b114186c7352c55ed392e62462e7cdab1f576fdf738753c803fe1e93210 | Archivo: /storage/emulated/0/lab/Screenshot_20261009_173541_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261009_173541_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 927732a1f443d0354b5d019f456a7d096e50e459a637b733027ee99ba74a6dfa | Archivo: /storage/emulated/0/lab/Screenshot_20261009_203221_Google.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261009_203221_Google.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 616acfd057d848fed7861fcc263d6c2acedb4b6b0e2b7b4fbca14bdd3355f9c6 | Archivo: /storage/emulated/0/lab/Screenshot_20261009_210243_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261009_210243_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8b7886240b9b300065319e9c4cc884ace6394108f856bdb7ab0541fbdc7349e0 | Archivo: /storage/emulated/0/lab/Screenshot_20261009_220712_GitHub.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261009_220712_GitHub.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 85f5d604436e82b85f6b6890031f764249c75aff32ec663f5da6795d83a16c4a | Archivo: /storage/emulated/0/lab/Screenshot_20261010_134031_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261010_134031_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 54c6fdbe7712ec54306c4bbd5c24a1eeec8f47d24c0905a8c2a4cf889402888a | Archivo: /storage/emulated/0/lab/Screenshot_20261011_183022_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261011_183022_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b06f5a91eba71f5f75f8900ace266809be559c7cec7a2ae9b52ec56f2569087e | Archivo: /storage/emulated/0/lab/Screenshot_20261011_183042_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261011_183042_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 5dcd1a0dd21d8e6cfeba516fc0553ea5e048ddeccfaf9698e09016b948706c4e | Archivo: /storage/emulated/0/lab/Screenshot_20261012_123931_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261012_123931_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b9a9b0d57d639375307deac2efc33de7861bbe510f580eaeb62ea27e850e4b12 | Archivo: /storage/emulated/0/lab/Screenshot_20261013_050732_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261013_050732_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 603352816ea10e434e4ddafe40401a959f9dd160a976f02b1feb1f6a386406b4 | Archivo: /storage/emulated/0/lab/Screenshot_20261013_052640_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261013_052640_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 9c99ff697d3edd3ef6d2b5951510362b5793e9f71d277014db362a2e92dea6dd | Archivo: /storage/emulated/0/lab/Screenshot_20261013_055428_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261013_055428_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 95dfd68cdc92be8b524de8e96ec6406b54ce628c91dc817fdcbb89416bed4599 | Archivo: /storage/emulated/0/lab/Screenshot_20261013_132018_Google Play services.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261013_132018_Google Play services.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 54752ec7df2899f081d14a3e13b2f631032c87287373d3876c68fcb6367e474c | Archivo: /storage/emulated/0/lab/Screenshot_20261013_132024_Google Play services.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261013_132024_Google Play services.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: d6d70315427db78f4ec280d4c60e37428617f34056f1c5c4e35006739426706a | Archivo: /storage/emulated/0/lab/Screenshot_20261014_233715_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261014_233715_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 5857df45af43d16a7013bd93218682320d50573566c7deb82674a0ff03cc48b6 | Archivo: /storage/emulated/0/lab/Screenshot_20261014_234432_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261014_234432_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a2f60cdb2fd76ccd34b479d862906abebcb324d825b848f7facceefeed748caf | Archivo: /storage/emulated/0/lab/Screenshot_20261015_000415_Properstar.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261015_000415_Properstar.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 6e5b1594c99332bfa3c94a7d2f32347f1b274de5f9a96c028d7dfa236eba1909 | Archivo: /storage/emulated/0/lab/Screenshot_20261015_002212_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261015_002212_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 77c20b3afdacf4c3613b28ec6a0a66f8ffe85315019eb3136641be8e60f652d1 | Archivo: /storage/emulated/0/lab/Screenshot_20261015_005352_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261015_005352_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: e1fee70b84bea97ab46ee999a40c60afd20b6bf23ecb0fbf494b8593ec43c5b5 | Archivo: /storage/emulated/0/lab/Screenshot_20261015_005543_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261015_005543_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ae23fb2bd06992e5d83ead5e4cecd31c7e5296db8c8f3c7b1e8dba68c8abcdd6 | Archivo: /storage/emulated/0/lab/Screenshot_20261015_053339_GitHub.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261015_053339_GitHub.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 012be518b4d6074dd8aa04532804e4dac4709694ab7d0b410fbb8054ead3d25b | Archivo: /storage/emulated/0/lab/Screenshot_20261015_165606_OCC.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261015_165606_OCC.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 54715f806132caeb156b7107a58c6326808c792251b38650ff704e07e099187c | Archivo: /storage/emulated/0/lab/Screenshot_20261016_001638_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261016_001638_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 090eb5d6e4729e961cdcd342d66a184f7cf983edbbe6dbd72d7e207bdf9810d5 | Archivo: /storage/emulated/0/lab/Screenshot_20261016_022614_Banorte Mvil.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261016_022614_Banorte Mvil.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 08053d96eeae395dc182fe9d14c36c488f89a04abb6af63317d85e0deedc69a7 | Archivo: /storage/emulated/0/lab/Screenshot_20261017_074930_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261017_074930_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b766ed0770cccbb0ad8a71c33548b5042460b643514d459758d3e62d2acb4998 | Archivo: /storage/emulated/0/lab/Screenshot_20261017_165352_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261017_165352_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: c3a460ffaa87368fb32e6ee502db8bb941c88be60ec4066e73905236f1f7e93d | Archivo: /storage/emulated/0/lab/Screenshot_20261018_174445_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261018_174445_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: d403fd216cf04b12d07ef4ec91d45c39c5cf8cf15ad6724144f14473f4638f83 | Archivo: /storage/emulated/0/lab/Screenshot_20261018_234339_GitHub.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261018_234339_GitHub.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8130ac6c7636a2e5f58169f30cdd9032cd37ba48cb1757ee4b2cbc60d9103ed4 | Archivo: /storage/emulated/0/lab/Screenshot_20261020_043656_WPS Office.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261020_043656_WPS Office.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ee512ab6e979134d268c52b51c001f87230c68b41406af8e6aade23ac3fd4059 | Archivo: /storage/emulated/0/lab/Screenshot_20261021_121532_HTML Viewer.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261021_121532_HTML Viewer.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: f9586af0594af956d3ba5a6512866e904bc30581d9d1503ca256bf73b169b26f | Archivo: /storage/emulated/0/lab/Screenshot_20261021_182222_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261021_182222_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 63b4bc478b6e7b6cc5ba90ba281859b2b3411070328f54c814f6736adf8ebe47 | Archivo: /storage/emulated/0/lab/Screenshot_20261021_182232_One UI Home.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261021_182232_One UI Home.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b395d3c69ad391f601aea4b3305c0c966fc59b4e9901a0042b8d0f6ee453bb9f | Archivo: /storage/emulated/0/lab/Screenshot_20261022_060013_buscar empleos - Computrabajo.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261022_060013_buscar empleos - Computrabajo.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a7c05ff7e943fc7aaecfb5e6fea7923c0bbdb3693055435644e502c936402cc1 | Archivo: /storage/emulated/0/lab/Screenshot_20261023_042830_GitHub.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261023_042830_GitHub.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b0d9950c70e4a02c7bf62c2d19d1c8021f10608934209d5f17d2e15f9e8d6d2c | Archivo: /storage/emulated/0/lab/Screenshot_20261024_045200_buscar empleos - Computrabajo.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261024_045200_buscar empleos - Computrabajo.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 268938491a198d416f199a06b62822e489c2af73658a469bcf7d3b75e555ba58 | Archivo: /storage/emulated/0/lab/Screenshot_20261024_175548_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261024_175548_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: f83e6cb5be6a7c306ece07a64ac8048897ae369cbfbadf08fe30eb874cc78e52 | Archivo: /storage/emulated/0/lab/Screenshot_20261024_175605_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261024_175605_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 03f2e162e9d29f4adad123a2e61b892d3f4a6e10a5e62757d847a49d95664741 | Archivo: /storage/emulated/0/lab/Screenshot_20261024_175721_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261024_175721_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: fe773febfc85484601f4095b94dd8c7e79ebf5b2efeb0fb2419f56b7d7e57636 | Archivo: /storage/emulated/0/lab/Screenshot_20261024_180614_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261024_180614_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: eef08cb9931a6e9f5ee6c5b05052cf8f82c69149865f966d7c8e2b45797b0500 | Archivo: /storage/emulated/0/lab/Screenshot_20261024_180626_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261024_180626_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 4a445606a73ec249174ae4ec8dbd6c5d5bf9b1473e319c39354103c9e7e7a5bc | Archivo: /storage/emulated/0/lab/Screenshot_20261024_180628_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261024_180628_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 97f0ccbfd2b81cf75cfe9e6722b8006badbcdbc857aee15a7ae61a960e1f91de | Archivo: /storage/emulated/0/lab/Screenshot_20261026_125632_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261026_125632_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 685638eac140ab92f19a206ccd26d7a2ff920f21ac6c0e1c12b1f8e2d5a4290a | Archivo: /storage/emulated/0/lab/Screenshot_20261026_162626_Banorte Mvil.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261026_162626_Banorte Mvil.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 04cfefb19e4b714e51c2c29d0a8e73dc65b7aad54a58a729f3eeb9bcb14179e3 | Archivo: /storage/emulated/0/lab/Screenshot_20261026_162709_Banorte Mvil.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261026_162709_Banorte Mvil.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 4511787ca7cfeba44023788b362ddc7a9b1db5415b755e4cc1ea916291000499 | Archivo: /storage/emulated/0/lab/Screenshot_20261026_163808_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261026_163808_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: c3bff647cff456517bb107270f49f809e77d22d2daacb60ea262a412420ed6a2 | Archivo: /storage/emulated/0/lab/Screenshot_20261027_005232_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261027_005232_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 0f4477e9589d41c7ab28573d43b9a186c9f2d55097cd8f5f25237ca58e7ce941 | Archivo: /storage/emulated/0/lab/Screenshot_20261027_005239_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261027_005239_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 7087a998e84d9fb3054fbe9cefd9a05628a35ea959cf03ae14267a55b977649e | Archivo: /storage/emulated/0/lab/Screenshot_20261027_021858_DeepSeek.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261027_021858_DeepSeek.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 3ea8f4731ab82707cdb59ac072db94f943e8a16583252bc9c64d1141744f5b0c | Archivo: /storage/emulated/0/lab/Screenshot_20261027_030924_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261027_030924_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ff8e374c217d25b09744d9c926eb8e1a86255ca71720501fb399ebff99a66fe6 | Archivo: /storage/emulated/0/lab/Screenshot_20261027_030941_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261027_030941_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ac37c40a860aa02aec7b25d04f1f14e7f48c977f753d3547ad851e7d26054449 | Archivo: /storage/emulated/0/lab/Screenshot_20261027_031410_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261027_031410_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 2a8c46a615e6382c6d6d9082f706e9638c0cc6ffdcb9044d2ee06e4a1a7b03ec | Archivo: /storage/emulated/0/lab/Screenshot_20261028_120435_One UI Home.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261028_120435_One UI Home.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: e3ff564d73c28a6c9efde8b8ddd43bdace568eb497c627387df198a1cbd2cc7d | Archivo: /storage/emulated/0/lab/Screenshot_20261029_121122_Termux.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261029_121122_Termux.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 1b25f31e73179ae5591822ea83062a3e15b0cff8ccb1c7f8a60f80ddb51c76b0 | Archivo: /storage/emulated/0/lab/Screenshot_20261029_215407_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261029_215407_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 37ba59709f43cf42fdc46a440245c6be23ded00753a648d53ddef9c5d0c5486d | Archivo: /storage/emulated/0/lab/Screenshot_20261030_120808_Lite.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261030_120808_Lite.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 06978b43a1f830b53d245d16781553109ce00c1a2c247a944db1e27ca1c8271a | Archivo: /storage/emulated/0/lab/Screenshot_20261101_113648_DeepSeek.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261101_113648_DeepSeek.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 7839d92fcaa3fe3f50fc9f9df8f3cf8a2730b599dca830f0e3ed266c8360b6c7 | Archivo: /storage/emulated/0/lab/Screenshot_20261101_113727_DeepSeek.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261101_113727_DeepSeek.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 9aa4b13aed334ec3b501a2bb525f16c042148e83a11ba932182fa3c6c9f38233 | Archivo: /storage/emulated/0/lab/Screenshot_20261101_113732_DeepSeek.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261101_113732_DeepSeek.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 1a3817c61a40db896060d2f294db770c927249ce807238b05b4181915d981a42 | Archivo: /storage/emulated/0/lab/Screenshot_20261101_114537_DeepSeek.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261101_114537_DeepSeek.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: da1cf4f831b9d913a54b5323e1fa5f9d8fbdce86b6cdb66d4b1e34b2900c3c40 | Archivo: /storage/emulated/0/lab/Screenshot_20261101_114821_DeepSeek.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261101_114821_DeepSeek.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 7e92695b03557fc7f46a3cb584128671b669c650cbfd0f0edee6eab74eb357ea | Archivo: /storage/emulated/0/lab/Screenshot_20261101_215815_Google Play Store.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261101_215815_Google Play Store.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 0c402744d9bb856abec1ad1c9aa9132af808ce04b5adc5123069d05fa1537128 | Archivo: /storage/emulated/0/lab/Screenshot_20261102_000827_DeepSeek.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261102_000827_DeepSeek.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: c41be0d64a0ad404e4a5190d5ab171ba3bab0078a06098ffb262d3070de8ad37 | Archivo: /storage/emulated/0/lab/Screenshot_20261104_060248_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261104_060248_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: aeb94345044157fb86b511d5652c8d320d45cbf4fe5134610c0b17b6d9c5d5e3 | Archivo: /storage/emulated/0/lab/Screenshot_20261106_085510_Bible.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261106_085510_Bible.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ce18b18ab636c5835c29d7b5d6629869326b7918a4eaf146f7030a69853f9d5b | Archivo: /storage/emulated/0/lab/Screenshot_20261107_073844_Bible.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261107_073844_Bible.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 0db31fbec16b82ecdb76e24fba74d9b9f214e2e17c209bbe96e6d470adc7e841 | Archivo: /storage/emulated/0/lab/Screenshot_20261107_075522_Bible.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261107_075522_Bible.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: aa8a1178b409b54582c9425f85744f21c030e3efeb6c3875d657968b587a6537 | Archivo: /storage/emulated/0/lab/Screenshot_20261107_075630_Bible.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261107_075630_Bible.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: c5248e95c331777a8fa0e510f022990b1ba25785f2e83ff40925a338cb5cb008 | Archivo: /storage/emulated/0/lab/Screenshot_20261108_212658_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261108_212658_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 41f6a55a8539492714f29b1e4ce2bd9b3fb18e277a87683f6ddbb8ca2b3c95b9 | Archivo: /storage/emulated/0/lab/Screenshot_20261108_212707_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261108_212707_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 26f8e3fb98cec91053eed9c7405f21ae2ff0dcabaceb1cb20d0ca8aa3b7fe55b | Archivo: /storage/emulated/0/lab/Screenshot_20261108_212935_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261108_212935_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 321bbf45b83bb3e821fdd6a3510b468f11bec4604b22db8806ff4bc48bcd71cf | Archivo: /storage/emulated/0/lab/Screenshot_20261108_212943_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261108_212943_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 2d867936d1933b3236c419ad46cb1d6b38577256a00055047f5818bc27e2301c | Archivo: /storage/emulated/0/lab/Screenshot_20261108_212949_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261108_212949_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 26c088ed3bdee8344b170aa2bde88e18e992974fd5c4cf613a99469cab4282ae | Archivo: /storage/emulated/0/lab/Screenshot_20261108_225720_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261108_225720_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8b1a04b86ad34b3b1c936b979619ba83ee4511d9ff06ea8ac4427f4242b58c7d | Archivo: /storage/emulated/0/lab/Screenshot_20261108_225734_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261108_225734_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 23af48c8e2a0118110d6caf2df0dea85aa855380d534556b36d4fa1dc569e318 | Archivo: /storage/emulated/0/lab/Screenshot_20261109_181047_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261109_181047_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 326ac59b358eb32b9042a19b54fbb27fca7c967f18cf101fd98afc06c244311c | Archivo: /storage/emulated/0/lab/Screenshot_20261110_175441_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261110_175441_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8a2b7af9a983cdf6f8159f069b5949e8d27e857ae85800463c025b18173ff302 | Archivo: /storage/emulated/0/lab/Screenshot_20261111_033518_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261111_033518_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 93b79b209c768f8b6e2f9f4c682a55bb96c881b762b606462f0d0ae8215dff84 | Archivo: /storage/emulated/0/lab/Screenshot_20261111_182056_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261111_182056_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 695a030c314ccdb9fa0cfe22b8d7972e6434d2edb2b3d59a4f4de88535736da4 | Archivo: /storage/emulated/0/lab/Screenshot_20261112_145057_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261112_145057_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 777a47ba4179fdf6bc0ec6fe98725085d9e46548e2203efd83c67d33721b16b5 | Archivo: /storage/emulated/0/lab/Screenshot_20261112_153029_Obsidian.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261112_153029_Obsidian.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 4b1000897e161d36889f341d23215d94e2f11ab241b6d97fe4e32ab6ed483667 | Archivo: /storage/emulated/0/lab/Screenshot_20261112_153037_Obsidian.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261112_153037_Obsidian.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8c581b13c0034ae46c314707c769ebb65d34252a75ea4c11e5f6164af7c2be41 | Archivo: /storage/emulated/0/lab/Screenshot_20261112_225803_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261112_225803_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8ea68e921ef91b9fca1b451ebf23414d0c49e75310dd4d09f6ca0031cc27dcd2 | Archivo: /storage/emulated/0/lab/Screenshot_20261115_080704_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261115_080704_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8234c32868925984490d25f16b8a10e5c0836d3f5f075c7e83d31510a3ce6f2b | Archivo: /storage/emulated/0/lab/Screenshot_20261116_102513_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261116_102513_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 6414472a74aa4b270302b1685550255f63817dd44c36e32dfcb5c0c6f4894a33 | Archivo: /storage/emulated/0/lab/Screenshot_20261116_120151_Lite.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261116_120151_Lite.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: cd786bb680d5912f559f429ce2a2034bd6a86f8e1adffd02f5bd1a9c56053619 | Archivo: /storage/emulated/0/lab/Screenshot_20261116_124351_Google Play services.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261116_124351_Google Play services.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 5df23a09e038d9c1191c9c6e6c0b8e784c3e485d1f67edb438a0325e22660ab5 | Archivo: /storage/emulated/0/lab/Screenshot_20261117_011532_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261117_011532_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 55fedb89e2bcdff2eac4b9cad383c87234c8003c2e473e35ed1fc72a93281783 | Archivo: /storage/emulated/0/lab/Screenshot_20261117_011651_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261117_011651_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: edcb6351885b9db881f6a010ef10bb3a6a9dcc5d7e3b9282edf3ff87ad1c57d8 | Archivo: /storage/emulated/0/lab/Screenshot_20261117_011708_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261117_011708_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 742079c4e65fbe3b475484b09e8593bfb2c66f96f9f231f0a960fa4195d5380b | Archivo: /storage/emulated/0/lab/Screenshot_20261117_011714_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261117_011714_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 7b6d39bbbce769ce5b507f29d89b3800912606c3f3b37ebb8bb94480d9ca293d | Archivo: /storage/emulated/0/lab/Screenshot_20261117_011726_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261117_011726_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 95ee416c239c9eeed84bad54230a71780aa1ed4be971d936fa3efd3848dbb78f | Archivo: /storage/emulated/0/lab/Screenshot_20261117_152915_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261117_152915_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ec7dabe9cc4020a2622607e834dd56e1a7812d052df2fdd58b0f75325f6cdbe5 | Archivo: /storage/emulated/0/lab/Screenshot_20261117_153309_Google Play services.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261117_153309_Google Play services.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 1108ea2bd74c8a825c27ae591fa318c9eb2afb385d55e87bad70b4a02309f886 | Archivo: /storage/emulated/0/lab/Screenshot_20261118_234716_Termux.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261118_234716_Termux.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 18f261fba09930fb0e91a4136f67a05ff958e47eb375fa73d84fe3b0621caeef | Archivo: /storage/emulated/0/lab/Screenshot_20261118_234725_Termux.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261118_234725_Termux.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a534ccb586559dc9f3164dad0d9531209d1071171aa33e4d590798a3c95833b9 | Archivo: /storage/emulated/0/lab/Screenshot_20261118_234804_GitHub.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261118_234804_GitHub.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 9ba8d9e8ca7f9aaf6ca654ed62bbd92f7496a1d08294a9a7057515a184364eea | Archivo: /storage/emulated/0/lab/Screenshot_20261119_230706_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261119_230706_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a3038167b31b77945ab89f0ba3c3dbd52cf152bf02ce92882d0af7c7ea14757e | Archivo: /storage/emulated/0/lab/Screenshot_20261120_033107_Messages.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261120_033107_Messages.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: e17ef9cc18ddeaa42734381bc8a26622528da75ca5ac28575283b7bb28cf6049 | Archivo: /storage/emulated/0/lab/Screenshot_20261120_095350_Instagram Lite.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261120_095350_Instagram Lite.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: cd794c182e67fbb7da765af41253dec42945379d29f6d0fcad2bfb1a78071ef5 | Archivo: /storage/emulated/0/lab/Screenshot_20261120_211434_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261120_211434_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 3065ecc984e4d395bcd0d6816fda4e834d5f70b318531811d0999d097b05bc5a | Archivo: /storage/emulated/0/lab/Screenshot_20261122_204919_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261122_204919_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: e7f80e72df23e71c950b2b8b2b3d50971bc5e7acd102badd21f77dce736c4e98 | Archivo: /storage/emulated/0/lab/Screenshot_20261122_205303_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261122_205303_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: c22d928a6d4d2cbcf7eb14fe51637ae197cd6668db302638e95be88cbbe54829 | Archivo: /storage/emulated/0/lab/Screenshot_20261123_104753_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261123_104753_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 55be4e03c77687995267105a6267dc551fc1c18ae4f0245bf13e6eb7e526e0f5 | Archivo: /storage/emulated/0/lab/Screenshot_20261123_133504_One UI Home.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261123_133504_One UI Home.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 44a102ea20fa7d4f4d88d31bd1223be51f8d3094470662aaf9a7a2f5e1666f6b | Archivo: /storage/emulated/0/lab/Screenshot_20261124_045756_Chrome.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261124_045756_Chrome.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 141feae3326fc92ec83629d9777e09fc9243fe026d08b09a8f32d9164402d89c | Archivo: /storage/emulated/0/lab/Screenshot_20261124_052325_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261124_052325_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: c30ae9bed85541339a265d0283b36660f35f3169289240e6fafd8c9f83961ffa | Archivo: /storage/emulated/0/lab/Screenshot_20261124_052335_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261124_052335_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: d60b48e028eadf790102028270e322291e530534e70675273a9ac98157d85cb3 | Archivo: /storage/emulated/0/lab/Screenshot_20261124_052856_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261124_052856_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 9f21bcd7ee5805b55494469be3208b9d6f7e917ae8f43fc26f8134c87289c8d3 | Archivo: /storage/emulated/0/lab/Screenshot_20261125_121544_Instagram Lite.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261125_121544_Instagram Lite.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 4d018c0948835729f1d4584255c1b270b097ac7c50472f8120e8df8849428575 | Archivo: /storage/emulated/0/lab/Screenshot_20261125_132711_Instagram Lite.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261125_132711_Instagram Lite.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 3def46e82f276ce4f80312141f64ece078a5778c7bfc9aedaf23be0c35b4aa1e | Archivo: /storage/emulated/0/lab/Screenshot_20261125_132719_Instagram Lite.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261125_132719_Instagram Lite.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 6eed009770b5472d1ee498ed65e2b71df4a501fd425199ef9030d3d658264241 | Archivo: /storage/emulated/0/lab/Screenshot_20261125_160210_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261125_160210_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 5567950bce7def4250268903945e185cc3d92474c3d6145b5a1cb1216147f7ba | Archivo: /storage/emulated/0/lab/Screenshot_20261126_002108_YouTube.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261126_002108_YouTube.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: e996de930434f1119db2227ccc0462d6414a18ae12ff4d76feac7cc54fb201f8 | Archivo: /storage/emulated/0/lab/Screenshot_20261126_150915_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261126_150915_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ac481a4d48cdedfe17148c708db708c9450867b5231495eb09eb48fb5fec78ad | Archivo: /storage/emulated/0/lab/Screenshot_20261126_174518_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261126_174518_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ba12ea7e1993077380afa89a09f98554e2a10cf407bc1f3eda1fcbe438cb73e4 | Archivo: /storage/emulated/0/lab/Screenshot_20261127_065147_Lite.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261127_065147_Lite.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ac285bf16b21fd92e0df901df08557e7cd51b956d0bebd7a285e5f413299caba | Archivo: /storage/emulated/0/lab/Screenshot_20261127_104937_Messages.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261127_104937_Messages.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 6a9d8f80c6d97dd81c01362dbc026d09b3aded15d12adcf0baed7eba197ef447 | Archivo: /storage/emulated/0/lab/Screenshot_20261127_134540_One UI Home.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261127_134540_One UI Home.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 49b6259c039ac120cd48aa8deac1a90b8a0cbf952a985d888afb54f9a9137aa8 | Archivo: /storage/emulated/0/lab/Screenshot_20261127_213716_Banorte Mvil.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261127_213716_Banorte Mvil.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 43a2b49aa2077633786c5485b83ef6bff2f91ec904603120bde3cfa7acff70ce | Archivo: /storage/emulated/0/lab/Screenshot_20261130_080507_Camera.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261130_080507_Camera.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a53ea5fd137b7c74a686db8f5fce8d2a27b1c74571605adfb5c1420239af5ca8 | Archivo: /storage/emulated/0/lab/Screenshot_20261201_070734_Google Play services.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261201_070734_Google Play services.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 0b15ec3a0da7e1945848189c140f83bc45cbcce35ae4be5224127f0e5d2ed8c0 | Archivo: /storage/emulated/0/lab/Screenshot_20261201_140611_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261201_140611_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 6ca7b836dd2218e49d66d9346ea86be302964ac08278088cd80c7bba8939ee5b | Archivo: /storage/emulated/0/lab/Screenshot_20261201_140625_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261201_140625_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a2fffa9586e7531e2dc8099d88a4b5eaebeeef049d77a3bb3471536153394859 | Archivo: /storage/emulated/0/lab/Screenshot_20261201_140728_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261201_140728_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 832e16aef10d28ad9af56cbc2c4d3bc406bea1fac0720b78955ac318cccadc33 | Archivo: /storage/emulated/0/lab/Screenshot_20261201_140901_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261201_140901_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ee1782c5e91d3a7302bbc502f6f7b7c17f29f1010f64744e688f4dc4427ba03b | Archivo: /storage/emulated/0/lab/Screenshot_20261205_191108_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261205_191108_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8e48930c2c742fd17ed2610f76938cba8d5f8774bb311bcd2bb586782b7ebe9e | Archivo: /storage/emulated/0/lab/Screenshot_20261205_191441_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261205_191441_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 147788f90a28e4d6745b12eaec490016fc08fad2081fe650c7cbf3e379802709 | Archivo: /storage/emulated/0/lab/Screenshot_20261205_191853_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261205_191853_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: ab7e018ab2c6101e7b32535647b7cf8823076869cc15cf059560cce3067d31f3 | Archivo: /storage/emulated/0/lab/Screenshot_20261205_192001_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261205_192001_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8cff573f1ec9c1a579094f0db93b498c7109faac0d449d9d5d22d7f49d7fa1d9 | Archivo: /storage/emulated/0/lab/Screenshot_20261205_235621_Gmail.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261205_235621_Gmail.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 96b9483299d6979ebbdf125f3e4b8afb12c41ec7b1c42e2a3e90bb0dc3f27b8b | Archivo: /storage/emulated/0/lab/Screenshot_20261207_005724_One UI Home.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261207_005724_One UI Home.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 8bcc6b85034df2767d4ed860f12775546a77373007ac0bb105f3af3a8b1573e4 | Archivo: /storage/emulated/0/lab/Screenshot_20261207_010109_Termux.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261207_010109_Termux.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 0b4bfb7985b3d2e99b2eb3a3b167154c5db933cb3f38efe494dd42db20310da9 | Archivo: /storage/emulated/0/lab/Screenshot_20261207_010118_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261207_010118_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: fbc20deb7667dbfafe7d09bcda406db5943bb4db0395e79c7d6482551d596345 | Archivo: /storage/emulated/0/lab/Screenshot_20261207_021355_ChatGPT.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261207_021355_ChatGPT.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 39c14b154cdfcb1739709fdc651d32d6a8dcfee2415dc97c160422d30f690835 | Archivo: /storage/emulated/0/lab/Screenshot_20261208_013831_My Files.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261208_013831_My Files.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 6bc66fce547c4b326efbf0982054e83a7766e2a31c97982ca72ec7aca8d31e52 | Archivo: /storage/emulated/0/lab/Screenshot_20261208_013843_Video Player.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261208_013843_Video Player.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: fb18724248fb978a1063c15707aeb98b773f846e71dfd0f7fcc04377a8fdaf84 | Archivo: /storage/emulated/0/lab/Screenshot_20261208_013857_Termux.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261208_013857_Termux.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: d53cb112b25ad04fade2507b37a886d7f59cae1904c22f95b135b7f192a218bb | Archivo: /storage/emulated/0/lab/Screenshot_20261208_014143_Termux.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261208_014143_Termux.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 06188d4b84f5d13dd908cce19d2949ca03fa03c8f818a4f977d117c8b53dd63c | Archivo: /storage/emulated/0/lab/Screenshot_20261208_014148_My Files.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261208_014148_My Files.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 3bd7e382105f2db17f2b9a89e13c0d8c8fc4407d6ffc62b27ff2425b5171afac | Archivo: /storage/emulated/0/lab/Screenshot_20261208_014642_My Files.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261208_014642_My Files.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: b200f17edfb864c40615182f6d0828cac985fce9524b7486e7f1fccb8816dc8c | Archivo: /storage/emulated/0/lab/Screenshot_20261208_015739_My Files.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261208_015739_My Files.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 43d1b5dbdc0462e8cd2aca390c80bd24527ed9e770994564b432e114c2158796 | Archivo: /storage/emulated/0/lab/Screenshot_20261209_092117_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261209_092117_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 3a51426879e5b2b1e030bce8999327ab4af32a0c8aa714dcf3c70f47a32dec8b | Archivo: /storage/emulated/0/lab/Screenshot_20261209_142059_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261209_142059_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 1620cf6c48449b35d9b55007b5e7d42cd3da805eed6ec928ff445c17eb1bbf1a | Archivo: /storage/emulated/0/lab/Screenshot_20261209_142118_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261209_142118_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 72238f44de88fa4761fb5633aa96435bbf2b9650da5077a67edc3c1807cc8963 | Archivo: /storage/emulated/0/lab/Screenshot_20261209_145821_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261209_145821_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 879d585f2b62cedfebeba51a60333854adf9873684f7ebfb71a70428a530d468 | Archivo: /storage/emulated/0/lab/Screenshot_20261209_155750_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261209_155750_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a248719b6768a86ffb069831f5ddebffa5bbe4d631a751c3c71612529e442480 | Archivo: /storage/emulated/0/lab/Screenshot_20261209_160206_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261209_160206_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a469e6ca8fecb835be9feacacca32143dc13ac3179011cf012ea6f6f1cf1bc3d | Archivo: /storage/emulated/0/lab/Screenshot_20261209_161226_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261209_161226_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 2de80684865b62cdfdb1f84c58e73b627609f6a6b848142340341f7c075fa1ed | Archivo: /storage/emulated/0/lab/Screenshot_20261212_085231_Termux.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261212_085231_Termux.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: eb6f3147539f4f8e5b770ec821059866ee4dbe856967aa2aa7a73c3504c03349 | Archivo: /storage/emulated/0/lab/Screenshot_20261212_085400_Termux.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261212_085400_Termux.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 350f3fa9cec852a0cfcace5b8d01bc12017df0bfead1dab9ddf570323e876b43 | Archivo: /storage/emulated/0/lab/Screenshot_20261212_231044_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261212_231044_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: a1ca22dd74b52abcf108dcbf01d22e0a9f18ee70dec3a588057a2cafe03b2c0e | Archivo: /storage/emulated/0/lab/Screenshot_20261213_001546_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261213_001546_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 67867bcca5318cbef25c430109f1f220178a8db824a2d2bb361bb874173ac262 | Archivo: /storage/emulated/0/lab/Screenshot_20261213_014049_WhatsApp.jpg
+Error procesando /storage/emulated/0/lab/Screenshot_20261213_014049_WhatsApp.jpg: OSError: [Errno 38] Function not implemented
+SHA-256 antes del cifrado: 89fb2a6d2eed3b3eb8fdbcbf983a4ecac66eed4cc926eb9ae71241fc7170ffd3 | Archivo: /storage/emulated/0/lab/test.txt
+Error procesando /storage/emulated/0/lab/test.txt: OSError: [Errno 38] Function not implemented
+Archivos procesados correctamente: 0
+Errores: 209
+Fin de operación
+==========
