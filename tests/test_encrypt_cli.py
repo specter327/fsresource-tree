@@ -25,6 +25,7 @@ def test_parse_arguments_leaves_target_optional():
 
     assert arguments.target is None
     assert arguments.operation is None
+    assert arguments.logfile is None
     assert arguments.key is None
 
 
@@ -155,9 +156,7 @@ def test_main_requests_target_and_operation_when_arguments_are_missing(
 
     assert main([]) == 0
     output = capsys.readouterr().out
-    assert str(tmp_path.resolve()) in output
-    assert "Archivos objetivo: 0" in output
-    assert "Operacion: encrypt" in output
+    assert output == "Archivos procesados: 0\nErrores: 0\n"
 
 
 def test_main_uses_target_and_operation_arguments_without_prompting(
@@ -172,7 +171,7 @@ def test_main_uses_target_and_operation_arguments_without_prompting(
         "--target", str(tmp_path),
         "--operation", "encrypt",
     ]) == 0
-    assert str(tmp_path.resolve()) in capsys.readouterr().out
+    assert capsys.readouterr().out == "Archivos procesados: 0\nErrores: 0\n"
 
 
 def test_main_encrypts_and_decrypts_using_generated_base64_key(
@@ -197,10 +196,9 @@ def test_main_encrypts_and_decrypts_using_generated_base64_key(
     output = capsys.readouterr().out
     key_line = next(
         line for line in output.splitlines()
-        if line.startswith("Clave generada y almacenada en: ")
+        if line.startswith("Clave Base64: ")
     )
-    key_path = key_line.split(": ", 1)[1]
-    encoded_key = Path(key_path).read_text(encoding="ascii").strip()
+    encoded_key = key_line.split(": ", 1)[1]
 
     assert main([
         "--target", str(target),
@@ -219,3 +217,54 @@ def test_main_rejects_empty_interactive_target(monkeypatch):
         main([])
 
     assert exc_info.value.code == 2
+
+
+
+def test_main_appends_log_and_excludes_it_from_encryption_and_decryption(
+    monkeypatch, tmp_path, capsys
+):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    target = tmp_path / "target"
+    target.mkdir()
+    original = target / "resource.txt"
+    original_content = b"resource content for operation logging"
+    original.write_bytes(original_content)
+    logfile = target / "operation.log"
+    logfile.write_text("previous record\n", encoding="utf-8")
+
+    assert main([
+        "--target", str(target),
+        "--operation", "encrypt",
+        "--logfile", str(logfile),
+    ]) == 0
+
+    encrypted = target / "resource.txt.fscrypt"
+    assert encrypted.is_file()
+    assert original_content != encrypted.read_bytes()
+    encrypt_log = logfile.read_text(encoding="utf-8")
+    assert encrypt_log.startswith("previous record\n")
+    assert "Operación: encrypt" in encrypt_log
+    assert "Clave Base64: " in encrypt_log
+    assert str(logfile.resolve()) not in encrypt_log.split("Archivo seleccionado: ")
+
+    output = capsys.readouterr().out
+    encoded_key = next(
+        line.split(": ", 1)[1]
+        for line in output.splitlines()
+        if line.startswith("Clave Base64: ")
+    )
+
+    assert main([
+        "--target", str(target),
+        "--operation", "decrypt",
+        "--key", encoded_key,
+        "--logfile", str(logfile),
+    ]) == 0
+
+    assert original.read_bytes() == original_content
+    assert not encrypted.exists()
+    decrypt_log = logfile.read_text(encoding="utf-8")
+    assert decrypt_log.count("Inicio de operación") == 2
+    assert "Operación: decrypt" in decrypt_log
+    assert "Archivos procesados correctamente: 1" in decrypt_log
+    assert "Errores: 0" in decrypt_log
