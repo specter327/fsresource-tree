@@ -1,4 +1,5 @@
 import pytest
+from pathlib import Path
 
 from demos.rware import explore_target, main, parse_arguments, resolve_target
 
@@ -185,11 +186,7 @@ def test_main_encrypts_and_decrypts_using_generated_base64_key(
         if line.startswith("Clave generada y almacenada en: ")
     )
     key_path = key_line.split(": ", 1)[1]
-    encoded_key = (tmp_path / key_path.removeprefix(str(tmp_path) + "/")).read_text(
-        encoding="ascii"
-    ).strip() if key_path.startswith(str(tmp_path) + "/") else __import__("pathlib").Path(key_path).read_text(
-        encoding="ascii"
-    )
+    encoded_key = Path(key_path).read_text(encoding="ascii").strip()
 
     assert main([
         "--target", str(target),
