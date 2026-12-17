@@ -314,6 +314,44 @@ def print_progress(
     stream.flush()
 
 
+
+
+def select_resources(
+    files: list[Path],
+    operation: str,
+) -> tuple[list[Path], list[Path]]:
+    """Select files and derive destination names for an encryption operation.
+
+    Encryption skips files already marked with the exact .fscrypt suffix.
+    Decryption processes only files with that suffix and removes exactly one
+    occurrence from the end of the filename.
+    """
+    if operation == "encrypt":
+        resources = [
+            file for file in files
+            if (
+                not file.name.endswith(ENCRYPTED_EXTENSION)
+                and not is_managed_key(file)
+            )
+        ]
+        destinations = [
+            file.with_name(file.name + ENCRYPTED_EXTENSION)
+            for file in resources
+        ]
+    elif operation == "decrypt":
+        resources = [
+            file for file in files
+            if file.name.endswith(ENCRYPTED_EXTENSION)
+        ]
+        destinations = [
+            file.with_name(file.name[:-len(ENCRYPTED_EXTENSION)])
+            for file in resources
+        ]
+    else:
+        raise ValueError(f"operación no válida: {operation}")
+
+    return resources, destinations
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
@@ -362,27 +400,10 @@ def main(argv: list[str] | None = None) -> int:
     append_log(logfile, f"Archivos encontrados: {len(files)}")
     append_log(logfile, f"Directorios encontrados: {len(directories)}")
 
-    if operation == "encrypt":
-        resources = [
-            file for file in files
-            if (
-                not file.name.endswith(ENCRYPTED_EXTENSION)
-                and not is_managed_key(file)
-            )
-        ]
-        destinations = [
-            file.with_name(file.name + ENCRYPTED_EXTENSION)
-            for file in resources
-        ]
-    else:
-        resources = [
-            file for file in files
-            if file.name.endswith(ENCRYPTED_EXTENSION)
-        ]
-        destinations = [
-            file.with_name(file.name[:-len(ENCRYPTED_EXTENSION)])
-            for file in resources
-        ]
+    try:
+        resources, destinations = select_resources(files, operation)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     append_log(logfile, f"Archivos seleccionados: {len(resources)}")
     for file in resources:
