@@ -315,7 +315,6 @@ def print_progress(
 
 
 
-
 def select_resources(
     files: list[Path],
     operation: str,
@@ -351,6 +350,7 @@ def select_resources(
         raise ValueError(f"operación no válida: {operation}")
 
     return resources, destinations
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
