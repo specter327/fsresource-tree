@@ -121,17 +121,42 @@ def _run_operation(request: StartRequest) -> None:
                 _STATE["status"] = "STOPPED"
 
 
+class LocalOnlyMiddleware:
+    """Restrict HTTP requests to loopback hosts and the active session token."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        headers = dict(scope.get("headers", []))
+        host = headers.get(b"host", b"").decode("ascii", errors="ignore")
+        host = host.split(":", 1)[0].strip("[]")
+        if host not in {"127.0.0.1", "localhost"}:
+            response = JSONResponse(
+                status_code=403,
+                content={"detail": "Local access only"},
+            )
+            await response(scope, receive, send)
+            return
+
+        token = headers.get(b"x-rware-token", b"").decode("ascii", errors="ignore")
+        if scope.get("path") != "/" and token != _TOKEN:
+            response = JSONResponse(
+                status_code=403,
+                content={"detail": "Invalid local session token"},
+            )
+            await response(scope, receive, send)
+            return
+
+        await self.app(scope, receive, send)
+
+
 app = Starlette(debug=False)
-
-
-@app.middleware("http")
-async def local_only(request: Request, call_next):
-    host = request.headers.get("host", "").split(":", 1)[0].strip("[]")
-    if host not in {"127.0.0.1", "localhost"}:
-        return JSONResponse(status_code=403, content={"detail": "Local access only"})
-    if request.url.path != "/" and request.headers.get("x-rware-token") != _TOKEN:
-        return JSONResponse(status_code=403, content={"detail": "Invalid local session token"})
-    return await call_next(request)
+app.add_middleware(LocalOnlyMiddleware)
 
 
 @app.exception_handler(HTTPException)
