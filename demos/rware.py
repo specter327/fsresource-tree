@@ -35,6 +35,7 @@ from __future__ import annotations
 
 # Importacion de librerias
 import argparse
+import io
 import asyncio
 import datetime
 import hashlib
@@ -946,6 +947,7 @@ def run_operation(
     event_callback: typing.Callable[[typing.Any], None] | None = None,
     key_callback: typing.Callable[[str], None] | None = None,
     selection_callback: typing.Callable[[int, int], None] | None = None,
+    show_progress: bool = True,
 ) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
@@ -1064,7 +1066,8 @@ def run_operation(
             append_log(logfile, f"Clave generada y almacenada en: {key_path}")
         append_log(logfile, f"KEY: {encoded_key}")
         append_log(logfile, f"Clave Base64: {encoded_key}")
-        print(colorize(f"Base64 key: {encoded_key}", "93;1"))
+        if show_progress:
+            print(colorize(f"Base64 key: {encoded_key}", "93;1"))
         if key_callback is not None:
             try:
                 key_callback(encoded_key)
@@ -1136,6 +1139,7 @@ def run_operation(
         identified=len(files), selected=total, total_bytes=total_bytes,
         encoded_key=encoded_key, operation=operation, target=target,
         logfile=logfile, unknown_size_files=unknown_size_files,
+        stream=None if show_progress else io.StringIO(),
     )
     append_log(logfile, "DASHBOARD_VERSION: 1")
     append_log(logfile, "DASHBOARD_ACRONYMS: PROC=processed, SEL=selected, ID=identified, OK=success, ERR=errors, CUR=current, MB=decimal megabytes, AVG=average, ETA=estimated time remaining, EST=estimated, OP=operation, LOG=logfile, B64=Base64")
@@ -1553,6 +1557,7 @@ def _run_operation(request: StartRequest) -> None:
             event_callback=_publish_engine_event,
             key_callback=_publish_key,
             selection_callback=_publish_selection,
+            show_progress=False,
         )
         with _STATE_LOCK:
             _STATE["exit_code"] = result
