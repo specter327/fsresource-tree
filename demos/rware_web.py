@@ -96,6 +96,14 @@ def _publish_key(encoded_key: str) -> None:
         _STATE["key"] = encoded_key
 
 
+def _publish_selection(identified: int, selected: int) -> None:
+    with _STATE_LOCK:
+        _STATE.update(
+            identified=identified,
+            selected=selected,
+        )
+
+
 def _publish_engine_event(event: Any) -> None:
     stats = event.statistics
     if stats is None:
@@ -160,6 +168,7 @@ def _run_operation(request: StartRequest) -> None:
             argv,
             event_callback=_publish_engine_event,
             key_callback=_publish_key,
+            selection_callback=_publish_selection,
         )
         with _STATE_LOCK:
             _STATE["exit_code"] = result
