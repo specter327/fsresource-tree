@@ -30,11 +30,17 @@ _STATE: dict[str, Any] = {
     "identified": 0,
     "successful": 0,
     "failed": 0,
+    "skipped": 0,
     "processed_bytes": 0,
     "failed_bytes": 0,
+    "skipped_bytes": 0,
+    "pending_bytes": 0,
     "current_file": None,
     "current_file_size": None,
+    "current_status": None,
     "elapsed_seconds": 0.0,
+    "eta_seconds": None,
+    "speed_mbps": 0.0,
     "operation": None,
     "target": None,
     "logfile": None,
@@ -71,13 +77,15 @@ def _snapshot() -> dict[str, Any]:
     data.update(
         percentage=round(processed * 100 / selected, 2) if selected else 0.0,
         pending_bytes=data.get("pending_bytes", pending),
-        speed_mbps=data.get(
-            "speed_mbps",
-            data["processed_bytes"] / 1_000_000 / elapsed if elapsed > 0 else 0.0,
+        speed_mbps=(
+            data["speed_mbps"]
+            if data.get("speed_mbps") is not None
+            else data["processed_bytes"] / 1_000_000 / elapsed if elapsed > 0 else 0.0
         ),
-        eta_seconds=data.get(
-            "eta_seconds",
-            elapsed / processed * (selected - processed) if processed else None,
+        eta_seconds=(
+            data["eta_seconds"]
+            if data.get("eta_seconds") is not None
+            else elapsed / processed * (selected - processed) if processed else None
         ),
     )
     return data
@@ -308,11 +316,17 @@ async def start(request: Request) -> JSONResponse:
             "identified": 0,
             "successful": 0,
             "failed": 0,
+            "skipped": 0,
             "processed_bytes": 0,
             "failed_bytes": 0,
+            "skipped_bytes": 0,
+            "pending_bytes": 0,
             "current_file": None,
             "current_file_size": None,
+            "current_status": None,
             "elapsed_seconds": 0.0,
+            "eta_seconds": None,
+            "speed_mbps": 0.0,
             "total_bytes": 0,
             "operation": request_data.operation,
             "target": str(resolved),
