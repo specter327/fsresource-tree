@@ -1,0 +1,69 @@
+from pathlib import Path
+
+import crypt_stream
+
+from demos import rware
+
+
+def test_describe_operation_error_includes_structured_context(tmp_path):
+    source = tmp_path / "source.bin"
+    destination = tmp_path / "destination.bin"
+    cause = PermissionError(13, "permission denied", str(source))
+    error = crypt_stream.OperationError(
+        "transformation failed",
+        operation="encrypt",
+        stage="read_source",
+        path=source,
+        source=source,
+        destination=destination,
+        errno=13,
+        partial_effects=("temporary_created",),
+        cleanup_error=OSError(5, "cleanup failed"),
+    )
+    error.__cause__ = cause
+
+    description = rware.describe_operation_error(error)
+
+    assert "OperationError" in description
+    assert "operation='encrypt'" in description
+    assert "stage='read_source'" in description
+    assert "errno=13" in description
+    assert "partial_effects=('temporary_created',)" in description
+    assert "cleanup_error=" in description
+    assert "cause=PermissionError" in description
+
+
+def test_inspect_resource_access_reports_file_and_parent_observations(tmp_path):
+    source = tmp_path / "document.txt"
+    source.write_text("payload", encoding="utf-8")
+
+    file_observations = rware.inspect_resource_access(source)
+    parent_observations = rware.inspect_resource_access(tmp_path)
+
+    assert file_observations["existence"]["status"] == "available"
+    assert file_observations["existence"]["value"] is True
+    assert file_observations["readable"]["status"] == "available"
+    assert parent_observations["existence"]["status"] == "available"
+    assert parent_observations["writable"]["status"] == "available"
+    assert parent_observations["executable"]["status"] == "available"
+
+
+def test_log_access_observations_writes_status_and_timestamp(tmp_path):
+    logfile = tmp_path / "rware.log"
+    observations = {
+        "readable": {
+            "status": "available",
+            "value": True,
+            "error_type": None,
+            "error_message": None,
+            "observed_at": "2026-12-18T00:00:00+00:00",
+        }
+    }
+
+    rware.log_access_observations(logfile, Path("/tmp/document.txt"), observations)
+
+    output = logfile.read_text(encoding="utf-8")
+    assert "capacidad=readable" in output
+    assert "status=available" in output
+    assert "value=True" in output
+    assert "observed_at='2026-12-18T00:00:00+00:00'" in output
