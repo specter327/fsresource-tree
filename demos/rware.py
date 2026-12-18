@@ -352,6 +352,50 @@ def select_resources(
     return resources, destinations
 
 
+def inspect_resource_access(path: Path) -> dict[str, dict[str, typing.Any]]:
+    """Observe effective access without treating observations as guarantees."""
+    resource = resource_from_path(path)
+    try:
+        inspection = resource.inspect()
+        observations = {}
+        for name in ("existence", "readable", "writable", "executable"):
+            observation = getattr(inspection, name)
+            observations[name] = {
+                "status": observation.status,
+                "value": observation.value,
+                "error_type": observation.error_type,
+                "error_message": observation.error_message,
+                "observed_at": observation.observed_at.isoformat() if observation.observed_at is not None else None,
+            }
+        return observations
+    finally:
+        resource.close_provider()
+
+
+def describe_operation_error(exc: Exception) -> str:
+    """Serialize crypt-stream diagnostics without depending on exception text."""
+    fields = [f"type={type(exc).__name__}", f"message={exc}"]
+    for name in ("operation", "stage", "path", "source", "destination", "errno", "partial_effects", "cleanup_error"):
+        value = getattr(exc, name, None)
+        if value is not None:
+            fields.append(f"{name}={value!r}")
+    cause = exc.__cause__
+    if cause is not None:
+        fields.append(f"cause={type(cause).__name__}: {cause}")
+    return " | ".join(fields)
+
+
+def log_access_observations(logfile: Path | None, resource_path: Path, observations: dict[str, dict[str, typing.Any]]) -> None:
+    """Write advisory access observations for one resource."""
+    for name, observation in observations.items():
+        append_log(logfile, "Acceso observado: "
+            f"recurso={resource_path} | capacidad={name} | "
+            f"status={observation['status']} | value={observation['value']!r} | "
+            f"error_type={observation['error_type']!r} | "
+            f"error_message={observation['error_message']!r} | "
+            f"observed_at={observation['observed_at']!r}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
@@ -446,6 +490,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for file, destiny_file in zip(resources, destinations):
             try:
+                try:
+                    source_access = inspect_resource_access(file)
+                    parent_access = inspect_resource_access(file.parent)
+                    log_access_observations(logfile, file, source_access)
+                    log_access_observations(logfile, file.parent, parent_access)
+                except Exception as inspection_error:
+                    append_log(logfile, "Error observando capacidades del filesystem: "
+                        f"recurso={file} | {describe_operation_error(inspection_error)}")
+
                 source_hash = sha256_file(file)
                 if operation == "encrypt":
                     append_log(
@@ -470,11 +523,21 @@ def main(argv: list[str] | None = None) -> int:
                         f"SHA-256 después del descifrado: {result_hash} | Archivo: {destiny_file}",
                     )
 
-                os.rename(file, destiny_file)
+                try:
+                    os.rename(file, destiny_file)
+                except OSError as exc:
+                    errors.append((file, exc))
+                    append_log(logfile, "Error aplicando el marcador de nombre después de transformar el contenido: "
+                        f"source={file} | destination={destiny_file} | stage=rename_marker | "
+                        f"errno={exc.errno!r} | partial_effects=('content_transformed_in_place',) | "
+                        f"error={type(exc).__name__}: {exc}")
+                    processed += 1
+                    print_progress(processed, total)
+                    continue
                 append_log(logfile, f"Procesado correctamente: {file} -> {destiny_file}")
             except Exception as exc:
                 errors.append((file, exc))
-                append_log(logfile, f"Error procesando {file}: {type(exc).__name__}: {exc}")
+                append_log(logfile, f"Error procesando {file}: {describe_operation_error(exc)}")
 
             processed += 1
             print_progress(processed, total)
