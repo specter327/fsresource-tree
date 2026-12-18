@@ -116,7 +116,7 @@ def _exclusive_file_lock(
 
         if info.st_size == 0:
             try:
-                written = os.write(fd, b"\\0")
+                written = os.write(fd, b"\0")
                 if written != 1:
                     raise OSError(
                         errno.EIO,
