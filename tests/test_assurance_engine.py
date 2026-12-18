@@ -149,6 +149,64 @@ def test_insure_and_uninsure_transform_and_publish_files(
     engine.close()
 
 
+def test_engine_emits_file_lifecycle_events_with_results(
+    tmp_path, fake_manager
+):
+    source = tmp_path / "document.txt"
+    source.write_bytes(b"document payload")
+    engine = make_engine()
+    events = []
+    engine.add_event_listener(events.append)
+
+    engine.select_targets([str(source)], engine.OPERATIONS.ENCRYPT)
+    stats = asyncio.run(engine.insure())
+
+    assert [event.event_type for event in events] == [
+        "file_started",
+        "file_completed",
+    ]
+    started, completed = events
+    destination = str(tmp_path / "document.txt.fscrypt")
+
+    assert started.operation == "encrypt"
+    assert started.source == str(source)
+    assert started.destination == destination
+    assert started.result is None
+    assert started.statistics.current_status == "processing"
+
+    result = completed.result
+    assert result is stats.results[0]
+    assert result.status == "success"
+    assert result.source == str(source)
+    assert result.destination == destination
+    assert len(result.sha256_before) == 64
+    assert len(result.sha256_after) == 64
+    assert "content_transformed_in_place" in result.partial_effects
+    assert "destination_published" in result.partial_effects
+    assert completed.statistics.current_status == "success"
+    assert completed.statistics.processed_files == 1
+    engine.close()
+
+
+def test_event_listener_failures_do_not_interrupt_processing(
+    tmp_path, fake_manager
+):
+    source = tmp_path / "document.txt"
+    source.write_bytes(b"document payload")
+    engine = make_engine()
+
+    def broken_listener(event):
+        raise RuntimeError("presentation failure")
+
+    engine.add_event_listener(broken_listener)
+    engine.select_targets([str(source)], engine.OPERATIONS.ENCRYPT)
+    stats = asyncio.run(engine.insure())
+
+    assert stats.successful_files == 1
+    assert (tmp_path / "document.txt.fscrypt").exists()
+    engine.close()
+
+
 def test_batch_continues_after_individual_file_failure(
     tmp_path, fake_manager, monkeypatch
 ):
