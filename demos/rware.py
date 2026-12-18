@@ -644,6 +644,11 @@ class ProgressDisplay:
         self.status = status.upper()
         self.current_file = "—"
         if self.interactive:
+            # The dashboard can wrap on narrow terminals. Clear the visible
+            # viewport before the final render so stale rows cannot remain.
+            self.stream.write("\033[2J\033[H")
+            self._last_line_count = 0
+            self._last_terminal_size = None
             self.update(
                 self.processed, self.successful, self.failed,
                 self.processed_bytes, self.failed_bytes,
