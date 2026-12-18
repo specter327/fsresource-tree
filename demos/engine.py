@@ -11,7 +11,7 @@ import stat
 import sys
 import time
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
 from typing import Callable
@@ -72,6 +72,7 @@ class AssuranceEngine:
         self._running = False
         self._closed = False
         self._listeners: list[Callable] = []
+        self._event_listeners: list[Callable] = []
         self.statistics = EngineStatistics()
 
     @property
@@ -264,16 +265,42 @@ class AssuranceEngine:
             semaphore = asyncio.Semaphore(self.max_concurrency)
 
             async def process(source: str) -> None:
+                destination = self._destinations[source]
                 async with semaphore:
+                    self.statistics.current_file = source
+                    self.statistics.current_destination = destination
+                    self.statistics.current_status = "processing"
+                    self._notify()
+                    self._notify_event(
+                        EngineEvent(
+                            event_type="file_started",
+                            operation=expected_operation.value,
+                            source=source,
+                            destination=destination,
+                            timestamp=time.monotonic(),
+                            statistics=self._statistics_snapshot(),
+                        )
+                    )
                     result = await asyncio.to_thread(
                         self._process_one,
                         manager,
                         source,
-                        self._destinations[source],
+                        destination,
                         expected_operation,
                         sizes[source],
                     )
                 self._record_result(result, started)
+                self._notify_event(
+                    EngineEvent(
+                        event_type="file_completed",
+                        operation=expected_operation.value,
+                        source=source,
+                        destination=destination,
+                        timestamp=time.monotonic(),
+                        result=result,
+                        statistics=self._statistics_snapshot(),
+                    )
+                )
 
             await asyncio.gather(
                 *(process(source) for source in self.selected_files)
@@ -569,6 +596,8 @@ class AssuranceEngine:
         )
         stats.eta_seconds = average_per_file * remaining
         stats.current_file = result.source
+        stats.current_destination = result.destination
+        stats.current_status = result.status
         self._notify()
 
     @staticmethod
@@ -603,6 +632,32 @@ class AssuranceEngine:
             return True
         except ValueError:
             return False
+
+    def add_event_listener(self, callback: Callable) -> None:
+        """Register a callback for file_started and file_completed events."""
+        if not callable(callback):
+            raise TypeError("callback must be callable")
+        if callback not in self._event_listeners:
+            self._event_listeners.append(callback)
+
+    def remove_event_listener(self, callback: Callable) -> bool:
+        """Remove a previously registered engine event callback."""
+        try:
+            self._event_listeners.remove(callback)
+            return True
+        except ValueError:
+            return False
+
+    def _statistics_snapshot(self) -> "EngineStatistics":
+        return replace(self.statistics, results=list(self.statistics.results))
+
+    def _notify_event(self, event: "EngineEvent") -> None:
+        for callback in tuple(self._event_listeners):
+            try:
+                callback(event)
+            except Exception:
+                # A presentation/monitoring callback must not interrupt processing.
+                continue
 
     def _notify(self) -> None:
         for callback in tuple(self._listeners):
@@ -664,6 +719,19 @@ class FileOperationResult:
     partial_effects: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class EngineEvent:
+    """Immutable lifecycle event emitted by an assurance operation."""
+
+    event_type: str
+    operation: str
+    source: str
+    destination: str
+    timestamp: float
+    result: FileOperationResult | None = None
+    statistics: "EngineStatistics | None" = None
+
+
 @dataclass
 class EngineStatistics:
     """Live aggregate statistics for the current assurance operation."""
@@ -684,11 +752,14 @@ class EngineStatistics:
     average_speed_mbps: float = 0.0
     eta_seconds: float = 0.0
     current_file: str | None = None
+    current_destination: str | None = None
+    current_status: str | None = None
     results: list[FileOperationResult] = field(default_factory=list)
 
 
 __all__ = [
     "AssuranceEngine",
+    "EngineEvent",
     "EngineStatistics",
     "FileOperationResult",
 ]
