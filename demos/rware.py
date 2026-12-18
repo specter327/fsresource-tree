@@ -710,29 +710,38 @@ def select_resources(
     occurrence from the end of the filename.
     """
     if operation == "encrypt":
-        resources = [
+        candidates = [
             file for file in files
             if (
                 not file.name.endswith(ENCRYPTED_EXTENSION)
                 and not is_managed_key(file)
             )
         ]
-        destinations = [
+        candidate_destinations = [
             file.with_name(file.name + ENCRYPTED_EXTENSION)
-            for file in resources
+            for file in candidates
         ]
     elif operation == "decrypt":
-        resources = [
+        candidates = [
             file for file in files
             if file.name.endswith(ENCRYPTED_EXTENSION)
         ]
-        destinations = [
+        candidate_destinations = [
             file.with_name(file.name[:-len(ENCRYPTED_EXTENSION)])
-            for file in resources
+            for file in candidates
         ]
     else:
         raise ValueError(f"operación no válida: {operation}")
 
+    # A collision belongs to one resource, not to the whole batch. Preserve
+    # both files and continue with candidates whose destinations are free.
+    eligible = [
+        (file, destination)
+        for file, destination in zip(candidates, candidate_destinations)
+        if not os.path.lexists(destination)
+    ]
+    resources = [file for file, _ in eligible]
+    destinations = [destination for _, destination in eligible]
     return resources, destinations
 
 
@@ -761,6 +770,14 @@ def log_selection_result(
             decision, reason = "EXCLUDED", "managed_key"
         elif operation == "decrypt" and not file.name.endswith(ENCRYPTED_EXTENSION):
             decision, reason = "EXCLUDED", "missing_encryption_marker"
+        elif operation == "encrypt" and os.path.lexists(
+            file.with_name(file.name + ENCRYPTED_EXTENSION)
+        ):
+            decision, reason = "EXCLUDED", "destination_exists"
+        elif operation == "decrypt" and os.path.lexists(
+            file.with_name(file.name[:-len(ENCRYPTED_EXTENSION)])
+        ):
+            decision, reason = "EXCLUDED", "destination_exists"
         else:
             decision, reason = "EXCLUDED", "selection_policy"
         destination = destination_by_source.get(file)
@@ -995,12 +1012,6 @@ def main(argv: list[str] | None = None) -> int:
         append_log(logfile, "=" * 10)
         print("RWARE COMPLETED: PROC 0/0 | OK 0 | ERR 0 | DATA 0.00 MB")
         return 0
-
-    for destination in destinations:
-        if os.path.lexists(destination):
-            message = f"el destino ya existe: {destination}"
-            append_log(logfile, f"Error de prevalidación: {message}")
-            parser.error(message)
 
     file_sizes: dict[Path, int | None] = {}
     for file in resources:
