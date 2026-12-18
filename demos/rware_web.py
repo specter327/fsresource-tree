@@ -74,6 +74,7 @@ def _publish_display(display: rware.ProgressDisplay) -> None:
             processed=display.processed,
             selected=display.selected,
             identified=display.identified,
+            total_bytes=display.total_bytes,
             successful=display.successful,
             failed=display.failed,
             processed_bytes=display.processed_bytes,
