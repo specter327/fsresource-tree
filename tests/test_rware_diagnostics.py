@@ -1,4 +1,7 @@
 from pathlib import Path
+from types import SimpleNamespace
+
+from fsresourcetree import resource_from_path
 
 import crypt_stream
 
@@ -106,3 +109,64 @@ def test_evaluate_operation_requirements_distinguishes_ready_blocked_and_unknown
     assert blocked_details["source_readable"] == "denied"
     assert unknown == "indeterminate"
     assert unknown_details["source_readable"] == "unknown"
+
+
+def test_log_scan_result_separates_normal_skips_from_scan_errors(tmp_path):
+    target = tmp_path / "target"
+    target.mkdir()
+    root = resource_from_path(target)
+    logfile = tmp_path / "scan.log"
+    scan_result = SimpleNamespace(
+        directory=root,
+        discovered=(),
+        reused=(),
+        skipped=(
+            (str(target / "link"), "symbolic link"),
+            (str(target / "denied"), "permission denied"),
+        ),
+        errors=(
+            SimpleNamespace(
+                path=str(target / "denied"),
+                error_type="PermissionError",
+                message="permission denied",
+            ),
+        ),
+        mount_boundaries=(),
+        examined_count=2,
+        completed=False,
+        elapsed_seconds=0.25,
+    )
+
+    rware.log_scan_result(
+        logfile,
+        target,
+        [],
+        [target],
+        scan_result,
+    )
+
+    output = logfile.read_text(encoding="utf-8")
+    assert "TOTAL_SKIPPED: 1" in output
+    assert "TOTAL_SKIPPED_WITH_ERRORS: 2" in output
+    assert "TOTAL_ERRORS: 1" in output
+    assert "SCAN_COMPLETED: False" in output
+    assert f"SKIPPED: PATH={target / 'link'} | REASON=symbolic link" in output
+    assert f"SCAN_ERROR: PATH={target / 'denied'} | ERROR_TYPE=PermissionError" in output
+    assert "SKIPPED: PATH=" + str(target / "denied") not in output
+    root.close_provider()
+
+
+def test_explore_target_details_preserves_scan_result(tmp_path):
+    target = tmp_path / "target"
+    nested = target / "nested"
+    nested.mkdir(parents=True)
+    file_path = nested / "payload.bin"
+    file_path.write_bytes(b"payload")
+
+    files, directories, scan_result, root = rware.explore_target_details(target)
+
+    assert file_path in files
+    assert nested in directories
+    assert scan_result.examined_count >= 2
+    assert scan_result.completed is True
+    assert any(isinstance(item, type(root.children[0])) for item in scan_result.discovered)
