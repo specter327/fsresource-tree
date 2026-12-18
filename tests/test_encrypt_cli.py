@@ -288,6 +288,13 @@ def test_main_appends_log_and_excludes_it_from_encryption_and_decryption(
     assert encrypt_log.startswith("previous record\n")
     assert "Operación: encrypt" in encrypt_log
     assert "Clave Base64: " in encrypt_log
+    assert "FILE_SIZE_BYTES: " in encrypt_log
+    assert "FILE_BYTES_PROCESSED: " in encrypt_log
+    assert "FILE_DURATION_SECONDS: " in encrypt_log
+    assert "PROGRESS_SNAPSHOT: " in encrypt_log
+    assert "TOTAL_BYTES_PROCESSED: " in encrypt_log
+    assert "TOTAL_MB_PENDING: 0.000000" in encrypt_log
+    assert "OPERATION_STATUS: COMPLETED" in encrypt_log
     assert "SHA-256 antes del cifrado: " in encrypt_log
     assert "SHA-256 después del cifrado: " in encrypt_log
     original_hash = hashlib.sha256(original_content).hexdigest()
