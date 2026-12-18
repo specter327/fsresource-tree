@@ -425,65 +425,110 @@ class AssuranceEngine:
 
     @staticmethod
     def _rename_no_replace(source: Path, destination: Path) -> None:
-        """Atomically publish a renamed file without replacing an existing path."""
+        """Atomically rename a file without replacing an existing destination."""
         if os.name == "nt":
-            # On Windows, os.rename fails when the destination already exists.
+            # Windows os.rename does not replace an existing destination.
             os.rename(source, destination)
             return
 
-        if sys.platform.startswith("linux"):
-            try:
-                libc = ctypes.CDLL(None, use_errno=True)
-                renameat2 = libc.renameat2
-            except (AttributeError, OSError):
-                renameat2 = None
+        if not sys.platform.startswith("linux"):
+            raise OSError(
+                errno.ENOTSUP,
+                "atomic no-replace rename is unavailable on this platform",
+                str(destination),
+            )
 
-            if renameat2 is not None:
-                renameat2.argtypes = (
-                    ctypes.c_int,
-                    ctypes.c_char_p,
-                    ctypes.c_int,
-                    ctypes.c_char_p,
-                    ctypes.c_uint,
-                )
-                renameat2.restype = ctypes.c_int
-                result = renameat2(
-                    -100,
-                    os.fsencode(source),
-                    -100,
-                    os.fsencode(destination),
-                    1,  # RENAME_NOREPLACE
-                )
-                if result == 0:
-                    return
-                error_number = ctypes.get_errno()
-                unsupported = {
-                    errno.ENOSYS,
-                    errno.EINVAL,
-                    getattr(errno, "EOPNOTSUPP", errno.EINVAL),
-                    getattr(errno, "ENOTSUP", errno.EINVAL),
-                }
-                if error_number not in unsupported:
-                    raise OSError(
-                        error_number,
-                        os.strerror(error_number),
-                        str(destination),
-                    )
+        libc = ctypes.CDLL(None, use_errno=True)
+        source_bytes = os.fsencode(source)
+        destination_bytes = os.fsencode(destination)
+        at_fdcwd = -100
+        rename_noreplace = 1
 
-        # link() creates the destination atomically and fails with EEXIST.
-        # If hard links are unavailable, fail closed rather than overwrite.
-        os.link(source, destination, follow_symlinks=False)
         try:
-            os.unlink(source)
-        except OSError as exc:
-            try:
-                os.unlink(destination)
-            except OSError as cleanup_error:
-                if hasattr(exc, "add_note"):
-                    exc.add_note(
-                        f"También falló la retirada del destino temporal: {cleanup_error!r}"
-                    )
-            raise
+            renameat2 = libc.renameat2
+        except AttributeError:
+            renameat2 = None
+
+        if renameat2 is not None:
+            renameat2.argtypes = (
+                ctypes.c_int,
+                ctypes.c_char_p,
+                ctypes.c_int,
+                ctypes.c_char_p,
+                ctypes.c_uint,
+            )
+            renameat2.restype = ctypes.c_int
+            result = renameat2(
+                at_fdcwd,
+                source_bytes,
+                at_fdcwd,
+                destination_bytes,
+                rename_noreplace,
+            )
+            if result == 0:
+                return
+            error_number = ctypes.get_errno()
+            if error_number not in {
+                errno.ENOSYS,
+                errno.EINVAL,
+                getattr(errno, "EOPNOTSUPP", errno.EINVAL),
+                getattr(errno, "ENOTSUP", errno.EINVAL),
+            }:
+                raise OSError(
+                    error_number,
+                    os.strerror(error_number),
+                    str(destination),
+                )
+
+        # Android's Bionic libc may not export renameat2 even when the
+        # underlying Linux kernel implements the syscall.
+        machine = os.uname().machine.lower()
+        syscall_numbers = {
+            "aarch64": 276,
+            "arm64": 276,
+            "x86_64": 316,
+            "amd64": 316,
+            "i386": 353,
+            "i686": 353,
+            "armv7l": 382,
+            "armv8l": 382,
+            "riscv64": 276,
+        }
+        syscall_number = syscall_numbers.get(machine)
+        if syscall_number is None:
+            raise OSError(
+                errno.ENOTSUP,
+                f"renameat2 syscall number is unknown for {machine}",
+                str(destination),
+            )
+
+        try:
+            syscall = libc.syscall
+        except AttributeError as exc:
+            raise OSError(
+                errno.ENOTSUP,
+                "libc does not expose syscall()",
+                str(destination),
+            ) from exc
+
+        syscall.restype = ctypes.c_long
+        result = syscall(
+            ctypes.c_long(syscall_number),
+            ctypes.c_int(at_fdcwd),
+            ctypes.c_char_p(source_bytes),
+            ctypes.c_int(at_fdcwd),
+            ctypes.c_char_p(destination_bytes),
+            ctypes.c_uint(rename_noreplace),
+        )
+        if result == 0:
+            return
+
+        error_number = ctypes.get_errno()
+        raise OSError(
+            error_number,
+            os.strerror(error_number),
+            str(destination),
+        )
 
     def _record_result(
         self,
