@@ -881,7 +881,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if arguments.web:
         try:
-            from demos.rware_web import run_web_server
+            try:
+                from demos.rware_web import run_web_server
+            except ModuleNotFoundError:
+                from rware_web import run_web_server
         except ImportError as exc:
             parser.error(
                 "WebGUI dependencies are missing; install them with "
