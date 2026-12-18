@@ -44,7 +44,7 @@ def test_rware_delegates_encrypt_and_decrypt_to_assurance_engine(
     monkeypatch.setattr(
         rware,
         "explore_target_details",
-        lambda directory: ([source], [target], None, None),
+        lambda directory: (\n            sorted(Path(directory).iterdir()), [target], None, None\n        ),
     )
     monkeypatch.setattr(rware, "log_scan_result", lambda *args: None)
 
