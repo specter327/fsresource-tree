@@ -482,7 +482,7 @@ def _truncate_display(value: str, width: int) -> str:
 
 def _get_terminal_size(fallback: tuple[int, int] = (80, 24)) -> os.terminal_size:
     """Return terminal geometry without exposing shutil to test monkeypatches."""
-    return _get_terminal_size(fallback=fallback)
+    return shutil.get_terminal_size(fallback=fallback)
 
 
 class ProgressDisplay:
