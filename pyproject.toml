@@ -9,7 +9,7 @@ requires-python = ">=3.11"
 dependencies = ["resourcetree>=0.5.0"]
 
 [project.optional-dependencies]
-web = ["fastapi>=0.115", "uvicorn>=0.30"]
+web = ["starlette>=0.37", "uvicorn>=0.30"]
 
 [tool.setuptools.dynamic]
 version = { attr = "fsresourcetree.__version__" }
