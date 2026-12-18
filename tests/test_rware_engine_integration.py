@@ -68,19 +68,29 @@ def test_rware_delegates_encrypt_and_decrypt_to_assurance_engine(
 
     monkeypatch.setattr(rware, "inspect_resource_access", inspect)
 
-    encrypt_status = rware.main([
-        "--target", str(target),
-        "--operation", "encrypt",
-        "--key", encoded_key,
-        "--logfile", str(logfile),
-    ])
+    engine_events = []
+    published_keys = []
+    encrypt_status = rware.run_operation(
+        [
+            "--target", str(target),
+            "--operation", "encrypt",
+            "--key", encoded_key,
+            "--logfile", str(logfile),
+        ],
+        event_callback=engine_events.append,
+        key_callback=published_keys.append,
+    )
 
     encrypted = target / "document.txt.fscrypt"
     assert encrypt_status == 0
+    assert [event.event_type for event in engine_events] == [
+        "file_started", "file_completed"
+    ]
+    assert published_keys == [encoded_key]
     assert not source.exists()
     assert encrypted.read_bytes() == b"encrypted:" + original
 
-    decrypt_status = rware.main([
+    decrypt_status = rware.run_operation([
         "--target", str(target),
         "--operation", "decrypt",
         "--key", encoded_key,
