@@ -258,6 +258,10 @@ def log_scan_result(
     for name, value in statistics.items():
         append_log(logfile, f"{name}: {value}")
 
+    append_log(
+        logfile,
+        f"RESOURCE_IDENTIFIED: PATH={target} | TYPE=DIRECTORY | ROLE=TARGET_ROOT",
+    )
     for item in discovered:
         resource_type = (
             "FILE" if isinstance(item, File)
