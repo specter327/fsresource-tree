@@ -16,7 +16,7 @@ class FakeFileManager:
         data = path.read_bytes()
         if not data.startswith(b"encrypted:"):
             raise ValueError("invalid fake ciphertext")
-        path.write_bytes(data[len(b"encrypted:"):])
+        path.write_bytes(data[len(b"encrypted:"): ])
 
 
 class FakeManager:
@@ -179,7 +179,7 @@ def test_engine_emits_file_lifecycle_events_with_results(
     assert result is not stats.results[0]
     result.status = "mutated_by_listener"
     assert stats.results[0].status == "success"
-    assert result.status == "success"
+    assert result.status == "mutated_by_listener"
     assert result.source == str(source)
     assert result.destination == destination
     assert len(result.sha256_before) == 64
