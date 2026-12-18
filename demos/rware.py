@@ -554,7 +554,8 @@ class ProgressDisplay:
             self._format_row(f"ELAPSED: {format_duration(self.elapsed)}", f"ETA: {eta_label}", left_width, right_width),
             self._format_full_row(f"EST TOTAL: {estimated_label}", width),
             self._format_full_row(f"KEY (B64): {self.encoded_key}", width),
-            self._format_full_row(f"OP: {self.operation}  |  TARGET: {self.target}", width),
+            self._format_full_row(f"OP: {self.operation}", width),
+            self._format_full_row(f"TARGET: {self.target}", width),
             self._format_full_row(f"LOG: {self.logfile}", width),
             border,
         ]
