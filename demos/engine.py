@@ -431,7 +431,7 @@ class AssuranceEngine:
             os.rename(source, destination)
             return
 
-        if not sys.platform.startswith("linux"):
+        if not sys.platform.startswith(("linux", "android")):
             raise OSError(
                 errno.ENOTSUP,
                 "atomic no-replace rename is unavailable on this platform",
