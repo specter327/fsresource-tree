@@ -14,25 +14,9 @@ class InvalidKeyError(CryptStreamError, ValueError):
     """La clave criptográfica no es válida."""
 
 
-class InvalidFileError(CryptStreamError):
-    """El archivo no tiene un formato válido o está corrupto."""
-
-
-class UnsupportedFileVersionError(InvalidFileError):
-    """La versión del formato del archivo no está soportada."""
-
-
-class TruncatedFileError(InvalidFileError):
-    """El archivo está incompleto o truncado."""
-
-
-class AuthenticationError(InvalidFileError):
-    """Ha fallado la autenticación criptográfica."""
-
-
 class OperationError(CryptStreamError):
     """
-    Error durante una operación del sistema de archivos.
+    Error durante una operación de la biblioteca.
 
     Los atributos proporcionan contexto estructurado para que el
     consumidor pueda interpretar el fallo sin depender del mensaje
@@ -120,3 +104,19 @@ class DestinationExistsError(OperationError, FileExistsError):
 
     Conserva la compatibilidad con código que captura FileExistsError.
     """
+
+
+class InvalidFileError(OperationError):
+    """El archivo no tiene un formato válido o está corrupto."""
+
+
+class UnsupportedFileVersionError(InvalidFileError):
+    """La versión del formato del archivo no está soportada."""
+
+
+class TruncatedFileError(InvalidFileError):
+    """El archivo está incompleto o truncado."""
+
+
+class AuthenticationError(InvalidFileError):
+    """Ha fallado la autenticación criptográfica."""
