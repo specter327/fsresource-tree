@@ -67,3 +67,42 @@ def test_log_access_observations_writes_status_and_timestamp(tmp_path):
     assert "status=available" in output
     assert "value=True" in output
     assert "observed_at='2026-12-18T00:00:00+00:00'" in output
+
+
+
+def test_evaluate_operation_requirements_distinguishes_ready_blocked_and_unknown():
+    available = {
+        "status": "available",
+        "value": True,
+        "error_type": None,
+        "error_message": None,
+        "observed_at": "2026-12-18T00:00:00+00:00",
+    }
+    denied = {**available, "value": False}
+    unavailable = {
+        "status": "unavailable",
+        "value": None,
+        "error_type": None,
+        "error_message": None,
+        "observed_at": None,
+    }
+
+    ready, ready_details = rware.evaluate_operation_requirements(
+        {"readable": available},
+        {"writable": available, "executable": available},
+    )
+    blocked, blocked_details = rware.evaluate_operation_requirements(
+        {"readable": denied},
+        {"writable": available, "executable": available},
+    )
+    unknown, unknown_details = rware.evaluate_operation_requirements(
+        {"readable": unavailable},
+        {"writable": available, "executable": available},
+    )
+
+    assert ready == "ready"
+    assert set(ready_details.values()) == {"available"}
+    assert blocked == "blocked"
+    assert blocked_details["source_readable"] == "denied"
+    assert unknown == "indeterminate"
+    assert unknown_details["source_readable"] == "unknown"
