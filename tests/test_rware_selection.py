@@ -135,6 +135,31 @@ def test_decrypt_skips_only_candidates_with_existing_destinations(tmp_path):
     assert collision_destination.read_text(encoding="utf-8") == "preserve"
 
 
+
+def test_selection_log_reports_destination_conflicts_as_excluded(tmp_path, monkeypatch):
+    monkeypatch.setattr(rware, "is_managed_key", lambda file: False)
+    source = tmp_path / "existing.txt"
+    destination = tmp_path / "existing.txt.fscrypt"
+    logfile = tmp_path / "rware.log"
+    source.write_text("source", encoding="utf-8")
+    destination.write_text("preserve", encoding="utf-8")
+    logfile.write_text("", encoding="utf-8")
+
+    resources, destinations = rware.select_resources([source], "encrypt")
+    rware.log_selection_result(
+        logfile, [source], resources, destinations, "encrypt", logfile
+    )
+
+    output = logfile.read_text(encoding="utf-8")
+    assert "TOTAL_FILES_SELECTED: 0" in output
+    assert "TOTAL_FILES_EXCLUDED: 1" in output
+    assert (
+        f"PATH={source} | TYPE=FILE | DECISION=EXCLUDED | "
+        f"REASON=destination_exists | DESTINATION=UNAVAILABLE"
+    ) in output
+    assert destination.read_text(encoding="utf-8") == "preserve"
+
+
 def test_select_resources_rejects_unknown_operation(tmp_path):
     with pytest.raises(ValueError, match="operación no válida"):
         rware.select_resources([tmp_path / "document.txt"], "unknown")
