@@ -80,17 +80,20 @@ def reset_web_state(monkeypatch):
             "operation": None,
             "target": None,
             "logfile": None,
+            "key": None,
             "exit_code": None,
             "error": None,
         })
     monkeypatch.setattr(web, "_WORKER", None)
 
 
-def test_index_serves_webgui_and_embeds_session_token():
+def test_index_serves_interface_without_webgui_label_and_embeds_session_token():
     status, body = _request("GET", "/")
 
     assert status == 200
     assert b"RWARE" in body
+    assert b"WebGUI" not in body
+    assert b"rware-operacion-" in body
     assert web._TOKEN.encode("ascii") in body
 
 
@@ -117,6 +120,7 @@ def test_status_endpoint_exposes_initial_snapshot():
     assert payload["percentage"] == 0.0
     assert payload["pending_bytes"] == 0
     assert payload["eta_seconds"] is None
+    assert payload["key"] is None
 
 
 def test_browse_lists_only_child_directories(tmp_path):
@@ -129,6 +133,7 @@ def test_browse_lists_only_child_directories(tmp_path):
     payload = json.loads(body)
     assert status == 200
     assert payload["path"] == str(tmp_path.resolve())
+    assert payload["home"] == str(Path.home())
     assert [entry["name"] for entry in payload["directories"]] == ["alpha", "Beta"]
     assert all(entry["type"] == "directory" for entry in payload["directories"])
 
@@ -242,9 +247,73 @@ def test_start_accepts_valid_request_without_running_encryption(monkeypatch, tmp
 
     payload = json.loads(body)
     assert status == 200
-    assert payload == {"status": "STARTING"}
+    assert payload == {"status": "STARTING", "logfile": str(tmp_path / "rware.log")}
     assert web._WORKER.started is True
     request = web._WORKER.args[0]
     assert request.target == str(tmp_path.resolve())
     assert request.operation == "encrypt"
     assert request.logfile == str(tmp_path / "rware.log")
+
+
+def test_start_generates_default_logfile_in_selected_directory(monkeypatch, tmp_path):
+    class FakeThread:
+        def __init__(self, *, target, args, name, daemon):
+            self.args = args
+            self.started = False
+
+        def is_alive(self):
+            return self.started
+
+        def start(self):
+            self.started = True
+
+    log_directory = tmp_path / "logs"
+    log_directory.mkdir()
+    target = tmp_path / "target"
+    target.mkdir()
+    monkeypatch.setattr(web.threading, "Thread", FakeThread)
+    monkeypatch.setattr(web.rware, "resolve_target", lambda value: Path(value).resolve())
+
+    status, body = _request(
+        "POST",
+        "/api/start",
+        body={
+            "target": str(target),
+            "operation": "encrypt",
+            "log_directory": str(log_directory),
+        },
+    )
+
+    payload = json.loads(body)
+    assert status == 200
+    logfile = Path(payload["logfile"])
+    assert logfile.parent == log_directory
+    assert __import__("re").fullmatch(
+        r"rware-operacion-\\d{2}-\\d{2}-\\d{4}-[0-9a-f]{6}\\.txt",
+        logfile.name,
+    )
+    assert web._WORKER.args[0].logfile == str(logfile)
+
+
+def test_progress_snapshot_exposes_encoded_key():
+    from types import SimpleNamespace
+
+    display = SimpleNamespace(
+        status="PROCESSING",
+        processed=0,
+        selected=1,
+        identified=1,
+        total_bytes=10,
+        successful=0,
+        failed=0,
+        processed_bytes=0,
+        failed_bytes=0,
+        current_file=None,
+        current_file_size=None,
+        elapsed=0.1,
+        encoded_key="dGVzdC1rZXk=",
+    )
+
+    web._publish_display(display)
+
+    assert web._snapshot()["key"] == "dGVzdC1rZXk="
