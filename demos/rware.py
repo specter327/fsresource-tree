@@ -908,7 +908,7 @@ def log_access_observations(logfile: Path | None, resource_path: Path, observati
             f"observed_at={observation['observed_at']!r}")
 
 
-def main(
+def run_operation(
     argv: list[str] | None = None,
     *,
     event_callback: typing.Callable[[typing.Any], None] | None = None,
@@ -1352,6 +1352,11 @@ def main(
     display.elapsed = total_elapsed
     display.finish(operation_status)
     return 1 if errors else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Preserve the command-line entry point."""
+    return run_operation(argv)
 
 
 if __name__ == "__main__":
