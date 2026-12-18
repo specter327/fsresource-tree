@@ -366,6 +366,7 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
             statistics=SimpleNamespace(
                 processed_files=0,
                 total_files=1,
+                total_bytes=16,
                 successful_files=0,
                 failed_files=0,
                 processed_bytes=0,
@@ -379,6 +380,7 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
             statistics=SimpleNamespace(
                 processed_files=1,
                 total_files=1,
+                total_bytes=16,
                 successful_files=1,
                 failed_files=0,
                 processed_bytes=16,
