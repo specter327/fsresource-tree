@@ -138,7 +138,7 @@ def test_tty_dashboard_clears_viewport_when_terminal_geometry_changes(monkeypatc
     display.update(2, 2, 0, 2048, 0, tmp_path / "two.txt", 1024, 2.0)
     output = stream.getvalue()
 
-    assert "\\x1b[2J\\x1b[H" in output
+    assert "\x1b[2J\x1b[H" in output
     assert display._last_terminal_size == (48, 14)
     assert display._last_line_count == 17
     assert "\x1b[97;44;1m" in output
