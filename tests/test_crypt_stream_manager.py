@@ -28,11 +28,17 @@ def test_manager_encrypt_decrypt_in_place(tmp_path):
     try:
         assert manager.file.encrypt(target) == target
         assert target.read_bytes().startswith(b"FSCR\x01")
-        assert target.stat().st_mode & 0o777 == 0o640
+        if os.name != "nt":
+            assert target.stat().st_mode & 0o777 == 0o640
+        else:
+            assert target.stat().st_mode & 0o222
 
         assert manager.file.decrypt(target) == target
         assert target.read_bytes() == original
-        assert target.stat().st_mode & 0o777 == 0o640
+        if os.name != "nt":
+            assert target.stat().st_mode & 0o777 == 0o640
+        else:
+            assert target.stat().st_mode & 0o222
     finally:
         manager.close()
 
