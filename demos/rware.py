@@ -39,6 +39,9 @@ import json
 import getpass
 import sys
 import time
+import shutil
+import unicodedata
+import re
 from pathlib import Path
 import typing
 import os
@@ -95,12 +98,12 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
 def request_target() -> str:
     """Request the target directory when --target was not supplied."""
     try:
-        value = input("Directorio objetivo: ").strip()
+        value = input("Target directory: ").strip()
     except EOFError as exc:
-        raise ValueError("no se recibió una ruta de directorio") from exc
+        raise ValueError("no target directory was provided") from exc
 
     if not value:
-        raise ValueError("la ruta del directorio objetivo no puede estar vacía")
+        raise ValueError("target directory cannot be empty")
 
     return value
 
@@ -108,9 +111,9 @@ def request_target() -> str:
 def request_operation() -> str:
     """Request the operation when --operation was not supplied."""
     try:
-        value = input("Operacion (encrypt/decrypt): ").strip().lower()
+        value = input("Operation (encrypt/decrypt): ").strip().lower()
     except EOFError as exc:
-        raise ValueError("no se recibió una operación") from exc
+        raise ValueError("no operation was provided") from exc
 
     operations = {
         "encrypt": "encrypt",
@@ -121,7 +124,7 @@ def request_operation() -> str:
         "descifrado": "decrypt",
     }
     if value not in operations:
-        raise ValueError("operación no válida; utiliza encrypt o decrypt")
+        raise ValueError("invalid operation; use encrypt or decrypt")
 
     return operations[value]
 
@@ -133,15 +136,15 @@ def resolve_target(value: str) -> Path:
     symbolic links, and raises when the target does not exist.
     """
     if not value or not value.strip():
-        raise ValueError("la ruta del directorio objetivo no puede estar vacía")
+        raise ValueError("target directory cannot be empty")
 
     try:
         target = Path(value).expanduser().resolve(strict=True)
     except (OSError, RuntimeError) as exc:
-        raise ValueError(f"no se pudo resolver el objetivo: {exc}") from exc
+        raise ValueError(f"could not resolve target: {exc}") from exc
 
     if not target.is_dir():
-        raise ValueError(f"el objetivo no es un directorio: {target}")
+        raise ValueError(f"target is not a directory: {target}")
 
     return target
 
@@ -342,20 +345,20 @@ def resolve_key(operation: str, value: str | None) -> bytes:
     """Resolve a Base64 key from arguments or the interactive prompt."""
     if value is None and operation == "decrypt":
         try:
-            value = getpass.getpass("Clave Base64: ").strip()
+            value = getpass.getpass("Base64 key: ").strip()
         except EOFError as exc:
-            raise ValueError("no se recibió una clave") from exc
+            raise ValueError("no key was provided") from exc
 
     if value is None:
         return crypt_stream.key.generate()
 
     if not value:
-        raise ValueError("la clave no puede estar vacía")
+        raise ValueError("key cannot be empty")
 
     try:
         return crypt_stream.key.decode(value)
     except (TypeError, ValueError) as exc:
-        raise ValueError("la clave no contiene un valor Base64 válido") from exc
+        raise ValueError("key is not valid Base64") from exc
 
 
 def append_log(path: Path | None, message: str) -> None:
@@ -392,8 +395,18 @@ def sha256_file(file: Path, chunk_size: int = 1024 * 1024) -> str:
     return digest.hexdigest()
 
 
+# Terminal UI acronym glossary:
+# PROC = files processed; SEL = files selected; ID = files identified.
+# OK = successful files; ERR = failed files; CUR = current file.
+# MB = decimal megabytes (1 MB = 1,000,000 bytes); MB/s = MB per second.
+# AVG = average; ETA = estimated time remaining; EST = estimated.
+# OP = operation; LOG = operation log; B64 = Base64-encoded key.
+# TUI = terminal user interface; TTY = interactive terminal; ANSI = terminal control codes.
+# Progress colors: RED = 0-25%, YELLOW = >25-50%, GREEN = >50-100%.
+
+
 def terminal_supports_color(stream: typing.TextIO | None = None) -> bool:
-    """Determine whether the terminal supports ANSI colors."""
+    """Determine whether the output stream supports ANSI colors."""
     stream = sys.stdout if stream is None else stream
     return (
         hasattr(stream, "isatty")
@@ -407,43 +420,186 @@ def colorize(value: str, color: str, stream: typing.TextIO | None = None) -> str
     """Apply an ANSI color when the output supports it."""
     if not terminal_supports_color(stream):
         return value
-
     return f"\033[{color}m{value}\033[0m"
 
 
-def print_progress(
-    processed: int,
-    total: int,
-    stream: typing.TextIO | None = None,
-) -> None:
-    """Render an in-place progress bar for the current operation."""
-    stream = sys.stdout if stream is None else stream
-    percentage = (processed / total) * 100
-    width = 24
-    completed = round(width * processed / total)
-    bar = "█" * completed + "░" * (width - completed)
+def format_duration(seconds: float) -> str:
+    """Format a duration as HH:MM:SS without wrapping after 24 hours."""
+    total_seconds = max(0, int(seconds))
+    hours, remainder = divmod(total_seconds, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
-    if terminal_supports_color(stream):
-        bar = (
-            colorize("█" * completed, "92", stream)
-            + colorize("░" * (width - completed), "90", stream)
-        )
-        label = colorize("Progreso", "96;1", stream)
-        percentage_text = colorize(f"{percentage:6.2f}%", "1;97", stream)
-        count_text = colorize(f"{processed}/{total}", "90", stream)
-    else:
-        label = "Progreso"
-        percentage_text = f"{percentage:6.2f}%"
-        count_text = f"{processed}/{total}"
 
-    stream.write(
-        f"\r{label} [{bar}] {percentage_text} {count_text}"
+def progress_color(percentage: float) -> str:
+    """Return the requested progress color for a percentage."""
+    if percentage <= 25:
+        return "31;1"
+    if percentage <= 50:
+        return "33;1"
+    return "32;1"
+
+
+def _visible_width(value: str) -> int:
+    """Return terminal display width, ignoring ANSI sequences and combining marks."""
+    plain = re.sub(r"\033\[[0-9;]*m", "", value)
+    return sum(
+        0 if unicodedata.combining(character)
+        else 2 if unicodedata.east_asian_width(character) in ("W", "F")
+        else 1
+        for character in plain
     )
-    if processed >= total:
-        stream.write("\n")
-    stream.flush()
 
 
+def _truncate_display(value: str, width: int) -> str:
+    """Fit a value to a terminal cell width, preserving its rightmost characters."""
+    if width <= 0:
+        return ""
+    if _visible_width(value) <= width:
+        return value
+    plain = re.sub(r"\033\[[0-9;]*m", "", value)
+    if width == 1:
+        return "…"
+    result = []
+    used = 0
+    for character in reversed(plain):
+        char_width = (
+            0 if unicodedata.combining(character)
+            else 2 if unicodedata.east_asian_width(character) in ("W", "F")
+            else 1
+        )
+        if used + char_width > width - 1:
+            break
+        result.append(character)
+        used += char_width
+    return "…" + "".join(reversed(result))
+
+
+class ProgressDisplay:
+    """Render an adaptive, in-place terminal dashboard for one operation."""
+
+    def __init__(
+        self, identified: int, selected: int, total_bytes: int,
+        encoded_key: str, operation: str, target: Path,
+        logfile: Path | None, stream: typing.TextIO | None = None,
+    ) -> None:
+        self.identified = identified
+        self.selected = selected
+        self.total_bytes = max(0, total_bytes)
+        self.encoded_key = encoded_key
+        self.operation = operation.upper()
+        self.target = str(target.absolute())
+        self.logfile = str(logfile.absolute()) if logfile is not None else "DISABLED"
+        self.stream = sys.stdout if stream is None else stream
+        self.interactive = bool(hasattr(self.stream, "isatty") and self.stream.isatty())
+        self._last_line_count = 0
+        self._cursor_hidden = False
+        self.processed = self.successful = self.failed = 0
+        self.processed_bytes = self.failed_bytes = 0
+        self.current_file = "—"
+        self.current_file_size = None
+        self.status = "STARTING"
+        self.elapsed = 0.0
+
+    @staticmethod
+    def _format_row(left: str, right: str, left_width: int, right_width: int) -> str:
+        left = _truncate_display(left, left_width)
+        right = _truncate_display(right, right_width)
+        lp = max(0, left_width - _visible_width(left))
+        rp = max(0, right_width - _visible_width(right))
+        return f"| {left}{' ' * lp} | {right}{' ' * rp} |"
+
+    @staticmethod
+    def _format_full_row(value: str, width: int) -> str:
+        cell_width = max(1, width - 4)
+        value = _truncate_display(value, cell_width)
+        return f"| {value}{' ' * max(0, cell_width - _visible_width(value))} |"
+
+    def _render(self) -> list[str]:
+        width = max(20, shutil.get_terminal_size(fallback=(100, 30)).columns)
+        left_width = max(1, (width - 7) // 2)
+        right_width = max(1, width - 7 - left_width)
+        border = "+" + "-" * (left_width + 2) + "+" + "-" * (right_width + 2) + "+"
+        pct = min(100.0, self.processed * 100.0 / self.selected) if self.selected else 100.0
+        remaining = max(0, self.selected - self.processed)
+        average = self.elapsed / self.processed if self.processed else 0.0
+        eta = average * remaining if self.processed else 0.0
+        estimated = self.elapsed + eta
+        speed = self.processed_bytes / 1_000_000 / self.elapsed if self.elapsed > 0 else 0.0
+        pending = max(0, self.total_bytes - self.processed_bytes - self.failed_bytes)
+        size = f"{self.current_file_size / 1_000_000:.2f} MB" if self.current_file_size is not None else "UNKNOWN"
+        bar_width = max(8, min(32, width - 35))
+        filled = round(bar_width * pct / 100)
+        bar = "█" * filled + "░" * (bar_width - filled)
+        progress = colorize(f"PROGRESS [{bar}] {pct:6.2f}%", progress_color(pct), self.stream)
+        return [
+            border,
+            self._format_full_row(f"RWARE  |  {self.operation}  |  {self.status}", width),
+            border,
+            self._format_full_row(f"PROC: {self.processed}/{self.selected}  |  SEL: {self.selected}  |  ID: {self.identified}", width),
+            self._format_row(f"OK: {self.successful}", f"ERR: {self.failed}", left_width, right_width),
+            self._format_row(f"DATA DONE: {self.processed_bytes / 1_000_000:.2f} MB", f"DATA LEFT: {pending / 1_000_000:.2f} MB", left_width, right_width),
+            self._format_row(f"DATA ERR: {self.failed_bytes / 1_000_000:.2f} MB", f"SPEED: {speed:.2f} MB/s", left_width, right_width),
+            self._format_full_row(f"CUR FILE ({size}): {self.current_file}", width),
+            self._format_full_row(progress, width),
+            self._format_row(f"AVG/FILE: {average:.3f} s", f"ELAPSED: {format_duration(self.elapsed)}", left_width, right_width),
+            self._format_row(f"ETA: {format_duration(eta)}", f"EST TOTAL: {format_duration(estimated)}", left_width, right_width),
+            self._format_full_row(f"KEY (B64): {self.encoded_key}", width),
+            self._format_full_row(f"OP: {self.operation}  |  TARGET: {self.target}", width),
+            self._format_full_row(f"LOG: {self.logfile}", width),
+            border,
+        ]
+
+    def update(
+        self, processed: int, successful: int, failed: int,
+        processed_bytes: int, failed_bytes: int,
+        current_file: str | Path, current_file_size: int | None,
+        elapsed: float, status: str = "PROCESSING",
+    ) -> None:
+        """Update counters and redraw the dashboard in place on an interactive TTY."""
+        self.processed, self.successful, self.failed = processed, successful, failed
+        self.processed_bytes, self.failed_bytes = processed_bytes, failed_bytes
+        self.current_file = str(current_file) if current_file else "—"
+        self.current_file_size = current_file_size
+        self.elapsed = max(0.0, elapsed)
+        self.status = status.upper()
+        if not self.interactive:
+            return
+        rows = self._render()
+        if not self._cursor_hidden:
+            self.stream.write("\033[?25l")
+            self._cursor_hidden = True
+        elif self._last_line_count:
+            self.stream.write(f"\033[{self._last_line_count}A")
+        for row in rows:
+            self.stream.write("\r\033[2K" + row + "\n")
+        self.stream.flush()
+        self._last_line_count = len(rows)
+
+    def finish(self, status: str) -> None:
+        """Render final state or emit one concise non-interactive summary."""
+        self.status = status.upper()
+        self.current_file = "—"
+        if self.interactive:
+            self.update(
+                self.processed, self.successful, self.failed,
+                self.processed_bytes, self.failed_bytes,
+                self.current_file, None, self.elapsed, self.status,
+            )
+        else:
+            self.stream.write(
+                f"RWARE {self.status}: PROC {self.processed}/{self.selected} | "
+                f"OK {self.successful} | ERR {self.failed} | "
+                f"DATA {self.processed_bytes / 1_000_000:.2f} MB\n"
+            )
+            self.stream.flush()
+
+    def close(self) -> None:
+        """Restore the terminal cursor after dashboard updates."""
+        if self._cursor_hidden:
+            self.stream.write("\033[?25h")
+            self.stream.flush()
+            self._cursor_hidden = False
 
 def select_resources(
     files: list[Path],
@@ -711,10 +867,21 @@ def main(argv: list[str] | None = None) -> int:
         append_log(logfile, "TOTAL_FAILED: 0")
         append_log(logfile, "TOTAL_TIME_SECONDS: 0")
         append_log(logfile, "AVERAGE_TIME_SECONDS: 0")
+        append_log(logfile, "OPERATION_STATUS: COMPLETED")
+        append_log(logfile, "TOTAL_BYTES_SELECTED: 0")
+        append_log(logfile, "TOTAL_BYTES_PROCESSED: 0")
+        append_log(logfile, "TOTAL_BYTES_PENDING: 0")
+        append_log(logfile, "TOTAL_BYTES_FAILED: 0")
+        append_log(logfile, "TOTAL_MB_SELECTED: 0")
+        append_log(logfile, "TOTAL_MB_PROCESSED: 0")
+        append_log(logfile, "TOTAL_MB_PENDING: 0")
+        append_log(logfile, "TOTAL_MB_FAILED: 0")
+        append_log(logfile, "AVERAGE_SPEED_MBPS: 0")
+        append_log(logfile, "ETA_SECONDS: 0")
+        append_log(logfile, "ESTIMATED_TOTAL_SECONDS: 0")
         append_log(logfile, "Fin de operación")
         append_log(logfile, "=" * 10)
-        print(colorize("Archivos procesados: 0", "92"))
-        print(colorize("Errores: 0", "92"))
+        print("RWARE COMPLETED: PROC 0/0 | OK 0 | ERR 0 | DATA 0.00 MB")
         return 0
 
     for destination in destinations:
@@ -722,6 +889,19 @@ def main(argv: list[str] | None = None) -> int:
             message = f"el destino ya existe: {destination}"
             append_log(logfile, f"Error de prevalidación: {message}")
             parser.error(message)
+
+    file_sizes: dict[Path, int | None] = {}
+    for file in resources:
+        try:
+            file_sizes[file] = file.stat().st_size
+        except OSError as exc:
+            file_sizes[file] = None
+            append_log(logfile, f"FILE_SIZE_UNAVAILABLE: PATH={file.absolute()} | ERROR={exc}")
+    total_bytes = sum(size for size in file_sizes.values() if size is not None)
+    unknown_size_files = sum(size is None for size in file_sizes.values())
+    append_log(logfile, f"TOTAL_BYTES_SELECTED: {total_bytes}")
+    append_log(logfile, f"TOTAL_MB_SELECTED: {total_bytes / 1_000_000:.6f}")
+    append_log(logfile, f"FILES_WITH_UNKNOWN_SIZE: {unknown_size_files}")
 
     try:
         secret_key = resolve_key(operation, arguments.key)
@@ -731,7 +911,7 @@ def main(argv: list[str] | None = None) -> int:
             append_log(logfile, f"Clave generada y almacenada en: {key_path}")
         append_log(logfile, f"KEY: {encoded_key}")
         append_log(logfile, f"Clave Base64: {encoded_key}")
-        print(colorize(f"Clave Base64: {encoded_key}", "93;1"))
+        print(colorize(f"Base64 key: {encoded_key}", "93;1"))
     except (OSError, TypeError, ValueError) as exc:
         append_log(logfile, f"Error resolviendo la clave: {exc}")
         parser.error(str(exc))
@@ -743,14 +923,31 @@ def main(argv: list[str] | None = None) -> int:
     successful = 0
     total = len(resources)
     operation_started = time.monotonic()
+    processed_bytes = 0
+    failed_bytes = 0
+    display = ProgressDisplay(
+        identified=len(files), selected=total, total_bytes=total_bytes,
+        encoded_key=encoded_key, operation=operation, target=target,
+        logfile=logfile,
+    )
+    append_log(logfile, "DASHBOARD_VERSION: 1")
+    append_log(logfile, "DASHBOARD_ACRONYMS: PROC=processed, SEL=selected, ID=identified, OK=success, ERR=errors, CUR=current, MB=decimal megabytes, AVG=average, ETA=estimated time remaining, EST=estimated, OP=operation, LOG=logfile, B64=Base64")
+    display.update(0, 0, 0, 0, 0, "—", None, 0.0, "STARTING")
 
     try:
         for file, destiny_file in zip(resources, destinations):
+            current_size = file_sizes.get(file)
+            display.update(
+                processed, successful, len(errors), processed_bytes,
+                failed_bytes, file.absolute(), current_size,
+                max(0.0, time.monotonic() - operation_started), "PROCESSING",
+            )
             file_started = time.monotonic()
             timestamp_start = _timestamp()
             append_log(logfile, "=" * 12)
             append_log(logfile, f"FILE_RECORD_START: PATH={file.absolute()}")
             append_log(logfile, f"OPERATION: {operation.upper()}")
+            append_log(logfile, f"FILE_SIZE_BYTES: {current_size if current_size is not None else 'UNAVAILABLE'}")
             source_path = file.absolute()
             destination_path = destiny_file.absolute()
             destination_status = "PENDING"
@@ -859,6 +1056,22 @@ def main(argv: list[str] | None = None) -> int:
             finally:
                 processed += 1
                 elapsed = max(0.0, time.monotonic() - file_started)
+                if status == "SUCCESS" and current_size is not None:
+                    processed_bytes += current_size
+                    file_processed_bytes = current_size
+                    file_failed_bytes = 0
+                elif status != "SUCCESS" and current_size is not None:
+                    failed_bytes += current_size
+                    file_processed_bytes = 0
+                    file_failed_bytes = current_size
+                else:
+                    file_processed_bytes = 0
+                    file_failed_bytes = 0
+                file_speed = file_processed_bytes / 1_000_000 / elapsed if elapsed > 0 else 0.0
+                append_log(logfile, f"FILE_BYTES_PROCESSED: {file_processed_bytes}")
+                append_log(logfile, f"FILE_BYTES_FAILED: {file_failed_bytes}")
+                append_log(logfile, f"FILE_DURATION_SECONDS: {elapsed:.9f}")
+                append_log(logfile, f"FILE_SPEED_MBPS: {file_speed:.9f}")
                 append_log(logfile, f"PATH: {source_path}")
                 append_log(logfile, f"SOURCE_PATH: {source_path}")
                 append_log(logfile, f"DESTINATION_PATH: {destination_path}")
@@ -875,29 +1088,68 @@ def main(argv: list[str] | None = None) -> int:
                 append_log(logfile, f"CONTENT_TRANSFORMED: {'content_transformed_in_place' in partial_effects}")
                 append_log(logfile, f"FILE_RECORD_END: PATH={source_path}")
                 append_log(logfile, "=" * 12)
-                print_progress(processed, total)
+                elapsed_total = max(0.0, time.monotonic() - operation_started)
+                pending_now = max(0, total_bytes - processed_bytes - failed_bytes)
+                average_now = elapsed_total / processed if processed else 0.0
+                eta_now = average_now * max(0, total - processed) if processed else 0.0
+                snapshot = {
+                    "processed": processed, "selected": total, "identified": len(files),
+                    "success": successful, "errors": len(errors),
+                    "processed_bytes": processed_bytes, "pending_bytes": pending_now,
+                    "failed_bytes": failed_bytes, "average_seconds_per_file": average_now,
+                    "elapsed_seconds": elapsed_total, "eta_seconds": eta_now,
+                    "estimated_total_seconds": elapsed_total + eta_now,
+                    "current_file": str(source_path), "status": status,
+                }
+                append_log(logfile, "PROGRESS_SNAPSHOT: " + json.dumps(snapshot, ensure_ascii=False, sort_keys=True))
+                display.update(
+                    processed, successful, len(errors), processed_bytes,
+                    failed_bytes, source_path, current_size, elapsed_total,
+                    "SUCCESS" if status == "SUCCESS" else "ERROR",
+                )
+    except KeyboardInterrupt:
+        elapsed_total = max(0.0, time.monotonic() - operation_started)
+        append_log(logfile, "OPERATION_STATUS: INTERRUPTED")
+        append_log(logfile, f"TOTAL_FILES_PROCESSED: {processed}")
+        append_log(logfile, f"TOTAL_SUCCESS: {successful}")
+        append_log(logfile, f"TOTAL_FAILED: {len(errors)}")
+        append_log(logfile, f"TOTAL_BYTES_PROCESSED: {processed_bytes}")
+        append_log(logfile, f"TOTAL_BYTES_FAILED: {failed_bytes}")
+        append_log(logfile, f"TOTAL_BYTES_PENDING: {max(0, total_bytes - processed_bytes - failed_bytes)}")
+        display.finish("INTERRUPTED")
+        raise
     finally:
         manager.close()
+        display.close()
 
     total_elapsed = max(0.0, time.monotonic() - operation_started)
     average_elapsed = total_elapsed / processed if processed else 0.0
+    average_speed = processed_bytes / 1_000_000 / total_elapsed if total_elapsed > 0 else 0.0
+    pending_bytes = max(0, total_bytes - processed_bytes - failed_bytes)
+    operation_status = "COMPLETED_WITH_ERRORS" if errors else "COMPLETED"
     _stage_end(logfile, processing_started)
+    append_log(logfile, f"OPERATION_STATUS: {operation_status}")
     append_log(logfile, f"TOTAL_FILES_PROCESSED: {processed}")
     append_log(logfile, f"TOTAL_SUCCESS: {successful}")
     append_log(logfile, f"TOTAL_FAILED: {len(errors)}")
-    append_log(logfile, f"Archivos procesados correctamente: {successful}")
-    append_log(logfile, f"Errores: {len(errors)}")
+    append_log(logfile, f"TOTAL_BYTES_SELECTED: {total_bytes}")
+    append_log(logfile, f"TOTAL_BYTES_PROCESSED: {processed_bytes}")
+    append_log(logfile, f"TOTAL_BYTES_PENDING: {pending_bytes}")
+    append_log(logfile, f"TOTAL_BYTES_FAILED: {failed_bytes}")
+    append_log(logfile, f"TOTAL_MB_SELECTED: {total_bytes / 1_000_000:.6f}")
+    append_log(logfile, f"TOTAL_MB_PROCESSED: {processed_bytes / 1_000_000:.6f}")
+    append_log(logfile, f"TOTAL_MB_PENDING: {pending_bytes / 1_000_000:.6f}")
+    append_log(logfile, f"TOTAL_MB_FAILED: {failed_bytes / 1_000_000:.6f}")
+    append_log(logfile, f"FILES_WITH_UNKNOWN_SIZE: {unknown_size_files}")
+    append_log(logfile, f"AVERAGE_SPEED_MBPS: {average_speed:.9f}")
+    append_log(logfile, "ETA_SECONDS: 0")
+    append_log(logfile, f"ESTIMATED_TOTAL_SECONDS: {total_elapsed:.9f}")
     append_log(logfile, f"TOTAL_TIME: {total_elapsed:.9f}")
     append_log(logfile, f"AVERAGE_TIME: {average_elapsed:.9f}")
     append_log(logfile, f"TOTAL_TIME_SECONDS: {total_elapsed:.9f}")
     append_log(logfile, f"AVERAGE_TIME_SECONDS: {average_elapsed:.9f}")
     append_log(logfile, f"Fin de operación: {_timestamp()}")
     append_log(logfile, "=" * 10)
-
-    print(colorize(f"Archivos procesados: {successful}/{total}", "92" if successful == total else "93"))
-    print(colorize(f"Errores: {len(errors)}", "91" if errors else "92"))
-
+    display.elapsed = total_elapsed
+    display.finish(operation_status)
     return 1 if errors else 0
-
-if __name__ == "__main__":
-    raise SystemExit(main())
