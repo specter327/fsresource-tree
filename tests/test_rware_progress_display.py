@@ -111,3 +111,39 @@ def test_dashboard_rows_fit_current_terminal_width(monkeypatch, tmp_path):
 
     assert rows
     assert all(rware._visible_width(row) == 72 for row in rows)
+
+def test_tty_dashboard_clears_viewport_when_terminal_geometry_changes(monkeypatch, tmp_path):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    geometry = {"columns": 90, "lines": 30}
+    monkeypatch.setattr(
+        rware.shutil,
+        "get_terminal_size",
+        lambda fallback: SimpleNamespace(**geometry),
+    )
+    stream = TTYBuffer()
+    display = rware.ProgressDisplay(
+        identified=4,
+        selected=2,
+        total_bytes=2048,
+        encoded_key="dGVzdC1rZXk=",
+        operation="encrypt",
+        target=tmp_path,
+        logfile=tmp_path / "rware.log",
+        stream=stream,
+    )
+
+    display.update(1, 1, 0, 1024, 0, tmp_path / "one.txt", 1024, 1.0)
+    geometry.update(columns=48, lines=14)
+    display.update(2, 2, 0, 2048, 0, tmp_path / "two.txt", 1024, 2.0)
+    output = stream.getvalue()
+
+    assert "\\x1b[2J\\x1b[H" in output
+    assert display._last_terminal_size == (48, 14)
+    assert display._last_line_count == 17
+    assert "\\x1b[97;44;1m" in output
+    assert "\\x1b[32;1m" in output
+    assert "\\x1b[31;1m" in output
+
+    display.close()
+
