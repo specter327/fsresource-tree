@@ -68,6 +68,7 @@ def _exclusive_file_lock(
     *,
     target: Path,
     operation: str,
+    partial_effects: list[str] | None = None,
 ):
     """Adquiere un bloqueo exclusivo entre procesos."""
 
@@ -219,6 +220,7 @@ def _exclusive_file_lock(
                     source=target,
                     errno=cleanup_error.errno,
                     cleanup_error=cleanup_error,
+                    partial_effects=tuple(partial_effects or ()),
                 ) from cleanup_error
 
 
@@ -337,10 +339,13 @@ class Manager:
         ).hexdigest()
         lock_path = lock_dir / f"{lock_id}.lock"
 
+        operation_effects = []
+
         with _exclusive_file_lock(
             lock_path,
             target=target,
             operation=operation,
+            partial_effects=operation_effects,
         ):
             try:
                 info = target.lstat()
@@ -540,6 +545,7 @@ class Manager:
                 try:
                     os.replace(transformed_path, target)
                     original_replaced = True
+                    operation_effects.append("original_replaced")
                 except OSError as exc:
                     raise ReplaceError(
                         f"No se pudo sustituir el archivo original: {exc}",
