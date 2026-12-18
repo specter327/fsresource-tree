@@ -1203,3 +1203,7 @@ def main(argv: list[str] | None = None) -> int:
     display.elapsed = total_elapsed
     display.finish(operation_status)
     return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
