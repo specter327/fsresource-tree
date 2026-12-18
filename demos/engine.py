@@ -189,20 +189,24 @@ class AssuranceEngine:
             if not stat.S_ISREG(info.st_mode):
                 continue
 
-            if operation is self.OPERATIONS.ENCRYPT:
-                if candidate.name.endswith(self.encrypted_extension):
-                    continue
-                destination = candidate.with_name(
-                    candidate.name + self.encrypted_extension
-                )
-            else:
-                if not candidate.name.endswith(self.encrypted_extension):
-                    continue
-                destination = candidate.with_name(
-                    candidate.name[:-len(self.encrypted_extension)]
-                )
+            try:
+                if operation is self.OPERATIONS.ENCRYPT:
+                    if candidate.name.endswith(self.encrypted_extension):
+                        continue
+                    destination = candidate.with_name(
+                        candidate.name + self.encrypted_extension
+                    )
+                else:
+                    if not candidate.name.endswith(self.encrypted_extension):
+                        continue
+                    destination_name = candidate.name[:-len(self.encrypted_extension)]
+                    if not destination_name:
+                        continue
+                    destination = candidate.with_name(destination_name)
 
-            if os.path.lexists(destination):
+                if os.path.lexists(destination):
+                    continue
+            except (OSError, ValueError):
                 continue
 
             selected.append(source)
