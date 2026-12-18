@@ -343,6 +343,7 @@ class AssuranceEngine:
                     duration=max(0.0, time.monotonic() - started),
                     error_type="DestinationExistsError",
                     error_message="destination already exists",
+                    bytes_skipped=size,
                 )
 
             before_hash = AssuranceEngine._sha256_file(source_path)
@@ -403,6 +404,7 @@ class AssuranceEngine:
                 error_type=type(exc).__name__,
                 error_message=message,
                 partial_effects=tuple(partial_effects),
+                bytes_failed=size,
             )
 
     @staticmethod
@@ -463,7 +465,17 @@ class AssuranceEngine:
         # link() creates the destination atomically and fails with EEXIST.
         # If hard links are unavailable, fail closed rather than overwrite.
         os.link(source, destination, follow_symlinks=False)
-        os.unlink(source)
+        try:
+            os.unlink(source)
+        except OSError as exc:
+            try:
+                os.unlink(destination)
+            except OSError as cleanup_error:
+                if hasattr(exc, "add_note"):
+                    exc.add_note(
+                        f"También falló la retirada del destino temporal: {cleanup_error!r}"
+                    )
+            raise
 
     def _record_result(
         self,
@@ -478,16 +490,18 @@ class AssuranceEngine:
             stats.processed_bytes += result.bytes_processed
         elif result.status == "skipped":
             stats.skipped_files += 1
+            stats.skipped_bytes += result.bytes_skipped
         else:
             stats.failed_files += 1
-            stats.failed_bytes += result.bytes_processed or self._safe_size(
-                result.source
-            )
+            stats.failed_bytes += result.bytes_failed
 
         stats.elapsed_time = max(0.0, time.monotonic() - operation_started)
         stats.pending_bytes = max(
             0,
-            stats.total_bytes - stats.processed_bytes - stats.failed_bytes,
+            stats.total_bytes
+            - stats.processed_bytes
+            - stats.failed_bytes
+            - stats.skipped_bytes,
         )
         stats.average_speed_mbps = (
             stats.processed_bytes / 1_000_000 / stats.elapsed_time
@@ -588,6 +602,8 @@ class FileOperationResult:
     status: str
     bytes_processed: int
     duration: float
+    bytes_failed: int = 0
+    bytes_skipped: int = 0
     sha256_before: str | None = None
     sha256_after: str | None = None
     error_type: str | None = None
@@ -609,6 +625,7 @@ class EngineStatistics:
     total_bytes: int = 0
     processed_bytes: int = 0
     failed_bytes: int = 0
+    skipped_bytes: int = 0
     pending_bytes: int = 0
     elapsed_time: float = 0.0
     average_speed_mbps: float = 0.0
