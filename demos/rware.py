@@ -385,6 +385,30 @@ def describe_operation_error(exc: Exception) -> str:
     return " | ".join(fields)
 
 
+def evaluate_operation_requirements(source: dict[str, dict[str, typing.Any]], parent: dict[str, dict[str, typing.Any]]) -> tuple[str, dict[str, str]]:
+    """Interpret the minimum observed access requirements for in-place transformation."""
+    requirements = {
+        "source_readable": source["readable"],
+        "parent_writable": parent["writable"],
+        "parent_executable": parent["executable"],
+    }
+    assessment = {}
+    for name, observation in requirements.items():
+        if observation["status"] != "available":
+            assessment[name] = "unknown"
+        elif observation["value"] is True:
+            assessment[name] = "available"
+        else:
+            assessment[name] = "denied"
+    if "denied" in assessment.values():
+        overall = "blocked"
+    elif all(value == "available" for value in assessment.values()):
+        overall = "ready"
+    else:
+        overall = "indeterminate"
+    return overall, assessment
+
+
 def log_access_observations(logfile: Path | None, resource_path: Path, observations: dict[str, dict[str, typing.Any]]) -> None:
     """Write advisory access observations for one resource."""
     for name, observation in observations.items():
@@ -495,6 +519,15 @@ def main(argv: list[str] | None = None) -> int:
                     parent_access = inspect_resource_access(file.parent)
                     log_access_observations(logfile, file, source_access)
                     log_access_observations(logfile, file.parent, parent_access)
+                    readiness, requirements = evaluate_operation_requirements(
+                        source_access, parent_access
+                    )
+                    append_log(
+                        logfile,
+                        f"Evaluación de requisitos mínimos: estado={readiness} | "
+                        f"requisitos={requirements!r} | recurso={file} | "
+                        "observaciones_no_predictivas=True",
+                    )
                 except Exception as inspection_error:
                     append_log(logfile, "Error observando capacidades del filesystem: "
                         f"recurso={file} | {describe_operation_error(inspection_error)}")
