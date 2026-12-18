@@ -1,7 +1,7 @@
 import asyncio
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import pytest
 
@@ -124,7 +124,7 @@ def test_browse_lists_only_child_directories(tmp_path):
     (tmp_path / "Beta").mkdir()
     (tmp_path / "document.txt").write_text("not a directory", encoding="utf-8")
 
-    status, body = _request("GET", f"/api/browse?path={tmp_path}")
+    status, body = _request("GET", f"/api/browse?path={quote(str(tmp_path), safe=\"/\")}")
 
     payload = json.loads(body)
     assert status == 200
@@ -135,7 +135,7 @@ def test_browse_lists_only_child_directories(tmp_path):
 
 def test_browse_rejects_nonexistent_path(tmp_path):
     missing = tmp_path / "missing"
-    status, body = _request("GET", f"/api/browse?path={missing}")
+    status, body = _request("GET", f"/api/browse?path={quote(str(missing), safe=\"/\")}")
 
     assert status == 400
     assert "Invalid directory" in json.loads(body)["detail"]
@@ -145,7 +145,7 @@ def test_browse_rejects_file_path(tmp_path):
     file_path = tmp_path / "file.txt"
     file_path.write_text("data", encoding="utf-8")
 
-    status, body = _request("GET", f"/api/browse?path={file_path}")
+    status, body = _request("GET", f"/api/browse?path={quote(str(file_path), safe=\"/\")}")
 
     assert status == 400
     assert json.loads(body)["detail"] == "The selected path is not a directory"
@@ -184,6 +184,32 @@ def test_start_validates_request_shape():
 
     assert status == 422
     assert "Target must be a non-empty string" in json.loads(body)["detail"]
+
+
+
+def test_start_rejects_empty_or_malformed_json_body():
+    status, body = _request("POST", "/api/start")
+
+    assert status == 400
+    assert json.loads(body)["detail"] == "Request body must be valid JSON"
+
+
+def test_start_rejects_concurrent_operation(monkeypatch, tmp_path):
+    class RunningThread:
+        def is_alive(self):
+            return True
+
+    monkeypatch.setattr(web, "_WORKER", RunningThread())
+    monkeypatch.setattr(web.rware, "resolve_target", lambda value: Path(value).resolve())
+
+    status, body = _request(
+        "POST",
+        "/api/start",
+        body={"target": str(tmp_path), "operation": "encrypt"},
+    )
+
+    assert status == 409
+    assert json.loads(body)["detail"] == "An operation is already running"
 
 
 def test_start_accepts_valid_request_without_running_encryption(monkeypatch, tmp_path):
