@@ -1,16 +1,18 @@
-"""Local FastAPI/Uvicorn WebGUI for the existing RWARE operation engine."""
+"""Local Starlette/Uvicorn WebGUI for the existing RWARE operation engine."""
 
 from __future__ import annotations
 
 import secrets
 import socket
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, Field
+from starlette.applications import Starlette
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import HTMLResponse, JSONResponse
 import uvicorn
 
 try:
@@ -42,11 +44,12 @@ _TOKEN = secrets.token_urlsafe(32)
 _WORKER: threading.Thread | None = None
 
 
-class StartRequest(BaseModel):
-    target: str = Field(min_length=1, max_length=4096)
-    operation: str = Field(min_length=1, max_length=16)
-    logfile: str | None = Field(default=None, max_length=4096)
-    key: str | None = Field(default=None, max_length=512)
+@dataclass(frozen=True)
+class StartRequest:
+    target: str
+    operation: str
+    logfile: str | None = None
+    key: str | None = None
 
 
 def _snapshot() -> dict[str, Any]:
@@ -118,12 +121,7 @@ def _run_operation(request: StartRequest) -> None:
                 _STATE["status"] = "STOPPED"
 
 
-app = FastAPI(
-    title="RWARE WebGUI",
-    docs_url=None,
-    redoc_url=None,
-    openapi_url=None,
-)
+app = Starlette(debug=False)
 
 
 @app.middleware("http")
@@ -136,13 +134,14 @@ async def local_only(request: Request, call_next):
     return await call_next(request)
 
 
-@app.get("/", response_class=HTMLResponse)
-async def index() -> str:
-    return _PAGE.replace("__TOKEN__", _TOKEN)
+async def index(request: Request) -> HTMLResponse:
+    return HTMLResponse(_PAGE.replace("__TOKEN__", _TOKEN))
 
 
-@app.get("/api/browse")
-async def browse(path: str | None = Query(default=None, max_length=4096)) -> dict[str, Any]:
+async def browse(request: Request) -> JSONResponse:
+    path = request.query_params.get("path")
+    if path is not None and len(path) > 4096:
+        raise HTTPException(status_code=400, detail="Path exceeds 4096 characters")
     candidate = Path(path).expanduser() if path else Path.home()
     try:
         directory = candidate.resolve(strict=True)
@@ -162,29 +161,51 @@ async def browse(path: str | None = Query(default=None, max_length=4096)) -> dic
         entries.sort(key=lambda item: item["name"].casefold())
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail="Permission denied") from exc
-    return {
+    return JSONResponse({
         "path": str(directory),
         "parent": str(directory.parent) if directory.parent != directory else None,
         "directories": entries,
-    }
+    })
 
 
-@app.get("/api/status")
-async def status() -> dict[str, Any]:
-    return _snapshot()
+async def status(request: Request) -> JSONResponse:
+    return JSONResponse(_snapshot())
 
 
-@app.post("/api/start")
-async def start(request: StartRequest) -> dict[str, str]:
+async def start(request: Request) -> JSONResponse:
     global _WORKER
-    target = request.target.strip()
+    try:
+        payload = await request.json()
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Request body must be valid JSON") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Request body must be a JSON object")
+    target_value = payload.get("target")
+    operation_value = payload.get("operation")
+    logfile_value = payload.get("logfile")
+    key_value = payload.get("key")
+    if not isinstance(target_value, str) or not target_value.strip() or len(target_value) > 4096:
+        raise HTTPException(status_code=422, detail="Target must be a non-empty string of at most 4096 characters")
+    if not isinstance(operation_value, str) or not operation_value or len(operation_value) > 16:
+        raise HTTPException(status_code=422, detail="Operation must be a string of at most 16 characters")
+    if logfile_value is not None and (not isinstance(logfile_value, str) or len(logfile_value) > 4096):
+        raise HTTPException(status_code=422, detail="Logfile must be null or a string of at most 4096 characters")
+    if key_value is not None and (not isinstance(key_value, str) or len(key_value) > 512):
+        raise HTTPException(status_code=422, detail="Key must be null or a string of at most 512 characters")
+    request_data = StartRequest(
+        target=target_value.strip(),
+        operation=operation_value,
+        logfile=logfile_value,
+        key=key_value,
+    )
+    target = request_data.target
     try:
         resolved = rware.resolve_target(target)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if request.operation not in {"encrypt", "decrypt"}:
+    if request_data.operation not in {"encrypt", "decrypt"}:
         raise HTTPException(status_code=400, detail="Operation must be encrypt or decrypt")
-    if request.operation == "decrypt" and not request.key:
+    if request_data.operation == "decrypt" and not request_data.key:
         raise HTTPException(status_code=400, detail="A Base64 key is required for decryption")
     with _STATE_LOCK:
         if _WORKER is not None and _WORKER.is_alive():
@@ -203,20 +224,26 @@ async def start(request: StartRequest) -> dict[str, str]:
             "current_file_size": None,
             "elapsed_seconds": 0.0,
             "total_bytes": 0,
-            "operation": request.operation,
+            "operation": request_data.operation,
             "target": str(resolved),
-            "logfile": request.logfile,
+            "logfile": request_data.logfile,
             "exit_code": None,
             "error": None,
         })
         _WORKER = threading.Thread(
             target=_run_operation,
-            args=(StartRequest(target=str(resolved), operation=request.operation, logfile=request.logfile, key=request.key),),
+            args=(StartRequest(target=str(resolved), operation=request_data.operation, logfile=request_data.logfile, key=request_data.key),),
             name="rware-web-operation",
             daemon=True,
         )
         _WORKER.start()
-    return {"status": "STARTING"}
+    return JSONResponse({"status": "STARTING"})
+
+
+app.add_route("/", index, methods=["GET"])
+app.add_route("/api/browse", browse, methods=["GET"])
+app.add_route("/api/status", status, methods=["GET"])
+app.add_route("/api/start", start, methods=["POST"])
 
 
 _PAGE = r"""<!doctype html>
