@@ -97,6 +97,44 @@ def test_encrypt_excludes_managed_key_files(tmp_path, monkeypatch):
     assert destinations == [tmp_path / "document.txt.fscrypt"]
 
 
+
+def test_encrypt_skips_only_candidates_with_existing_destinations(tmp_path, monkeypatch):
+    monkeypatch.setattr(rware, "is_managed_key", lambda file: False)
+    collision = tmp_path / "existing.txt"
+    collision_destination = tmp_path / "existing.txt.fscrypt"
+    available = tmp_path / "new.txt"
+    collision.write_text("source", encoding="utf-8")
+    collision_destination.write_text("preserve", encoding="utf-8")
+    available.write_text("new", encoding="utf-8")
+
+    resources, destinations = rware.select_resources(
+        [collision, available], "encrypt"
+    )
+
+    assert resources == [available]
+    assert destinations == [tmp_path / "new.txt.fscrypt"]
+    assert collision.read_text(encoding="utf-8") == "source"
+    assert collision_destination.read_text(encoding="utf-8") == "preserve"
+
+
+def test_decrypt_skips_only_candidates_with_existing_destinations(tmp_path):
+    collision = tmp_path / "existing.txt.fscrypt"
+    collision_destination = tmp_path / "existing.txt"
+    available = tmp_path / "new.txt.fscrypt"
+    collision.write_text("encrypted", encoding="utf-8")
+    collision_destination.write_text("preserve", encoding="utf-8")
+    available.write_text("encrypted", encoding="utf-8")
+
+    resources, destinations = rware.select_resources(
+        [collision, available], "decrypt"
+    )
+
+    assert resources == [available]
+    assert destinations == [tmp_path / "new.txt"]
+    assert collision.read_text(encoding="utf-8") == "encrypted"
+    assert collision_destination.read_text(encoding="utf-8") == "preserve"
+
+
 def test_select_resources_rejects_unknown_operation(tmp_path):
     with pytest.raises(ValueError, match="operación no válida"):
         rware.select_resources([tmp_path / "document.txt"], "unknown")
