@@ -593,6 +593,8 @@ def main(argv: list[str] | None = None) -> int:
 
     append_log(logfile, f"OPERATION: {operation.upper()}")
     append_log(logfile, f"TARGET: {target}")
+    append_log(logfile, f"Directorio objetivo: {target}")
+    append_log(logfile, f"Operación: {operation}")
     append_log(logfile, f"LOGFILE: {logfile if logfile is not None else 'DISABLED'}")
 
     exploration_started = _stage_start(logfile, "EXPLORATION")
@@ -631,6 +633,7 @@ def main(argv: list[str] | None = None) -> int:
     append_log(logfile, f"TOTAL_FILES_SELECTED: {len(resources)}")
     for file in resources:
         append_log(logfile, f"SELECTED: PATH={file} | TYPE=FILE")
+        append_log(logfile, f"Archivo seleccionado: {file}")
     _stage_end(logfile, selection_started)
 
     if not resources:
@@ -659,6 +662,7 @@ def main(argv: list[str] | None = None) -> int:
             key_path = store_generated_key(encoded_key)
             append_log(logfile, f"Clave generada y almacenada en: {key_path}")
         append_log(logfile, f"KEY: {encoded_key}")
+        append_log(logfile, f"Clave Base64: {encoded_key}")
         print(colorize(f"Clave Base64: {encoded_key}", "93;1"))
     except (OSError, TypeError, ValueError) as exc:
         append_log(logfile, f"Error resolviendo la clave: {exc}")
@@ -718,6 +722,11 @@ def main(argv: list[str] | None = None) -> int:
                     logfile,
                     f"HASH_ORIGINAL: {source_hash} | PATH={source_path}",
                 )
+                append_log(
+                    logfile,
+                    f"SHA-256 antes del {'cifrado' if operation == 'encrypt' else 'descifrado'}: "
+                    f"{source_hash} | Archivo: {file}",
+                )
                 if operation == "encrypt":
                     manager.file.encrypt(file)
                 else:
@@ -727,6 +736,11 @@ def main(argv: list[str] | None = None) -> int:
                 append_log(
                     logfile,
                     f"HASH_FINAL: {final_hash} | PATH={source_path}",
+                )
+                append_log(
+                    logfile,
+                    f"SHA-256 después del {'cifrado' if operation == 'encrypt' else 'descifrado'}: "
+                    f"{final_hash} | Archivo: {destiny_file}",
                 )
                 partial_effects = ("content_transformed_in_place",)
 
@@ -786,6 +800,8 @@ def main(argv: list[str] | None = None) -> int:
     append_log(logfile, f"TOTAL_FILES_PROCESSED: {processed}")
     append_log(logfile, f"TOTAL_SUCCESS: {successful}")
     append_log(logfile, f"TOTAL_FAILED: {len(errors)}")
+    append_log(logfile, f"Archivos procesados correctamente: {successful}")
+    append_log(logfile, f"Errores: {len(errors)}")
     append_log(logfile, f"TOTAL_TIME_SECONDS: {total_elapsed:.9f}")
     append_log(logfile, f"AVERAGE_TIME_SECONDS: {average_elapsed:.9f}")
     append_log(logfile, f"Fin de operación: {_timestamp()}")
