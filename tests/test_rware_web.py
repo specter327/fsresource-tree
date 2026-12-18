@@ -205,7 +205,7 @@ def test_start_rejects_concurrent_operation(monkeypatch, tmp_path):
             return True
 
     monkeypatch.setattr(web, "_WORKER", RunningThread())
-    monkeypatch.setattr(web.rware, "resolve_target", lambda value: Path(value).resolve())
+    monkeypatch.setattr(web, "resolve_target", lambda value: Path(value).resolve())
 
     status, body = _request(
         "POST",
@@ -233,7 +233,7 @@ def test_start_accepts_valid_request_without_running_encryption(monkeypatch, tmp
             self.started = True
 
     monkeypatch.setattr(web.threading, "Thread", FakeThread)
-    monkeypatch.setattr(web.rware, "resolve_target", lambda value: Path(value).resolve())
+    monkeypatch.setattr(web, "resolve_target", lambda value: Path(value).resolve())
 
     status, body = _request(
         "POST",
@@ -272,7 +272,7 @@ def test_start_generates_default_logfile_in_selected_directory(monkeypatch, tmp_
     target = tmp_path / "target"
     target.mkdir()
     monkeypatch.setattr(web.threading, "Thread", FakeThread)
-    monkeypatch.setattr(web.rware, "resolve_target", lambda value: Path(value).resolve())
+    monkeypatch.setattr(web, "resolve_target", lambda value: Path(value).resolve())
 
     status, body = _request(
         "POST",
@@ -391,7 +391,7 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
         ))
         return 0
 
-    monkeypatch.setattr(web.rware, "run_operation", fake_main)
+    monkeypatch.setattr(web, "run_operation", fake_main)
     web._run_operation(web.StartRequest(
         target=str(tmp_path),
         operation="encrypt",
