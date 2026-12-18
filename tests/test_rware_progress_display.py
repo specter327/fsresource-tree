@@ -53,8 +53,8 @@ def test_tty_dashboard_redraws_in_place_and_restores_cursor(monkeypatch, tmp_pat
     monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.setenv("TERM", "xterm-256color")
     monkeypatch.setattr(
-        rware.shutil,
-        "get_terminal_size",
+        rware,
+        "_get_terminal_size",
         lambda fallback: SimpleNamespace(columns=90, lines=30),
     )
     stream = TTYBuffer()
@@ -94,8 +94,8 @@ def test_tty_dashboard_redraws_in_place_and_restores_cursor(monkeypatch, tmp_pat
 
 def test_dashboard_rows_fit_current_terminal_width(monkeypatch, tmp_path):
     monkeypatch.setattr(
-        rware.shutil,
-        "get_terminal_size",
+        rware,
+        "_get_terminal_size",
         lambda fallback: SimpleNamespace(columns=72, lines=24),
     )
     display = rware.ProgressDisplay(
@@ -118,8 +118,8 @@ def test_tty_dashboard_clears_viewport_when_terminal_geometry_changes(monkeypatc
     monkeypatch.setenv("TERM", "xterm-256color")
     geometry = {"columns": 90, "lines": 30}
     monkeypatch.setattr(
-        rware.shutil,
-        "get_terminal_size",
+        rware,
+        "_get_terminal_size",
         lambda fallback: SimpleNamespace(**geometry),
     )
     stream = TTYBuffer()
@@ -159,3 +159,15 @@ def test_web_flag_is_parsed_without_changing_cli_defaults():
     assert arguments.operation is None
     assert arguments.logfile is None
     assert arguments.key is None
+
+def test_terminal_geometry_patch_does_not_mutate_shared_shutil(monkeypatch):
+    original = rware.shutil.get_terminal_size
+    monkeypatch.setattr(
+        rware,
+        "_get_terminal_size",
+        lambda fallback=(80, 24): SimpleNamespace(columns=72, lines=24),
+    )
+
+    assert rware._get_terminal_size().columns == 72
+    assert rware.shutil.get_terminal_size is original
+
