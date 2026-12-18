@@ -297,7 +297,7 @@ class AssuranceEngine:
                         source=source,
                         destination=destination,
                         timestamp=time.monotonic(),
-                        result=result,
+                        result=replace(result),
                         statistics=self._statistics_snapshot(),
                     )
                 )
@@ -649,7 +649,10 @@ class AssuranceEngine:
             return False
 
     def _statistics_snapshot(self) -> "EngineStatistics":
-        return replace(self.statistics, results=list(self.statistics.results))
+        return replace(
+            self.statistics,
+            results=[replace(result) for result in self.statistics.results],
+        )
 
     def _notify_event(self, event: "EngineEvent") -> None:
         for callback in tuple(self._event_listeners):
