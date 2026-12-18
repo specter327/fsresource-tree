@@ -179,3 +179,70 @@ def test_explore_target_details_preserves_scan_result(tmp_path):
     assert scan_result.examined_count >= 2
     assert scan_result.completed is True
     assert any(isinstance(item, type(root.children[0])) for item in scan_result.discovered)
+
+
+
+def test_selection_log_records_selected_excluded_and_logfile_reasons(tmp_path):
+    plain = tmp_path / "plain.txt"
+    marked = tmp_path / "marked.txt.fscrypt"
+    logfile = tmp_path / "rware.log"
+    for path in (plain, marked, logfile):
+        path.write_text("x", encoding="utf-8")
+
+    candidates = [path for path in (plain, marked, logfile) if not rware.is_log_file(path, logfile)]
+    resources, destinations = rware.select_resources(candidates, "encrypt")
+    rware.log_selection_result(
+        logfile, [plain, marked, logfile], resources, destinations,
+        "encrypt", logfile,
+    )
+
+    output = logfile.read_text(encoding="utf-8")
+    assert f"PATH={plain} | TYPE=FILE | DECISION=SELECTED | REASON=eligible" in output
+    assert f"PATH={marked} | TYPE=FILE | DECISION=EXCLUDED | REASON=existing_encryption_marker" in output
+    assert f"PATH={logfile} | TYPE=FILE | DECISION=EXCLUDED | REASON=operation_logfile" in output
+    assert "TOTAL_FILES_IDENTIFIED: 3" in output
+    assert "TOTAL_FILES_SELECTED: 1" in output
+    assert "TOTAL_FILES_EXCLUDED: 2" in output
+
+
+def test_exception_payload_preserves_structured_context_and_cause(tmp_path):
+    source = tmp_path / "source.bin"
+    destination = tmp_path / "destination.bin"
+    cause = PermissionError(13, "permission denied", str(source))
+    error = crypt_stream.OperationError(
+        "transformation failed",
+        operation="encrypt",
+        stage="read_source",
+        path=source,
+        source=source,
+        destination=destination,
+        errno=13,
+        partial_effects=("temporary_created",),
+        cleanup_error=OSError(5, "cleanup failed"),
+    )
+    error.__cause__ = cause
+
+    payload = rware._exception_payload(error)
+
+    assert payload["type"] == "OperationError"
+    assert payload["operation"] == "encrypt"
+    assert payload["stage"] == "read_source"
+    assert payload["path"] == str(source)
+    assert payload["source"] == str(source)
+    assert payload["destination"] == str(destination)
+    assert payload["errno"] == 13
+    assert payload["partial_effects"] == ["temporary_created"]
+    assert payload["cleanup_error"]["type"] == "OSError"
+    assert payload["cause"]["type"] == "PermissionError"
+
+
+def test_stage_end_logs_duration_field(tmp_path):
+    logfile = tmp_path / "stage.log"
+    started = rware._stage_start(logfile, "EXPLORATION")
+    rware._stage_end(logfile, started)
+
+    output = logfile.read_text(encoding="utf-8")
+    assert "STAGE: EXPLORATION" in output
+    assert "TIMESTAMP_START: " in output
+    assert "TIMESTAMP_END: " in output
+    assert "DURATION: " in output
