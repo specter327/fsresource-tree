@@ -189,9 +189,6 @@ def explore_target_details(directory: Path):
                     files.append(current_path / child.filename())
 
         return files, directories, scan_result, resource
-    except BaseException:
-        resource.close_provider()
-        raise
     finally:
         # ScanResult retains immutable diagnostic data and model references;
         # the provider is no longer needed after discovery has completed.
