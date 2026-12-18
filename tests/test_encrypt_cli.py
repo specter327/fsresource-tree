@@ -214,7 +214,7 @@ def test_main_uses_target_and_operation_arguments_without_prompting(
         "--target", str(tmp_path),
         "--operation", "encrypt",
     ]) == 0
-    assert capsys.readouterr().out == "Archivos procesados: 0\nErrores: 0\n"
+    assert capsys.readouterr().out == "RWARE COMPLETED: PROC 0/0 | OK 0 | ERR 0 | DATA 0.00 MB\n"
 
 
 def test_main_encrypts_and_decrypts_using_generated_base64_key(
