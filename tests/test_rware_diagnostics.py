@@ -40,15 +40,24 @@ def test_inspect_resource_access_reports_file_and_parent_observations(tmp_path):
     source = tmp_path / "document.txt"
     source.write_text("payload", encoding="utf-8")
 
+    capability_root = resource_from_path(tmp_path)
+    try:
+        access_supported = (
+            "access" in capability_root._require_provider().capabilities.operations
+        )
+    finally:
+        capability_root.close_provider()
+
+    expected_access_status = "available" if access_supported else "unsupported"
     file_observations = rware.inspect_resource_access(source)
     parent_observations = rware.inspect_resource_access(tmp_path)
 
     assert file_observations["existence"]["status"] == "available"
     assert file_observations["existence"]["value"] is True
-    assert file_observations["readable"]["status"] == "available"
+    assert file_observations["readable"]["status"] == expected_access_status
     assert parent_observations["existence"]["status"] == "available"
-    assert parent_observations["writable"]["status"] == "available"
-    assert parent_observations["executable"]["status"] == "available"
+    assert parent_observations["writable"]["status"] == expected_access_status
+    assert parent_observations["executable"]["status"] == expected_access_status
 
 
 def test_log_access_observations_writes_status_and_timestamp(tmp_path):
