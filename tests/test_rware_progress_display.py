@@ -77,7 +77,7 @@ def test_tty_dashboard_redraws_in_place_and_restores_cursor(monkeypatch, tmp_pat
 
     output = stream.getvalue()
     assert "\x1b[?25l" in output
-    assert "\x1b[16A" in output
+    assert "\x1b[17A" in output
     assert "\x1b[?25h" in output
     assert output.count("\x1b[?25l") == 1
     assert "\x1b[33;1m" in first_render
@@ -85,6 +85,7 @@ def test_tty_dashboard_redraws_in_place_and_restores_cursor(monkeypatch, tmp_pat
     assert "CUR FILE" in output
     assert "KEY (B64)" in output
     assert "OP: DECRYPT" in output
+    assert "TARGET:" in output
     assert "ETA: 00:01:00" in first_render
     assert "EST TOTAL: 00:02:00" in first_render
     assert not display._cursor_hidden
