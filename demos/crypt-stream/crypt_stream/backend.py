@@ -289,17 +289,27 @@ class SecretStreamBackend:
         if isinstance(primary_error, OperationError):
             if primary_error.cleanup_error is None:
                 primary_error.cleanup_error = cleanup_error
-            for additional_error in cleanup_errors[1:]:
-                primary_error.add_note(
-                    f"También falló la limpieza: {additional_error!r}"
-                )
+            if len(cleanup_errors) > 1:
+                primary_error.cleanup_errors = tuple(cleanup_errors)
+            if hasattr(primary_error, "add_note"):
+                for additional_error in cleanup_errors[1:]:
+                    primary_error.add_note(
+                        f"También falló la limpieza: {additional_error!r}"
+                    )
             return
 
         if primary_error is not None:
-            for cleanup_exc in cleanup_errors:
-                primary_error.add_note(
-                    f"También falló la limpieza: {cleanup_exc!r}"
-                )
+            try:
+                primary_error.cleanup_error = cleanup_error
+                if len(cleanup_errors) > 1:
+                    primary_error.cleanup_errors = tuple(cleanup_errors)
+            except (AttributeError, TypeError):
+                pass
+            if hasattr(primary_error, "add_note"):
+                for cleanup_exc in cleanup_errors:
+                    primary_error.add_note(
+                        f"También falló la limpieza: {cleanup_exc!r}"
+                    )
             return
 
         raise CleanupError(
