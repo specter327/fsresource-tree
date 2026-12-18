@@ -33,6 +33,7 @@
 
 # Importacion de librerias
 import argparse
+import asyncio
 import datetime
 import hashlib
 import json
@@ -49,6 +50,11 @@ import uuid
 
 from fsresourcetree import Directory, File, resource_from_path
 import crypt_stream
+
+try:
+    from demos.engine import AssuranceEngine
+except ModuleNotFoundError:
+    from engine import AssuranceEngine
 
 # Definicion de constantes
 ENCRYPTED_EXTENSION = ".fscrypt"
