@@ -607,6 +607,35 @@ class ProgressDisplay:
             self.stream.flush()
             self._cursor_hidden = False
 
+
+def print_progress(
+    processed: int,
+    total: int,
+    stream: typing.TextIO | None = None,
+) -> None:
+    """Legacy single-line progress renderer retained for existing callers."""
+    stream = sys.stdout if stream is None else stream
+    percentage = (processed / total) * 100 if total else 100.0
+    width = 24
+    completed = round(width * processed / total) if total else width
+    bar = "█" * completed + "░" * (width - completed)
+    if terminal_supports_color(stream):
+        bar = colorize("█" * completed, progress_color(percentage), stream) + colorize(
+            "░" * (width - completed), "90", stream
+        )
+        label = colorize("Progress", "96;1", stream)
+        percentage_text = colorize(f"{percentage:6.2f}%", "1;97", stream)
+        count_text = colorize(f"{processed}/{total}", "90", stream)
+    else:
+        label = "Progress"
+        percentage_text = f"{percentage:6.2f}%"
+        count_text = f"{processed}/{total}"
+    stream.write(f"\r{label} [{bar}] {percentage_text} {count_text}")
+    if processed >= total:
+        stream.write("\n")
+    stream.flush()
+
+
 def select_resources(
     files: list[Path],
     operation: str,
