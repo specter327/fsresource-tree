@@ -254,22 +254,23 @@ class AssuranceEngine:
         )
         self._notify()
 
-        manager = crypt_stream.Manager(key=bytes(self._key))
-        semaphore = asyncio.Semaphore(self.max_concurrency)
-
-        async def process(source: str) -> None:
-            async with semaphore:
-                result = await asyncio.to_thread(
-                    self._process_one,
-                    manager,
-                    source,
-                    self._destinations[source],
-                    expected_operation,
-                    sizes[source],
-                )
-            self._record_result(result, started)
-
+        manager = None
         try:
+            manager = crypt_stream.Manager(key=bytes(self._key))
+            semaphore = asyncio.Semaphore(self.max_concurrency)
+
+            async def process(source: str) -> None:
+                async with semaphore:
+                    result = await asyncio.to_thread(
+                        self._process_one,
+                        manager,
+                        source,
+                        self._destinations[source],
+                        expected_operation,
+                        sizes[source],
+                    )
+                self._record_result(result, started)
+
             await asyncio.gather(
                 *(process(source) for source in self.selected_files)
             )
@@ -280,12 +281,14 @@ class AssuranceEngine:
                 0,
                 self.statistics.total_bytes
                 - self.statistics.processed_bytes
-                - self.statistics.failed_bytes,
+                - self.statistics.failed_bytes
+                - self.statistics.skipped_bytes,
             )
             self._notify()
             raise
         finally:
-            manager.close()
+            if manager is not None:
+                manager.close()
             self._running = False
 
         elapsed = max(0.0, time.monotonic() - started)
@@ -294,7 +297,8 @@ class AssuranceEngine:
             0,
             self.statistics.total_bytes
             - self.statistics.processed_bytes
-            - self.statistics.failed_bytes,
+            - self.statistics.failed_bytes
+            - self.statistics.skipped_bytes,
         )
         self.statistics.average_speed_mbps = (
             self.statistics.processed_bytes / 1_000_000 / elapsed
