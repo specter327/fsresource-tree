@@ -603,13 +603,15 @@ def main(argv: list[str] | None = None) -> int:
         _stage_end(logfile, exploration_started)
         parser.error(str(exc))
 
-    files = [file for file in files if not is_log_file(file, logfile)]
     log_scan_result(logfile, target, files, directories, scan_result)
     _stage_end(logfile, exploration_started)
 
     selection_started = _stage_start(logfile, "SELECTION")
+    selection_candidates = [
+        file for file in files if not is_log_file(file, logfile)
+    ]
     try:
-        resources, destinations = select_resources(files, operation)
+        resources, destinations = select_resources(selection_candidates, operation)
     except ValueError as exc:
         append_log(logfile, f"SELECTION_ERROR: {exc}")
         _stage_end(logfile, selection_started)
@@ -691,6 +693,12 @@ def main(argv: list[str] | None = None) -> int:
                     log_access_observations(logfile, file.parent, parent_access)
                     readiness, requirements = evaluate_operation_requirements(
                         source_access, parent_access
+                    )
+                    append_log(
+                        logfile,
+                        f"READ: {source_access['readable']!r} | "
+                        f"WRITE: {parent_access['writable']!r} | "
+                        f"EXECUTE: {parent_access['executable']!r} | PATH={file}",
                     )
                     append_log(
                         logfile,
