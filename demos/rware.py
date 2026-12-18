@@ -518,7 +518,13 @@ class ProgressDisplay:
     @staticmethod
     def _format_full_row(value: str, width: int) -> str:
         cell_width = max(1, width - 4)
-        value = _truncate_display(value, cell_width)
+        if ": " in value:
+            label, content = value.split(": ", 1)
+            prefix = f"{label}: "
+            available = max(1, cell_width - _visible_width(prefix))
+            value = prefix + _truncate_display(content, available)
+        else:
+            value = _truncate_display(value, cell_width)
         return f"| {value}{' ' * max(0, cell_width - _visible_width(value))} |"
 
     def _render(self) -> list[str]:
