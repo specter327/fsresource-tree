@@ -122,7 +122,7 @@ def _publish_engine_event(event) -> None:
             current_file_size=(
                 current_size
                 if current_size is not None
-                else getattr(event.result, "bytes_processed", None)
+                else getattr(getattr(event, "result", None), "bytes_processed", None)
             ),
             elapsed_seconds=stats.elapsed_time,
         )
