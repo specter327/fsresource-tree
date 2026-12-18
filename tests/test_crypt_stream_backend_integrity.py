@@ -36,7 +36,7 @@ def test_tampered_ciphertext_fails_authentication_without_publishing(tmp_path):
 def test_truncated_header_has_specific_error_and_context(tmp_path):
     source = tmp_path / "truncated-header.fscr"
     destination = tmp_path / "restored.bin"
-    source.write_bytes(b"FSCR\\x01short")
+    source.write_bytes(b"FSCR\x01short")
 
     with pytest.raises(TruncatedFileError) as captured:
         SecretStreamBackend().decrypt_file(source, destination, key.generate())
