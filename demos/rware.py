@@ -1173,6 +1173,8 @@ def main(argv: list[str] | None = None) -> int:
     append_log(logfile, f"TOTAL_FILES_PROCESSED: {processed}")
     append_log(logfile, f"TOTAL_SUCCESS: {successful}")
     append_log(logfile, f"TOTAL_FAILED: {len(errors)}")
+    append_log(logfile, f"Archivos procesados correctamente: {successful}")
+    append_log(logfile, f"Errores: {len(errors)}")
     append_log(logfile, f"TOTAL_BYTES_SELECTED: {total_bytes}")
     append_log(logfile, f"TOTAL_BYTES_PROCESSED: {processed_bytes}")
     append_log(logfile, f"TOTAL_BYTES_PENDING: {pending_bytes}")
