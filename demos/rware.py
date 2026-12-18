@@ -1402,8 +1402,6 @@ def main(argv: list[str] | None = None) -> int:
     return run_operation(argv)
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
 
 
 # Web interface
@@ -1869,3 +1867,7 @@ def run_web_server() -> int:
         except KeyboardInterrupt:
             server.should_exit = True
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
