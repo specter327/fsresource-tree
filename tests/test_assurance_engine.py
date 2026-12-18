@@ -54,7 +54,7 @@ def test_recognize_recursively_populates_absolute_paths(tmp_path):
     engine.close()
 
 
-async def test_recognize_rejects_non_directory(tmp_path):
+def test_recognize_rejects_non_directory(tmp_path):
     file = tmp_path / "file.txt"
     file.write_text("content", encoding="utf-8")
     engine = make_engine()
@@ -105,7 +105,7 @@ def test_decrypt_selection_requires_marker_and_free_destination(tmp_path):
     engine.close()
 
 
-async def test_insure_and_uninsure_transform_and_publish_files(
+def test_insure_and_uninsure_transform_and_publish_files(
     tmp_path, fake_manager
 ):
     source = tmp_path / "document.txt"
@@ -135,7 +135,7 @@ async def test_insure_and_uninsure_transform_and_publish_files(
     engine.close()
 
 
-async def test_batch_continues_after_individual_file_failure(
+def test_batch_continues_after_individual_file_failure(
     tmp_path, fake_manager, monkeypatch
 ):
     first = tmp_path / "first.txt"
@@ -168,7 +168,7 @@ async def test_batch_continues_after_individual_file_failure(
     engine.close()
 
 
-async def test_destination_created_after_selection_is_not_overwritten(
+def test_destination_created_after_selection_is_not_overwritten(
     tmp_path, fake_manager, monkeypatch
 ):
     source = tmp_path / "document.txt"
@@ -200,7 +200,7 @@ async def test_destination_created_after_selection_is_not_overwritten(
     engine.close()
 
 
-async def test_execution_rejects_mismatched_operation(tmp_path):
+def test_execution_rejects_mismatched_operation(tmp_path):
     source = tmp_path / "document.txt"
     source.write_text("content", encoding="utf-8")
     engine = make_engine()
