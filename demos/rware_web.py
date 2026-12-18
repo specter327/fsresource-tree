@@ -128,7 +128,17 @@ def _publish_engine_event(event: Any) -> None:
             failed_bytes=stats.failed_bytes,
             skipped_bytes=getattr(stats, "skipped_bytes", 0),
             total_bytes=stats.total_bytes,
-            pending_bytes=getattr(stats, "pending_bytes", 0),
+            pending_bytes=getattr(
+                stats,
+                "pending_bytes",
+                max(
+                    0,
+                    stats.total_bytes
+                    - stats.processed_bytes
+                    - stats.failed_bytes
+                    - getattr(stats, "skipped_bytes", 0),
+                ),
+            ),
             current_file=event.source,
             current_file_size=current_file_size,
             current_status=getattr(stats, "current_status", None),
