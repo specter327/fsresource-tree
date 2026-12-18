@@ -256,6 +256,7 @@ class AssuranceEngine:
             status="running",
             total_files=len(self.selected_files),
             total_bytes=total_bytes,
+            pending_bytes=total_bytes,
         )
         self._notify()
 
