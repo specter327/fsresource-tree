@@ -173,6 +173,7 @@ def test_engine_emits_file_lifecycle_events_with_results(
     assert started.destination == destination
     assert started.result is None
     assert started.statistics.current_status == "processing"
+    assert started.statistics.pending_bytes == len(b"document payload")
 
     result = completed.result
     assert result == stats.results[0]
