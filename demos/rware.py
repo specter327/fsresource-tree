@@ -499,6 +499,7 @@ class ProgressDisplay:
             and os.environ.get("TERM") != "dumb"
         )
         self._last_line_count = 0
+        self._last_terminal_size: tuple[int, int] | None = None
         self._cursor_hidden = False
         self.processed = self.successful = self.failed = 0
         self.processed_bytes = self.failed_bytes = 0
@@ -508,11 +509,19 @@ class ProgressDisplay:
         self.elapsed = 0.0
 
     @staticmethod
-    def _format_row(left: str, right: str, left_width: int, right_width: int) -> str:
+    def _format_row(
+        left: str, right: str, left_width: int, right_width: int,
+        left_color: str | None = None, right_color: str | None = None,
+        stream: typing.TextIO | None = None,
+    ) -> str:
         left = _truncate_display(left, left_width)
         right = _truncate_display(right, right_width)
         lp = max(0, left_width - _visible_width(left))
         rp = max(0, right_width - _visible_width(right))
+        if left_color is not None:
+            left = colorize(left, left_color, stream)
+        if right_color is not None:
+            right = colorize(right, right_color, stream)
         return f"| {left}{' ' * lp} | {right}{' ' * rp} |"
 
     @staticmethod
@@ -546,18 +555,35 @@ class ProgressDisplay:
         filled = round(bar_width * pct / 100)
         bar = "█" * filled + "░" * (bar_width - filled)
         progress = colorize(f"PROGRESS [{bar}] {pct:6.2f}%", progress_color(pct), self.stream)
-        return [
+        rows = [
             border,
             self._format_full_row(f"RWARE  |  {self.operation}  |  {self.status}", width),
             border,
             self._format_full_row(f"PROC: {self.processed}/{self.selected}  |  SEL: {self.selected}  |  ID: {self.identified}", width),
-            self._format_row(f"OK: {self.successful}", f"ERR: {self.failed}", left_width, right_width),
-            self._format_row(f"DATA DONE: {self.processed_bytes / 1_000_000:.2f} MB", f"DATA LEFT: {pending / 1_000_000:.2f} MB", left_width, right_width),
-            self._format_row(f"DATA ERR: {self.failed_bytes / 1_000_000:.2f} MB", f"SIZE UNKNOWN: {self.unknown_size_files}", left_width, right_width),
-            self._format_row(f"SPEED: {speed:.2f} MB/s", f"AVG/FILE: {average:.3f} s", left_width, right_width),
+            self._format_row(
+                f"OK: {self.successful}", f"ERR: {self.failed}",
+                left_width, right_width, "32;1", "31;1", self.stream,
+            ),
+            self._format_row(
+                f"DATA DONE: {self.processed_bytes / 1_000_000:.2f} MB",
+                f"DATA LEFT: {pending / 1_000_000:.2f} MB",
+                left_width, right_width, "32", "34", self.stream,
+            ),
+            self._format_row(
+                f"DATA ERR: {self.failed_bytes / 1_000_000:.2f} MB",
+                f"SIZE UNKNOWN: {self.unknown_size_files}",
+                left_width, right_width, "31", "33", self.stream,
+            ),
+            self._format_row(
+                f"SPEED: {speed:.2f} MB/s", f"AVG/FILE: {average:.3f} s",
+                left_width, right_width, "35", "36", self.stream,
+            ),
             self._format_full_row(f"CUR FILE ({size}): {self.current_file}", width),
             self._format_full_row(progress, width),
-            self._format_row(f"ELAPSED: {format_duration(self.elapsed)}", f"ETA: {eta_label}", left_width, right_width),
+            self._format_row(
+                f"ELAPSED: {format_duration(self.elapsed)}", f"ETA: {eta_label}",
+                left_width, right_width, "90", "96;1", self.stream,
+            ),
             self._format_full_row(f"EST TOTAL: {estimated_label}", width),
             self._format_full_row(f"KEY (B64): {self.encoded_key}", width),
             self._format_full_row(f"OP: {self.operation}", width),
@@ -565,6 +591,14 @@ class ProgressDisplay:
             self._format_full_row(f"LOG: {self.logfile}", width),
             border,
         ]
+        if terminal_supports_color(self.stream):
+            for index, color in {
+                0: "36;1", 1: "97;44;1", 2: "36;1", 3: "1;97",
+                8: "96", 10: "90", 11: "93;1", 12: "94;1",
+                13: "36", 14: "90", 15: "90", 16: "36;1",
+            }.items():
+                rows[index] = colorize(rows[index], color, self.stream)
+        return rows
 
     def update(
         self, processed: int, successful: int, failed: int,
@@ -581,6 +615,14 @@ class ProgressDisplay:
         self.status = status.upper()
         if not self.interactive:
             return
+        terminal_size = shutil.get_terminal_size(fallback=(100, 30))
+        geometry = (terminal_size.columns, terminal_size.lines)
+        if self._last_terminal_size is not None and geometry != self._last_terminal_size:
+            # Cursor coordinates from the previous geometry are no longer reliable.
+            # Clear the viewport and restart at its origin to prevent stale fragments.
+            self.stream.write("\033[2J\033[H")
+            self._last_line_count = 0
+        self._last_terminal_size = geometry
         rows = self._render()
         if not self._cursor_hidden:
             self.stream.write("\033[?25l")
