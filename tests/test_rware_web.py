@@ -357,8 +357,9 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
     original_update = web.ProgressDisplay.update
     captured = {}
 
-    def fake_main(argv, *, event_callback, key_callback, selection_callback):
+    def fake_main(argv, *, event_callback, key_callback, selection_callback, show_progress):
         captured["argv"] = argv
+        captured["show_progress"] = show_progress
         key_callback("encoded-test-key")
         selection_callback(4, 1)
         event_callback(SimpleNamespace(
@@ -399,6 +400,7 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
     ))
 
     state = web._snapshot()
+    assert captured["show_progress"] is False
     assert captured["argv"] == [
         "--cli",
         "--target", str(tmp_path),
