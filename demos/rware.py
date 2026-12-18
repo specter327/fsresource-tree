@@ -908,7 +908,12 @@ def log_access_observations(logfile: Path | None, resource_path: Path, observati
             f"observed_at={observation['observed_at']!r}")
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    event_callback: typing.Callable[[typing.Any], None] | None = None,
+    key_callback: typing.Callable[[str], None] | None = None,
+) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
 
@@ -1033,6 +1038,8 @@ def main(argv: list[str] | None = None) -> int:
         append_log(logfile, f"KEY: {encoded_key}")
         append_log(logfile, f"Clave Base64: {encoded_key}")
         print(colorize(f"Base64 key: {encoded_key}", "93;1"))
+        if key_callback is not None:
+            key_callback(encoded_key)
     except (OSError, TypeError, ValueError) as exc:
         append_log(logfile, f"Error resolviendo la clave: {exc}")
         parser.error(str(exc))
@@ -1272,6 +1279,8 @@ def main(argv: list[str] | None = None) -> int:
             stats.processed_bytes, stats.failed_bytes, source_path,
             current_size, stats.elapsed_time, status,
         )
+        if event_callback is not None:
+            event_callback(event)
 
     engine.add_event_listener(publish_engine_event)
     try:
