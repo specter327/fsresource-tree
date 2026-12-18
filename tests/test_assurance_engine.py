@@ -16,7 +16,7 @@ class FakeFileManager:
         data = path.read_bytes()
         if not data.startswith(b"encrypted:"):
             raise ValueError("invalid fake ciphertext")
-        path.write_bytes(data[len(b"encrypted:"): ])
+        path.write_bytes(data[len(b"encrypted:"):])
 
 
 class FakeManager:
