@@ -35,6 +35,7 @@
 import argparse
 import datetime
 import hashlib
+import json
 import getpass
 import sys
 import time
@@ -218,6 +219,7 @@ def _stage_start(logfile: Path | None, name: str) -> float:
 def _stage_end(logfile: Path | None, started: float) -> float:
     elapsed = max(0.0, time.monotonic() - started)
     append_log(logfile, f"TIMESTAMP_END: {_timestamp()}")
+    append_log(logfile, f"DURATION: {elapsed:.9f}")
     append_log(logfile, f"DURATION_SECONDS: {elapsed:.9f}")
     return elapsed
 
@@ -480,6 +482,70 @@ def select_resources(
     return resources, destinations
 
 
+def log_selection_result(
+    logfile: Path | None,
+    files: list[Path],
+    resources: list[Path],
+    destinations: list[Path],
+    operation: str,
+    operation_logfile: Path | None,
+) -> None:
+    """Record every identified file and the reason for its selection decision."""
+    selected = set(resources)
+    destination_by_source = dict(zip(resources, destinations))
+    append_log(logfile, f"TOTAL_FILES_IDENTIFIED: {len(files)}")
+    append_log(logfile, f"TOTAL_FILES_SELECTED: {len(resources)}")
+    append_log(logfile, f"TOTAL_FILES_EXCLUDED: {len(files) - len(resources)}")
+    for file in files:
+        if operation_logfile is not None and is_log_file(file, operation_logfile):
+            decision, reason = "EXCLUDED", "operation_logfile"
+        elif file in selected:
+            decision, reason = "SELECTED", "eligible"
+        elif operation == "encrypt" and file.name.endswith(ENCRYPTED_EXTENSION):
+            decision, reason = "EXCLUDED", "existing_encryption_marker"
+        elif operation == "encrypt" and is_managed_key(file):
+            decision, reason = "EXCLUDED", "managed_key"
+        elif operation == "decrypt" and not file.name.endswith(ENCRYPTED_EXTENSION):
+            decision, reason = "EXCLUDED", "missing_encryption_marker"
+        else:
+            decision, reason = "EXCLUDED", "selection_policy"
+        destination = destination_by_source.get(file)
+        append_log(
+            logfile,
+            f"SELECTION_RECORD: PATH={file} | TYPE=FILE | "
+            f"DECISION={decision} | REASON={reason} | "
+            f"DESTINATION={destination if destination is not None else 'UNAVAILABLE'}",
+        )
+        if decision == "SELECTED":
+            append_log(logfile, f"SELECTED: PATH={file} | TYPE=FILE")
+
+
+def _exception_payload(exc: BaseException, include_cause: bool = True) -> dict[str, typing.Any]:
+    """Return structured exception context suitable for a JSON log record."""
+    payload: dict[str, typing.Any] = {
+        "type": type(exc).__name__,
+        "message": str(exc),
+        "errno": getattr(exc, "errno", None),
+    }
+    for name in (
+        "operation", "stage", "path", "source", "destination",
+        "partial_effects", "cleanup_error",
+    ):
+        value = getattr(exc, name, None)
+        if value is not None:
+            if isinstance(value, BaseException):
+                value = _exception_payload(value, include_cause=False)
+            elif isinstance(value, (tuple, list, set)):
+                value = list(value)
+            elif isinstance(value, Path):
+                value = str(value)
+            payload[name] = value
+    cause = exc.__cause__ or (exc.__context__ if include_cause else None)
+    if cause is not None and include_cause:
+        payload["cause"] = _exception_payload(cause, include_cause=False)
+    return payload
+
+
 def inspect_resource_access(path: Path) -> dict[str, dict[str, typing.Any]]:
     """Observe access through a provider bound to a physical Directory root."""
     path = Path(path).absolute()
@@ -633,11 +699,9 @@ def main(argv: list[str] | None = None) -> int:
             else "require_encrypted_marker_suffix"
         ),
     )
-    append_log(logfile, f"TOTAL_FILES_IDENTIFIED: {len(files)}")
-    append_log(logfile, f"TOTAL_FILES_SELECTED: {len(resources)}")
-    for file in resources:
-        append_log(logfile, f"SELECTED: PATH={file} | TYPE=FILE")
-        append_log(logfile, f"Archivo seleccionado: {file}")
+    log_selection_result(
+        logfile, files, resources, destinations, operation, logfile
+    )
     _stage_end(logfile, selection_started)
 
     if not resources:
@@ -684,6 +748,9 @@ def main(argv: list[str] | None = None) -> int:
         for file, destiny_file in zip(resources, destinations):
             file_started = time.monotonic()
             timestamp_start = _timestamp()
+            append_log(logfile, "=" * 12)
+            append_log(logfile, f"FILE_RECORD_START: PATH={file.absolute()}")
+            append_log(logfile, f"OPERATION: {operation.upper()}")
             source_path = file.absolute()
             destination_path = destiny_file.absolute()
             destination_status = "PENDING"
@@ -784,6 +851,11 @@ def main(argv: list[str] | None = None) -> int:
                     f"ERROR={describe_operation_error(exc)} | "
                     f"PARTIAL_EFFECTS={partial_effects!r}",
                 )
+                append_log(
+                    logfile,
+                    "EXCEPTION_JSON: "
+                    + json.dumps(_exception_payload(exc), ensure_ascii=False, sort_keys=True),
+                )
             finally:
                 processed += 1
                 elapsed = max(0.0, time.monotonic() - file_started)
@@ -798,7 +870,11 @@ def main(argv: list[str] | None = None) -> int:
                 append_log(logfile, f"PARTIAL_EFFECTS: {partial_effects!r}")
                 append_log(logfile, f"TIMESTAMP_START: {timestamp_start}")
                 append_log(logfile, f"TIMESTAMP_END: {_timestamp()}")
+                append_log(logfile, f"DURATION: {elapsed:.9f}")
                 append_log(logfile, f"DURATION_SECONDS: {elapsed:.9f}")
+                append_log(logfile, f"CONTENT_TRANSFORMED: {'content_transformed_in_place' in partial_effects}")
+                append_log(logfile, f"FILE_RECORD_END: PATH={source_path}")
+                append_log(logfile, "=" * 12)
                 print_progress(processed, total)
     finally:
         manager.close()
@@ -811,6 +887,8 @@ def main(argv: list[str] | None = None) -> int:
     append_log(logfile, f"TOTAL_FAILED: {len(errors)}")
     append_log(logfile, f"Archivos procesados correctamente: {successful}")
     append_log(logfile, f"Errores: {len(errors)}")
+    append_log(logfile, f"TOTAL_TIME: {total_elapsed:.9f}")
+    append_log(logfile, f"AVERAGE_TIME: {average_elapsed:.9f}")
     append_log(logfile, f"TOTAL_TIME_SECONDS: {total_elapsed:.9f}")
     append_log(logfile, f"AVERAGE_TIME_SECONDS: {average_elapsed:.9f}")
     append_log(logfile, f"Fin de operación: {_timestamp()}")
