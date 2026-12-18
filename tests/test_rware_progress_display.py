@@ -147,3 +147,14 @@ def test_tty_dashboard_clears_viewport_when_terminal_geometry_changes(monkeypatc
 
     display.close()
 
+
+
+
+def test_web_flag_is_parsed_without_changing_cli_defaults():
+    arguments = rware.parse_arguments(["--web"])
+
+    assert arguments.web is True
+    assert arguments.target is None
+    assert arguments.operation is None
+    assert arguments.logfile is None
+    assert arguments.key is None
