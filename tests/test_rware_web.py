@@ -388,7 +388,7 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
         ))
         return 0
 
-    monkeypatch.setattr(web.rware, "main", fake_main)
+    monkeypatch.setattr(web.rware, "run_operation", fake_main)
     web._run_operation(web.StartRequest(
         target=str(tmp_path),
         operation="encrypt",
