@@ -171,3 +171,47 @@ def test_cleanup_failure_reports_that_original_was_replaced(
     assert "original_replaced" in captured.value.partial_effects
     assert target.read_bytes() != original
     assert target.read_bytes().startswith(b"FSCR\x01")
+
+
+
+def test_cleanup_failure_does_not_mask_primary_error(tmp_path, monkeypatch):
+    import crypt_stream.manager as manager_module
+
+    target = tmp_path / "source.bin"
+    target.write_bytes(b"original content")
+    manager = Manager(key.generate())
+
+    class FailingBackend:
+        def encrypt_file(self, source, destination, secret):
+            destination.write_bytes(b"temporary result")
+            raise VerificationError(
+                "simulated verification failure",
+                operation="encrypt",
+                stage="verify_backend_output",
+                source=source,
+                destination=destination,
+            )
+
+        def decrypt_file(self, source, destination, secret):
+            raise AssertionError("Unexpected decrypt operation")
+
+    def fail_cleanup(*args, **kwargs):
+        raise OSError(errno.EIO, "simulated cleanup failure")
+
+    monkeypatch.setattr(
+        manager_module,
+        "SecretStreamBackend",
+        FailingBackend,
+    )
+    monkeypatch.setattr(manager_module.shutil, "rmtree", fail_cleanup)
+
+    try:
+        with pytest.raises(VerificationError) as captured:
+            manager.file.encrypt(target)
+    finally:
+        manager.close()
+
+    assert str(captured.value) == "simulated verification failure"
+    assert isinstance(captured.value.cleanup_error, OSError)
+    assert captured.value.cleanup_error.errno == errno.EIO
+    assert target.read_bytes() == b"original content"
