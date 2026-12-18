@@ -141,9 +141,9 @@ def test_tty_dashboard_clears_viewport_when_terminal_geometry_changes(monkeypatc
     assert "\\x1b[2J\\x1b[H" in output
     assert display._last_terminal_size == (48, 14)
     assert display._last_line_count == 17
-    assert "\\x1b[97;44;1m" in output
-    assert "\\x1b[32;1m" in output
-    assert "\\x1b[31;1m" in output
+    assert "\x1b[97;44;1m" in output
+    assert "\x1b[32;1m" in output
+    assert "\x1b[31;1m" in output
 
     display.close()
 
