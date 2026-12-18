@@ -126,9 +126,12 @@ def test_readable_file_through_search_only_parent(tmp_path):
             # File write access is independent of parent-directory write access.
             assert report.writable() is True
     finally:
-        # Restore traversal permissions so pytest can remove tmp_path on
-        # non-root POSIX runtimes, including Android/Termux.
-        nested.chmod(original_mode)
+        # Restore owner traversal and write permissions before removing the
+        # fixture explicitly on non-root POSIX runtimes, including Android.
+        nested.chmod(original_mode | stat.S_IWUSR | stat.S_IXUSR)
+        target.unlink(missing_ok=True)
+        nested.rmdir()
+        physical.rmdir()
 
 
 def test_descriptor_provider_fails_closed_without_descriptor_relative_access(tmp_path, monkeypatch):

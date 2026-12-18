@@ -9,7 +9,7 @@ def test_distribution_version_matches_package_version():
 
 def test_distribution_declares_the_supported_core_dependency():
     requirements = metadata.requires("fsresource-tree") or []
-    assert "resourcetree>=0.5.0" in requirements
+    assert requirements == ["resourcetree>=0.5.0"]
 
 
 def test_public_exports_are_importable():
