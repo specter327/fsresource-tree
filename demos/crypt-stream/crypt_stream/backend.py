@@ -448,6 +448,19 @@ class SecretStreamBackend:
                 source=source,
             )
 
+        except OperationError as exc:
+            if exc.operation is None:
+                exc.operation = operation
+            if exc.stage is None:
+                exc.stage = stage
+            if exc.path is None and stage in {"open_source", "read_file_prefix", "read_header", "read_encrypted_segment", "authenticate_segment"}:
+                exc.path = source
+            if exc.source is None:
+                exc.source = source
+            if exc.destination is None:
+                exc.destination = output
+            primary_error = exc
+            raise
         except OSError as exc:
             if stage == "open_source":
                 error_type = SourceAccessError
