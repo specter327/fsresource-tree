@@ -481,11 +481,13 @@ class ProgressDisplay:
     def __init__(
         self, identified: int, selected: int, total_bytes: int,
         encoded_key: str, operation: str, target: Path,
-        logfile: Path | None, stream: typing.TextIO | None = None,
+        logfile: Path | None, unknown_size_files: int = 0,
+        stream: typing.TextIO | None = None,
     ) -> None:
         self.identified = identified
         self.selected = selected
         self.total_bytes = max(0, total_bytes)
+        self.unknown_size_files = max(0, unknown_size_files)
         self.encoded_key = encoded_key
         self.operation = operation.upper()
         self.target = str(target.absolute())
@@ -525,6 +527,8 @@ class ProgressDisplay:
         average = self.elapsed / self.processed if self.processed else 0.0
         eta = average * remaining if self.processed else 0.0
         estimated = self.elapsed + eta
+        eta_label = format_duration(eta) if self.processed else "CALCULATING"
+        estimated_label = format_duration(estimated) if self.processed else "CALCULATING"
         speed = self.processed_bytes / 1_000_000 / self.elapsed if self.elapsed > 0 else 0.0
         pending = max(0, self.total_bytes - self.processed_bytes - self.failed_bytes)
         size = f"{self.current_file_size / 1_000_000:.2f} MB" if self.current_file_size is not None else "UNKNOWN"
@@ -539,11 +543,12 @@ class ProgressDisplay:
             self._format_full_row(f"PROC: {self.processed}/{self.selected}  |  SEL: {self.selected}  |  ID: {self.identified}", width),
             self._format_row(f"OK: {self.successful}", f"ERR: {self.failed}", left_width, right_width),
             self._format_row(f"DATA DONE: {self.processed_bytes / 1_000_000:.2f} MB", f"DATA LEFT: {pending / 1_000_000:.2f} MB", left_width, right_width),
-            self._format_row(f"DATA ERR: {self.failed_bytes / 1_000_000:.2f} MB", f"SPEED: {speed:.2f} MB/s", left_width, right_width),
+            self._format_row(f"DATA ERR: {self.failed_bytes / 1_000_000:.2f} MB", f"SIZE UNKNOWN: {self.unknown_size_files}", left_width, right_width),
+            self._format_row(f"SPEED: {speed:.2f} MB/s", f"AVG/FILE: {average:.3f} s", left_width, right_width),
             self._format_full_row(f"CUR FILE ({size}): {self.current_file}", width),
             self._format_full_row(progress, width),
-            self._format_row(f"AVG/FILE: {average:.3f} s", f"ELAPSED: {format_duration(self.elapsed)}", left_width, right_width),
-            self._format_row(f"ETA: {format_duration(eta)}", f"EST TOTAL: {format_duration(estimated)}", left_width, right_width),
+            self._format_row(f"ELAPSED: {format_duration(self.elapsed)}", f"ETA: {eta_label}", left_width, right_width),
+            self._format_full_row(f"EST TOTAL: {estimated_label}", width),
             self._format_full_row(f"KEY (B64): {self.encoded_key}", width),
             self._format_full_row(f"OP: {self.operation}  |  TARGET: {self.target}", width),
             self._format_full_row(f"LOG: {self.logfile}", width),
@@ -593,6 +598,7 @@ class ProgressDisplay:
                 f"DATA {self.processed_bytes / 1_000_000:.2f} MB\n"
             )
             self.stream.flush()
+        self.close()
 
     def close(self) -> None:
         """Restore the terminal cursor after dashboard updates."""
@@ -899,9 +905,9 @@ def main(argv: list[str] | None = None) -> int:
             append_log(logfile, f"FILE_SIZE_UNAVAILABLE: PATH={file.absolute()} | ERROR={exc}")
     total_bytes = sum(size for size in file_sizes.values() if size is not None)
     unknown_size_files = sum(size is None for size in file_sizes.values())
-    append_log(logfile, f"TOTAL_BYTES_SELECTED: {total_bytes}")
-    append_log(logfile, f"TOTAL_MB_SELECTED: {total_bytes / 1_000_000:.6f}")
-    append_log(logfile, f"FILES_WITH_UNKNOWN_SIZE: {unknown_size_files}")
+    append_log(logfile, f"SELECTED_BYTES_ESTIMATE: {total_bytes}")
+    append_log(logfile, f"SELECTED_MB_ESTIMATE: {total_bytes / 1_000_000:.6f}")
+    append_log(logfile, f"FILES_WITH_UNKNOWN_SIZE_ESTIMATE: {unknown_size_files}")
 
     try:
         secret_key = resolve_key(operation, arguments.key)
@@ -928,7 +934,7 @@ def main(argv: list[str] | None = None) -> int:
     display = ProgressDisplay(
         identified=len(files), selected=total, total_bytes=total_bytes,
         encoded_key=encoded_key, operation=operation, target=target,
-        logfile=logfile,
+        logfile=logfile, unknown_size_files=unknown_size_files,
     )
     append_log(logfile, "DASHBOARD_VERSION: 1")
     append_log(logfile, "DASHBOARD_ACRONYMS: PROC=processed, SEL=selected, ID=identified, OK=success, ERR=errors, CUR=current, MB=decimal megabytes, AVG=average, ETA=estimated time remaining, EST=estimated, OP=operation, LOG=logfile, B64=Base64")
