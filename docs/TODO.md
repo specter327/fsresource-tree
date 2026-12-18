@@ -19,7 +19,7 @@ This roadmap records the implementation that exists in the repository and separa
 - [x] Implement `ProviderLoader` runtime detection and integrate it with `resource_from_path()`.
 - [x] Keep operating-system identity separate from filesystem-format identification.
 - [ ] Add an independent platform backend only when a concrete semantic or native-API difference justifies it.
-- [ ] Add macOS only after an explicit support decision and platform test coverage.
+- [ ] Soporte y compatibilidad para macOS: definir el contrato del proveedor, implementar las adaptaciones nativas necesarias y validar las operaciones y garantías en runners macOS de GitHub Actions antes de declarar soporte.
 
 The Linux and Termux classes currently share POSIX descriptor-relative behavior. Windows uses the shared path-based implementation. These are guarded runtime specializations, not three independently implemented backends.
 
