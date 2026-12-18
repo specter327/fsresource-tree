@@ -1039,7 +1039,10 @@ def run_operation(
         append_log(logfile, f"Clave Base64: {encoded_key}")
         print(colorize(f"Base64 key: {encoded_key}", "93;1"))
         if key_callback is not None:
-            key_callback(encoded_key)
+            try:
+                key_callback(encoded_key)
+            except Exception:
+                pass
     except (OSError, TypeError, ValueError) as exc:
         append_log(logfile, f"Error resolviendo la clave: {exc}")
         parser.error(str(exc))
