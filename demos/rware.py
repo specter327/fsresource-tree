@@ -480,6 +480,11 @@ def _truncate_display(value: str, width: int) -> str:
     return "…" + "".join(reversed(result))
 
 
+def _get_terminal_size(fallback: tuple[int, int] = (80, 24)) -> os.terminal_size:
+    """Return terminal geometry without exposing shutil to test monkeypatches."""
+    return _get_terminal_size(fallback=fallback)
+
+
 class ProgressDisplay:
     """Render an adaptive, in-place terminal dashboard for one operation."""
 
@@ -542,7 +547,7 @@ class ProgressDisplay:
         return f"| {value}{' ' * max(0, cell_width - _visible_width(value))} |"
 
     def _render(self) -> list[str]:
-        width = max(20, shutil.get_terminal_size(fallback=(100, 30)).columns)
+        width = max(20, _get_terminal_size(fallback=(100, 30)).columns)
         left_width = max(1, (width - 7) // 2)
         right_width = max(1, width - 7 - left_width)
         border = "+" + "-" * (left_width + 2) + "+" + "-" * (right_width + 2) + "+"
@@ -620,7 +625,7 @@ class ProgressDisplay:
         self.status = status.upper()
         if not self.interactive:
             return
-        terminal_size = shutil.get_terminal_size(fallback=(100, 30))
+        terminal_size = _get_terminal_size(fallback=(100, 30))
         geometry = (terminal_size.columns, terminal_size.lines)
         if self._last_terminal_size is not None and geometry != self._last_terminal_size:
             # Cursor coordinates from the previous geometry are no longer reliable.
