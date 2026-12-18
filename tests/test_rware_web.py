@@ -124,7 +124,7 @@ def test_browse_lists_only_child_directories(tmp_path):
     (tmp_path / "Beta").mkdir()
     (tmp_path / "document.txt").write_text("not a directory", encoding="utf-8")
 
-    status, body = _request("GET", f"/api/browse?path={quote(str(tmp_path), safe=\"/\")}")
+    status, body = _request("GET", f"/api/browse?path={quote(str(tmp_path), safe='/')}")
 
     payload = json.loads(body)
     assert status == 200
@@ -135,7 +135,7 @@ def test_browse_lists_only_child_directories(tmp_path):
 
 def test_browse_rejects_nonexistent_path(tmp_path):
     missing = tmp_path / "missing"
-    status, body = _request("GET", f"/api/browse?path={quote(str(missing), safe=\"/\")}")
+    status, body = _request("GET", f"/api/browse?path={quote(str(missing), safe='/')}")
 
     assert status == 400
     assert "Invalid directory" in json.loads(body)["detail"]
@@ -145,7 +145,7 @@ def test_browse_rejects_file_path(tmp_path):
     file_path = tmp_path / "file.txt"
     file_path.write_text("data", encoding="utf-8")
 
-    status, body = _request("GET", f"/api/browse?path={quote(str(file_path), safe=\"/\")}")
+    status, body = _request("GET", f"/api/browse?path={quote(str(file_path), safe='/')}")
 
     assert status == 400
     assert json.loads(body)["detail"] == "The selected path is not a directory"
