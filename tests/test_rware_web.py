@@ -317,3 +317,64 @@ def test_progress_snapshot_exposes_encoded_key():
     web._publish_display(display)
 
     assert web._snapshot()["key"] == "dGVzdC1rZXk="
+
+
+def test_web_worker_consumes_engine_events_without_patching_progress_display(
+    monkeypatch, tmp_path
+):
+    from types import SimpleNamespace
+
+    original_update = web.rware.ProgressDisplay.update
+    captured = {}
+
+    def fake_main(argv, *, event_callback, key_callback):
+        captured["argv"] = argv
+        key_callback("encoded-test-key")
+        event_callback(SimpleNamespace(
+            event_type="file_started",
+            source=str(tmp_path / "document.txt"),
+            statistics=SimpleNamespace(
+                processed_files=0,
+                total_files=1,
+                successful_files=0,
+                failed_files=0,
+                processed_bytes=0,
+                failed_bytes=0,
+                elapsed_time=0.25,
+            ),
+        ))
+        event_callback(SimpleNamespace(
+            event_type="file_completed",
+            source=str(tmp_path / "document.txt"),
+            statistics=SimpleNamespace(
+                processed_files=1,
+                total_files=1,
+                successful_files=1,
+                failed_files=0,
+                processed_bytes=16,
+                failed_bytes=0,
+                elapsed_time=0.5,
+            ),
+        ))
+        return 0
+
+    monkeypatch.setattr(web.rware, "main", fake_main)
+    web._run_operation(web.StartRequest(
+        target=str(tmp_path),
+        operation="encrypt",
+        logfile=str(tmp_path / "rware.log"),
+    ))
+
+    state = web._snapshot()
+    assert captured["argv"] == [
+        "--target", str(tmp_path),
+        "--operation", "encrypt",
+        "--logfile", str(tmp_path / "rware.log"),
+    ]
+    assert state["status"] == "COMPLETED"
+    assert state["processed"] == 1
+    assert state["selected"] == 1
+    assert state["successful"] == 1
+    assert state["processed_bytes"] == 16
+    assert state["key"] == "encoded-test-key"
+    assert web.rware.ProgressDisplay.update is original_update
