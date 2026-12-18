@@ -155,17 +155,19 @@ class LocalOnlyMiddleware:
         await self.app(scope, receive, send)
 
 
-app = Starlette(debug=False)
-app.add_middleware(LocalOnlyMiddleware)
-
-
-@app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.detail},
         headers=exc.headers,
     )
+
+
+app = Starlette(
+    debug=False,
+    exception_handlers={HTTPException: http_exception_handler},
+)
+app.add_middleware(LocalOnlyMiddleware)
 
 
 async def index(request: Request) -> HTMLResponse:
