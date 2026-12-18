@@ -1024,19 +1024,6 @@ def main(argv: list[str] | None = None) -> int:
         print("RWARE COMPLETED: PROC 0/0 | OK 0 | ERR 0 | DATA 0.00 MB")
         return 0
 
-    file_sizes: dict[Path, int | None] = {}
-    for file in resources:
-        try:
-            file_sizes[file] = file.stat().st_size
-        except OSError as exc:
-            file_sizes[file] = None
-            append_log(logfile, f"FILE_SIZE_UNAVAILABLE: PATH={file.absolute()} | ERROR={exc}")
-    total_bytes = sum(size for size in file_sizes.values() if size is not None)
-    unknown_size_files = sum(size is None for size in file_sizes.values())
-    append_log(logfile, f"SELECTED_BYTES_ESTIMATE: {total_bytes}")
-    append_log(logfile, f"SELECTED_MB_ESTIMATE: {total_bytes / 1_000_000:.6f}")
-    append_log(logfile, f"FILES_WITH_UNKNOWN_SIZE_ESTIMATE: {unknown_size_files}")
-
     try:
         secret_key = resolve_key(operation, arguments.key)
         encoded_key = crypt_stream.key.encode(secret_key)
@@ -1062,11 +1049,19 @@ def main(argv: list[str] | None = None) -> int:
         operation,
     )
     if len(selected_paths) != len(requested_resources):
+        selected_path_set = set(selected_paths)
         append_log(
             logfile,
             "ENGINE_SELECTION_RECONCILIATION: "
             f"REQUESTED={len(requested_resources)} | SELECTED={len(selected_paths)}",
         )
+        for file in requested_resources:
+            source = str(file.absolute())
+            if source not in selected_path_set:
+                append_log(
+                    logfile,
+                    f"ENGINE_SELECTION_EXCLUDED: PATH={source} | REASON=engine_revalidation",
+                )
     resources = [Path(value) for value in selected_paths]
     destinations = [
         destination_by_source.get(
