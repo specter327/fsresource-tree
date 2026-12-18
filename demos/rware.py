@@ -1309,12 +1309,11 @@ def main(argv: list[str] | None = None) -> int:
     ]
     processed_bytes = final_statistics.processed_bytes
     failed_bytes = final_statistics.failed_bytes
-    operation_started = display_started
-    display.elapsed = final_statistics.elapsed_time
-    total_elapsed = max(0.0, time.monotonic() - operation_started)
+    total_elapsed = final_statistics.elapsed_time
     average_elapsed = total_elapsed / processed if processed else 0.0
-    average_speed = processed_bytes / 1_000_000 / total_elapsed if total_elapsed > 0 else 0.0
-    pending_bytes = max(0, total_bytes - processed_bytes - failed_bytes)
+    average_speed = final_statistics.average_speed_mbps
+    pending_bytes = final_statistics.pending_bytes
+    display.elapsed = total_elapsed
     operation_status = "COMPLETED_WITH_ERRORS" if errors else "COMPLETED"
     _stage_end(logfile, processing_started)
     append_log(logfile, f"OPERATION_STATUS: {operation_status}")
