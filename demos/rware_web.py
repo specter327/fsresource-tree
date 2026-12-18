@@ -138,7 +138,7 @@ def _run_operation(request: StartRequest) -> None:
             argv.extend(["--logfile", request.logfile])
         if request.key:
             argv.extend(["--key", request.key])
-        result = rware.main(
+        result = rware.run_operation(
             argv,
             event_callback=_publish_engine_event,
             key_callback=_publish_key,
