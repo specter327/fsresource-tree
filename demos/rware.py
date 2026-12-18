@@ -731,6 +731,9 @@ def main(argv: list[str] | None = None) -> int:
                     manager.file.encrypt(file)
                 else:
                     manager.file.decrypt(file)
+                partial_effects = ("content_transformed_in_place",)
+                destination_path = source_path
+                destination_status = "PENDING"
 
                 final_hash = sha256_file(file)
                 append_log(
@@ -742,8 +745,6 @@ def main(argv: list[str] | None = None) -> int:
                     f"SHA-256 después del {'cifrado' if operation == 'encrypt' else 'descifrado'}: "
                     f"{final_hash} | Archivo: {destiny_file}",
                 )
-                partial_effects = ("content_transformed_in_place",)
-
                 try:
                     os.rename(file, destiny_file)
                 except OSError as exc:
@@ -755,6 +756,7 @@ def main(argv: list[str] | None = None) -> int:
                         "marker_rename_failed",
                     )
                     raise
+                destination_path = destiny_file.absolute()
                 destination_status = "PUBLISHED"
                 status = "SUCCESS"
                 detail = "NONE"
@@ -765,6 +767,9 @@ def main(argv: list[str] | None = None) -> int:
                 successful += 1
             except Exception as exc:
                 errors.append((file, exc))
+                exception_effects = getattr(exc, "partial_effects", ())
+                if exception_effects:
+                    partial_effects = tuple(exception_effects)
                 if not partial_effects:
                     destination_status = "UNAVAILABLE"
                 if detail == "NONE":
