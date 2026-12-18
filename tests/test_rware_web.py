@@ -296,27 +296,57 @@ def test_start_generates_default_logfile_in_selected_directory(monkeypatch, tmp_
 
 
 def test_progress_snapshot_exposes_encoded_key():
-    from types import SimpleNamespace
-
-    display = SimpleNamespace(
-        status="PROCESSING",
-        processed=0,
-        selected=1,
-        identified=1,
-        total_bytes=10,
-        successful=0,
-        failed=0,
-        processed_bytes=0,
-        failed_bytes=0,
-        current_file=None,
-        current_file_size=None,
-        elapsed=0.1,
-        encoded_key="dGVzdC1rZXk=",
-    )
-
-    web._publish_display(display)
+    web._publish_key("dGVzdC1rZXk=")
 
     assert web._snapshot()["key"] == "dGVzdC1rZXk="
+
+
+def test_engine_event_publishes_complete_progress_statistics(tmp_path):
+    from types import SimpleNamespace
+
+    source = tmp_path / "document.txt"
+    source.write_bytes(b"document payload")
+    event = SimpleNamespace(
+        event_type="file_completed",
+        source=str(source),
+        result=SimpleNamespace(
+            bytes_processed=16,
+            bytes_failed=0,
+            bytes_skipped=0,
+        ),
+        statistics=SimpleNamespace(
+            processed_files=1,
+            total_files=2,
+            successful_files=1,
+            failed_files=0,
+            skipped_files=0,
+            processed_bytes=16,
+            failed_bytes=0,
+            skipped_bytes=0,
+            total_bytes=32,
+            pending_bytes=16,
+            current_status="success",
+            elapsed_time=0.5,
+            eta_seconds=0.5,
+            average_speed_mbps=0.000032,
+        ),
+    )
+
+    web._publish_engine_event(event)
+    state = web._snapshot()
+
+    assert state["status"] == "PROCESSING"
+    assert state["processed"] == 1
+    assert state["selected"] == 2
+    assert state["successful"] == 1
+    assert state["failed"] == 0
+    assert state["skipped"] == 0
+    assert state["processed_bytes"] == 16
+    assert state["pending_bytes"] == 16
+    assert state["current_file"] == str(source)
+    assert state["current_file_size"] == 16
+    assert state["current_status"] == "success"
+    assert state["eta_seconds"] == 0.5
 
 
 def test_web_worker_consumes_engine_events_without_patching_progress_display(
