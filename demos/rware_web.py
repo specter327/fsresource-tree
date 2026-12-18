@@ -115,10 +115,15 @@ def _publish_engine_event(event) -> None:
             selected=stats.total_files,
             successful=stats.successful_files,
             failed=stats.failed_files,
+            total_bytes=stats.total_bytes,
             processed_bytes=stats.processed_bytes,
             failed_bytes=stats.failed_bytes,
             current_file=source,
-            current_file_size=current_size,
+            current_file_size=(
+                current_size
+                if current_size is not None
+                else getattr(event.result, "bytes_processed", None)
+            ),
             elapsed_seconds=stats.elapsed_time,
         )
 
