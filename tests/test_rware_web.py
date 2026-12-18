@@ -357,9 +357,10 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
     original_update = web.rware.ProgressDisplay.update
     captured = {}
 
-    def fake_main(argv, *, event_callback, key_callback):
+    def fake_main(argv, *, event_callback, key_callback, selection_callback):
         captured["argv"] = argv
         key_callback("encoded-test-key")
+        selection_callback(4, 1)
         event_callback(SimpleNamespace(
             event_type="file_started",
             source=str(tmp_path / "document.txt"),
@@ -406,6 +407,7 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
     assert state["status"] == "COMPLETED"
     assert state["processed"] == 1
     assert state["selected"] == 1
+    assert state["identified"] == 4
     assert state["successful"] == 1
     assert state["processed_bytes"] == 16
     assert state["key"] == "encoded-test-key"
