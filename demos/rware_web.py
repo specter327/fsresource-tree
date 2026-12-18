@@ -94,22 +94,53 @@ def _publish_display(display: rware.ProgressDisplay) -> None:
         )
 
 
+def _publish_engine_event(event) -> None:
+    stats = event.statistics
+    if stats is None:
+        return
+    source = event.source
+    try:
+        current_size = Path(source).stat().st_size
+    except OSError:
+        current_size = None
+    status = (
+        "PROCESSING"
+        if event.event_type == "file_started"
+        else "PROCESSING"
+    )
+    with _STATE_LOCK:
+        _STATE.update(
+            status=status,
+            processed=stats.processed_files,
+            selected=stats.total_files,
+            successful=stats.successful_files,
+            failed=stats.failed_files,
+            processed_bytes=stats.processed_bytes,
+            failed_bytes=stats.failed_bytes,
+            current_file=source,
+            current_file_size=current_size,
+            elapsed_seconds=stats.elapsed_time,
+        )
+
+
+def _publish_key(encoded_key: str) -> None:
+    with _STATE_LOCK:
+        _STATE["key"] = encoded_key
+
+
 def _run_operation(request: StartRequest) -> None:
     global _WORKER
-    original_update = rware.ProgressDisplay.update
-
-    def update_and_publish(display: rware.ProgressDisplay, *args: Any, **kwargs: Any) -> None:
-        original_update(display, *args, **kwargs)
-        _publish_display(display)
-
-    rware.ProgressDisplay.update = update_and_publish
     try:
         argv = ["--target", request.target, "--operation", request.operation]
         if request.logfile:
             argv.extend(["--logfile", request.logfile])
         if request.key:
             argv.extend(["--key", request.key])
-        result = rware.main(argv)
+        result = rware.main(
+            argv,
+            event_callback=_publish_engine_event,
+            key_callback=_publish_key,
+        )
         with _STATE_LOCK:
             _STATE["exit_code"] = result
             _STATE["status"] = "COMPLETED" if result == 0 else "COMPLETED_WITH_ERRORS"
@@ -118,9 +149,8 @@ def _run_operation(request: StartRequest) -> None:
             _STATE["status"] = "FAILED"
             _STATE["error"] = f"{type(exc).__name__}: {exc}"
     finally:
-        rware.ProgressDisplay.update = original_update
         with _STATE_LOCK:
-            if _STATE["status"] == "PROCESSING":
+            if _STATE["status"] in {"STARTING", "PROCESSING"}:
                 _STATE["status"] = "STOPPED"
 
 
