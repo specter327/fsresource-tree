@@ -4,11 +4,11 @@ import fsresourcetree as fs
 
 
 def test_distribution_version_matches_package_version():
-    assert metadata.version("fs-resource-tree") == fs.__version__
+    assert metadata.version("fsresource-tree") == fs.__version__
 
 
 def test_distribution_declares_the_supported_core_dependency():
-    requirements = metadata.requires("fs-resource-tree") or []
+    requirements = metadata.requires("fsresource-tree") or []
     core_requirements = [requirement for requirement in requirements if ";" not in requirement]
     web_requirements = {
         requirement
