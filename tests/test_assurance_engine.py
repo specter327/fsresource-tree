@@ -1,0 +1,224 @@
+from pathlib import Path
+
+import pytest
+
+from demos import engine as engine_module
+
+
+class FakeFileManager:
+    def encrypt(self, path):
+        path = Path(path)
+        path.write_bytes(b"encrypted:" + path.read_bytes())
+
+    def decrypt(self, path):
+        path = Path(path)
+        data = path.read_bytes()
+        if not data.startswith(b"encrypted:"):
+            raise ValueError("invalid fake ciphertext")
+        path.write_bytes(data[len(b"encrypted:"):])
+
+
+class FakeManager:
+    def __init__(self, key):
+        self.file = FakeFileManager()
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
+@pytest.fixture
+def fake_manager(monkeypatch):
+    monkeypatch.setattr(engine_module.crypt_stream, "Manager", FakeManager)
+
+
+def make_engine():
+    return engine_module.AssuranceEngine(key=b"k" * 32)
+
+
+@pytest.mark.asyncio
+async def test_recognize_recursively_populates_absolute_paths(tmp_path):
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    first = tmp_path / "first.txt"
+    second = nested / "second.txt"
+    first.write_text("first", encoding="utf-8")
+    second.write_text("second", encoding="utf-8")
+
+    engine = make_engine()
+    files, directories = await engine.recognize(str(tmp_path))
+
+    assert files == [str(first), str(second)] or files == [str(second), str(first)]
+    assert set(directories) == {str(tmp_path), str(nested)}
+    assert engine.recognized_resources == (files, directories)
+    engine.close()
+
+
+@pytest.mark.asyncio
+async def test_recognize_rejects_non_directory(tmp_path):
+    file = tmp_path / "file.txt"
+    file.write_text("content", encoding="utf-8")
+    engine = make_engine()
+
+    with pytest.raises(NotADirectoryError):
+        await engine.recognize(str(file))
+
+    engine.close()
+
+
+def test_encrypt_selection_is_idempotent_and_independent_of_recognition(tmp_path):
+    plain = tmp_path / "plain.txt"
+    marked = tmp_path / "already.txt.fscrypt"
+    collision = tmp_path / "collision.txt"
+    collision_destination = tmp_path / "collision.txt.fscrypt"
+    for path in (plain, marked, collision, collision_destination):
+        path.write_text("content", encoding="utf-8")
+
+    engine = make_engine()
+    selected = engine.select_targets(
+        [str(plain), str(marked), str(collision), str(plain)],
+        engine.OPERATIONS.ENCRYPT,
+    )
+
+    assert selected == [str(plain)]
+    assert engine.selected_files is selected
+    assert engine.recognized_files == []
+    assert engine.operation is engine.OPERATIONS.ENCRYPT
+    engine.close()
+
+
+def test_decrypt_selection_requires_marker_and_free_destination(tmp_path):
+    plain = tmp_path / "document.txt"
+    encrypted = tmp_path / "document.txt.fscrypt"
+    collision = tmp_path / "collision.txt.fscrypt"
+    collision_destination = tmp_path / "collision.txt"
+    for path in (encrypted, collision, collision_destination):
+        path.write_text("content", encoding="utf-8")
+
+    engine = make_engine()
+    selected = engine.select_targets(
+        [str(plain), str(encrypted), str(collision)],
+        engine.OPERATIONS.DECRYPT,
+    )
+
+    assert selected == [str(encrypted)]
+    assert engine._destinations[str(encrypted)] == str(plain)
+    engine.close()
+
+
+@pytest.mark.asyncio
+async def test_insure_and_uninsure_transform_and_publish_files(
+    tmp_path, fake_manager
+):
+    source = tmp_path / "document.txt"
+    original = b"document payload"
+    source.write_bytes(original)
+    engine = make_engine()
+
+    engine.select_targets([str(source)], engine.OPERATIONS.ENCRYPT)
+    encrypted_stats = await engine.insure()
+    encrypted = tmp_path / "document.txt.fscrypt"
+
+    assert not source.exists()
+    assert encrypted.read_bytes() == b"encrypted:" + original
+    assert encrypted_stats.status == "completed"
+    assert encrypted_stats.successful_files == 1
+    assert encrypted_stats.processed_files == 1
+    assert encrypted_stats.failed_files == 0
+    assert encrypted_stats.results[0].status == "success"
+
+    engine.select_targets([str(encrypted)], engine.OPERATIONS.DECRYPT)
+    decrypted_stats = await engine.uninsure()
+
+    assert not encrypted.exists()
+    assert source.read_bytes() == original
+    assert decrypted_stats.status == "completed"
+    assert decrypted_stats.successful_files == 1
+    engine.close()
+
+
+@pytest.mark.asyncio
+async def test_batch_continues_after_individual_file_failure(
+    tmp_path, fake_manager, monkeypatch
+):
+    first = tmp_path / "first.txt"
+    second = tmp_path / "second.txt"
+    first.write_text("first", encoding="utf-8")
+    second.write_text("second", encoding="utf-8")
+
+    original_encrypt = FakeFileManager.encrypt
+
+    def encrypt_with_one_failure(self, path):
+        if Path(path).name == "first.txt":
+            raise OSError("simulated failure")
+        original_encrypt(self, path)
+
+    monkeypatch.setattr(FakeFileManager, "encrypt", encrypt_with_one_failure)
+    engine = make_engine()
+    engine.select_targets(
+        [str(first), str(second)],
+        engine.OPERATIONS.ENCRYPT,
+    )
+
+    stats = await engine.insure()
+
+    assert stats.processed_files == 2
+    assert stats.successful_files == 1
+    assert stats.failed_files == 1
+    assert stats.status == "completed_with_errors"
+    assert first.read_text(encoding="utf-8") == "first"
+    assert (tmp_path / "second.txt.fscrypt").exists()
+    engine.close()
+
+
+@pytest.mark.asyncio
+async def test_destination_created_after_selection_is_not_overwritten(
+    tmp_path, fake_manager, monkeypatch
+):
+    source = tmp_path / "document.txt"
+    destination = tmp_path / "document.txt.fscrypt"
+    source.write_bytes(b"original")
+    engine = make_engine()
+    engine.select_targets([str(source)], engine.OPERATIONS.ENCRYPT)
+
+    original_encrypt = FakeFileManager.encrypt
+
+    def encrypt_then_create_collision(self, path):
+        original_encrypt(self, path)
+        destination.write_bytes(b"preserve")
+
+    monkeypatch.setattr(
+        FakeFileManager,
+        "encrypt",
+        encrypt_then_create_collision,
+    )
+
+    stats = await engine.insure()
+
+    assert stats.failed_files == 1
+    assert stats.status == "completed_with_errors"
+    assert destination.read_bytes() == b"preserve"
+    # A failed no-overwrite publication triggers a best-effort inverse transform.
+    assert source.read_bytes() == b"original"
+    assert "source_restored_after_publish_failure" in stats.results[0].partial_effects
+    engine.close()
+
+
+@pytest.mark.asyncio
+async def test_execution_rejects_mismatched_operation(tmp_path):
+    source = tmp_path / "document.txt"
+    source.write_text("content", encoding="utf-8")
+    engine = make_engine()
+    engine.select_targets([str(source)], engine.OPERATIONS.ENCRYPT)
+
+    with pytest.raises(RuntimeError, match="selected operation is not decrypt"):
+        await engine.uninsure()
+
+    engine.close()
+
+
+def test_invalid_key_and_concurrency_are_rejected():
+    with pytest.raises(ValueError, match="exactly 32 bytes"):
+        engine_module.AssuranceEngine(key=b"short")
+    with pytest.raises(ValueError, match="greater than zero"):
+        engine_module.AssuranceEngine(key=b"k" * 32, max_concurrency=0)
