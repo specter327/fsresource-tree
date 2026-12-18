@@ -61,76 +61,73 @@ def _snapshot() -> dict[str, Any]:
     processed = data["processed"]
     elapsed = data["elapsed_seconds"]
     total_bytes = data.get("total_bytes", 0)
-    pending = max(0, total_bytes - data["processed_bytes"] - data["failed_bytes"])
+    pending = max(
+        0,
+        total_bytes
+        - data["processed_bytes"]
+        - data["failed_bytes"]
+        - data.get("skipped_bytes", 0),
+    )
     data.update(
         percentage=round(processed * 100 / selected, 2) if selected else 0.0,
-        pending_bytes=pending,
-        speed_mbps=(
-            data["processed_bytes"] / 1_000_000 / elapsed if elapsed > 0 else 0.0
+        pending_bytes=data.get("pending_bytes", pending),
+        speed_mbps=data.get(
+            "speed_mbps",
+            data["processed_bytes"] / 1_000_000 / elapsed if elapsed > 0 else 0.0,
         ),
-        eta_seconds=(
-            elapsed / processed * (selected - processed) if processed else None
+        eta_seconds=data.get(
+            "eta_seconds",
+            elapsed / processed * (selected - processed) if processed else None,
         ),
     )
     return data
 
 
-def _publish_display(display: rware.ProgressDisplay) -> None:
+def _publish_key(encoded_key: str) -> None:
     with _STATE_LOCK:
-        _STATE.update(
-            status=display.status,
-            processed=display.processed,
-            selected=display.selected,
-            identified=display.identified,
-            total_bytes=display.total_bytes,
-            successful=display.successful,
-            failed=display.failed,
-            processed_bytes=display.processed_bytes,
-            failed_bytes=display.failed_bytes,
-            current_file=display.current_file,
-            current_file_size=display.current_file_size,
-            elapsed_seconds=display.elapsed,
-            key=display.encoded_key,
-        )
+        _STATE["key"] = encoded_key
 
 
-def _publish_engine_event(event) -> None:
+def _publish_engine_event(event: Any) -> None:
     stats = event.statistics
     if stats is None:
         return
-    source = event.source
-    try:
-        current_size = Path(source).stat().st_size
-    except OSError:
-        current_size = None
-    status = (
-        "PROCESSING"
-        if event.event_type == "file_started"
-        else "PROCESSING"
-    )
+
+    result = getattr(event, "result", None)
+    if event.event_type == "file_started":
+        try:
+            current_file_size = Path(event.source).stat().st_size
+        except OSError:
+            current_file_size = None
+    elif result is not None:
+        current_file_size = (
+            getattr(result, "bytes_processed", 0)
+            + getattr(result, "bytes_failed", 0)
+            + getattr(result, "bytes_skipped", 0)
+        )
+    else:
+        current_file_size = None
+
     with _STATE_LOCK:
         _STATE.update(
-            status=status,
+            status="PROCESSING",
             processed=stats.processed_files,
             selected=stats.total_files,
             successful=stats.successful_files,
             failed=stats.failed_files,
-            total_bytes=stats.total_bytes,
+            skipped=getattr(stats, "skipped_files", 0),
             processed_bytes=stats.processed_bytes,
             failed_bytes=stats.failed_bytes,
-            current_file=source,
-            current_file_size=(
-                current_size
-                if current_size is not None
-                else getattr(getattr(event, "result", None), "bytes_processed", None)
-            ),
+            skipped_bytes=getattr(stats, "skipped_bytes", 0),
+            total_bytes=stats.total_bytes,
+            pending_bytes=getattr(stats, "pending_bytes", 0),
+            current_file=event.source,
+            current_file_size=current_file_size,
+            current_status=getattr(stats, "current_status", None),
             elapsed_seconds=stats.elapsed_time,
+            eta_seconds=getattr(stats, "eta_seconds", None),
+            speed_mbps=getattr(stats, "average_speed_mbps", None),
         )
-
-
-def _publish_key(encoded_key: str) -> None:
-    with _STATE_LOCK:
-        _STATE["key"] = encoded_key
 
 
 def _run_operation(request: StartRequest) -> None:
