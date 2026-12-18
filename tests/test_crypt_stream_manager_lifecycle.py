@@ -25,7 +25,7 @@ def test_manager_zeroizes_key_and_rejects_operations_after_close(tmp_path):
     manager.close()
 
     assert manager._closed is True
-    assert bytes(manager._key) == b"\\x00" * 32
+    assert bytes(manager._key) == b"\x00" * 32
 
     with pytest.raises(RuntimeError, match="cerrado"):
         manager.file.encrypt(target)
