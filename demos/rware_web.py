@@ -8,8 +8,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 import uvicorn
 
@@ -127,9 +127,9 @@ app = FastAPI(
 async def local_only(request: Request, call_next):
     host = request.headers.get("host", "").split(":", 1)[0].strip("[]")
     if host not in {"127.0.0.1", "localhost"}:
-        raise HTTPException(status_code=403, detail="Local access only")
+        return JSONResponse(status_code=403, content={"detail": "Local access only"})
     if request.url.path != "/" and request.headers.get("x-rware-token") != _TOKEN:
-        raise HTTPException(status_code=403, detail="Invalid local session token")
+        return JSONResponse(status_code=403, content={"detail": "Invalid local session token"})
     return await call_next(request)
 
 
@@ -149,12 +149,14 @@ async def browse(path: str | None = Query(default=None, max_length=4096)) -> dic
         raise HTTPException(status_code=400, detail="The selected path is not a directory")
     entries = []
     try:
-        for child in sorted(directory.iterdir(), key=lambda item: (not item.is_dir(), item.name.casefold())):
+        children = sorted(directory.iterdir(), key=lambda item: item.name.casefold())
+        for child in children:
             try:
                 if child.is_dir():
                     entries.append({"name": child.name, "path": str(child), "type": "directory"})
             except OSError:
                 continue
+        entries.sort(key=lambda item: item["name"].casefold())
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail="Permission denied") from exc
     return {
