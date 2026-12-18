@@ -60,6 +60,11 @@ def build_parser() -> argparse.ArgumentParser:
         description="Prepare a directory as the target for recursive encryption."
     )
     parser.add_argument(
+        "--web",
+        action="store_true",
+        help="launch the local WebGUI instead of the interactive CLI",
+    )
+    parser.add_argument(
         "--target",
         metavar="DIRECTORY",
         help=(
@@ -873,6 +878,17 @@ def log_access_observations(logfile: Path | None, resource_path: Path, observati
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
+
+    if arguments.web:
+        try:
+            from demos.rware_web import run_web_server
+        except ImportError as exc:
+            parser.error(
+                "WebGUI dependencies are missing; install them with "
+                "'python -m pip install -e .[web]' "
+                f"({exc})"
+            )
+        return run_web_server()
 
     logfile = None
     if arguments.logfile is not None:
