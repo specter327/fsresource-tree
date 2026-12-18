@@ -1128,6 +1128,11 @@ def run_operation(
         destination_path = Path(event.destination)
         current_size = file_sizes.get(source_path)
         stats = event.statistics
+        if event_callback is not None:
+            try:
+                event_callback(event)
+            except Exception:
+                pass
 
         if event.event_type == "file_started":
             file_started_at[event.source] = time.monotonic()
@@ -1288,9 +1293,6 @@ def run_operation(
             stats.processed_bytes, stats.failed_bytes, source_path,
             current_size, stats.elapsed_time, status,
         )
-        if event_callback is not None:
-            event_callback(event)
-
     engine.add_event_listener(publish_engine_event)
     try:
         display_started = time.monotonic()
