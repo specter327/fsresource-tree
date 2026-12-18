@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -36,8 +37,7 @@ def make_engine():
     return engine_module.AssuranceEngine(key=b"k" * 32)
 
 
-@pytest.mark.asyncio
-async def test_recognize_recursively_populates_absolute_paths(tmp_path):
+def test_recognize_recursively_populates_absolute_paths(tmp_path):
     nested = tmp_path / "nested"
     nested.mkdir()
     first = tmp_path / "first.txt"
@@ -46,7 +46,7 @@ async def test_recognize_recursively_populates_absolute_paths(tmp_path):
     second.write_text("second", encoding="utf-8")
 
     engine = make_engine()
-    files, directories = await engine.recognize(str(tmp_path))
+    files, directories = asyncio.run(engine.recognize(str(tmp_path)))
 
     assert files == [str(first), str(second)] or files == [str(second), str(first)]
     assert set(directories) == {str(tmp_path), str(nested)}
@@ -61,7 +61,7 @@ async def test_recognize_rejects_non_directory(tmp_path):
     engine = make_engine()
 
     with pytest.raises(NotADirectoryError):
-        await engine.recognize(str(file))
+        asyncio.run(engine.recognize(str(file)))
 
     engine.close()
 
@@ -116,7 +116,7 @@ async def test_insure_and_uninsure_transform_and_publish_files(
     engine = make_engine()
 
     engine.select_targets([str(source)], engine.OPERATIONS.ENCRYPT)
-    encrypted_stats = await engine.insure()
+    encrypted_stats = asyncio.run(engine.insure())
     encrypted = tmp_path / "document.txt.fscrypt"
 
     assert not source.exists()
@@ -128,7 +128,7 @@ async def test_insure_and_uninsure_transform_and_publish_files(
     assert encrypted_stats.results[0].status == "success"
 
     engine.select_targets([str(encrypted)], engine.OPERATIONS.DECRYPT)
-    decrypted_stats = await engine.uninsure()
+    decrypted_stats = asyncio.run(engine.uninsure())
 
     assert not encrypted.exists()
     assert source.read_bytes() == original
@@ -160,7 +160,7 @@ async def test_batch_continues_after_individual_file_failure(
         engine.OPERATIONS.ENCRYPT,
     )
 
-    stats = await engine.insure()
+    stats = asyncio.run(engine.insure())
 
     assert stats.processed_files == 2
     assert stats.successful_files == 1
@@ -212,7 +212,7 @@ async def test_execution_rejects_mismatched_operation(tmp_path):
     engine.select_targets([str(source)], engine.OPERATIONS.ENCRYPT)
 
     with pytest.raises(RuntimeError, match="selected operation is not decrypt"):
-        await engine.uninsure()
+        asyncio.run(engine.uninsure())
 
     engine.close()
 
