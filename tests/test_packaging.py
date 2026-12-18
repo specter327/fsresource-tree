@@ -4,12 +4,23 @@ import fsresourcetree as fs
 
 
 def test_distribution_version_matches_package_version():
-    assert metadata.version("fsresource-tree") == fs.__version__
+    assert metadata.version("fs-resource-tree") == fs.__version__
 
 
 def test_distribution_declares_the_supported_core_dependency():
-    requirements = metadata.requires("fsresource-tree") or []
-    assert requirements == ["resourcetree>=0.5.0"]
+    requirements = metadata.requires("fs-resource-tree") or []
+    core_requirements = [requirement for requirement in requirements if ";" not in requirement]
+    web_requirements = {
+        requirement
+        for requirement in requirements
+        if '; extra == "web"' in requirement
+    }
+
+    assert core_requirements == ["resourcetree>=0.5.0"]
+    assert web_requirements == {
+        'starlette>=0.37; extra == "web"',
+        'uvicorn>=0.30; extra == "web"',
+    }
 
 
 def test_public_exports_are_importable():
