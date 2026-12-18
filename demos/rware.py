@@ -493,7 +493,11 @@ class ProgressDisplay:
         self.target = str(target.absolute())
         self.logfile = str(logfile.absolute()) if logfile is not None else "DISABLED"
         self.stream = sys.stdout if stream is None else stream
-        self.interactive = bool(hasattr(self.stream, "isatty") and self.stream.isatty())
+        self.interactive = bool(
+            hasattr(self.stream, "isatty")
+            and self.stream.isatty()
+            and os.environ.get("TERM") != "dumb"
+        )
         self._last_line_count = 0
         self._cursor_hidden = False
         self.processed = self.successful = self.failed = 0
@@ -1154,8 +1158,10 @@ def main(argv: list[str] | None = None) -> int:
         display.finish("INTERRUPTED")
         raise
     finally:
-        manager.close()
-        display.close()
+        try:
+            manager.close()
+        finally:
+            display.close()
 
     total_elapsed = max(0.0, time.monotonic() - operation_started)
     average_elapsed = total_elapsed / processed if processed else 0.0
