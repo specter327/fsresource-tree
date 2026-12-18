@@ -33,9 +33,11 @@
 
 # Importacion de librerias
 import argparse
+import datetime
 import hashlib
 import getpass
 import sys
+import time
 from pathlib import Path
 import typing
 import os
@@ -143,13 +145,30 @@ def resolve_target(value: str) -> Path:
     return target
 
 
-def explore_target(directory: Path) -> typing.Tuple[list[Path], list[Path]]:
-    resource = resource_from_path(directory)
+def _scan_resource_path(resource: typing.Any, root: Directory, target: Path) -> Path:
+    """Build an absolute physical path from a scanned model resource."""
+    parts = []
+    current = resource
+    while current is not None and current is not root:
+        if isinstance(current, File):
+            parts.append(current.filename())
+        else:
+            parts.append(current.name)
+        current = current.parent
+    if current is not root:
+        raise ValueError("el recurso explorado no pertenece a la raíz objetivo")
+    return target.joinpath(*reversed(parts)).absolute()
+
+
+def explore_target_details(directory: Path):
+    """Explore a physical directory and preserve the complete ScanResult."""
+    target = Path(directory).resolve()
+    resource = resource_from_path(target)
     if not isinstance(resource, Directory):
         raise TypeError("el objetivo no es un directorio")
 
     try:
-        resource.scan(
+        scan_result = resource.scan(
             recursive=True,
             symlink_policy="accept",
             on_error="skip",
@@ -157,9 +176,8 @@ def explore_target(directory: Path) -> typing.Tuple[list[Path], list[Path]]:
         )
 
         files = []
-        directories = [Path(directory).resolve()]
-
-        stack = [(resource, Path(directory).resolve())]
+        directories = [target]
+        stack = [(resource, target)]
         while stack:
             current, current_path = stack.pop()
             for child in current.children:
@@ -170,9 +188,113 @@ def explore_target(directory: Path) -> typing.Tuple[list[Path], list[Path]]:
                 elif isinstance(child, File):
                     files.append(current_path / child.filename())
 
-        return files, directories
-    finally:
+        return files, directories, scan_result, resource
+    except BaseException:
         resource.close_provider()
+        raise
+    finally:
+        # ScanResult retains immutable diagnostic data and model references;
+        # the provider is no longer needed after discovery has completed.
+        resource.close_provider()
+
+
+def explore_target(directory: Path) -> typing.Tuple[list[Path], list[Path]]:
+    """Preserve the original two-value API for existing callers."""
+    files, directories, _, _ = explore_target_details(directory)
+    return files, directories
+
+
+def _timestamp() -> str:
+    """Return a timezone-aware ISO-8601 timestamp."""
+    return datetime.datetime.now().astimezone().isoformat(timespec="microseconds")
+
+
+def _stage_start(logfile: Path | None, name: str) -> float:
+    started = time.monotonic()
+    append_log(logfile, "=" * 20)
+    append_log(logfile, f"STAGE: {name}")
+    append_log(logfile, "=" * 20)
+    append_log(logfile, f"TIMESTAMP_START: {_timestamp()}")
+    return started
+
+
+def _stage_end(logfile: Path | None, started: float) -> float:
+    elapsed = max(0.0, time.monotonic() - started)
+    append_log(logfile, f"TIMESTAMP_END: {_timestamp()}")
+    append_log(logfile, f"DURATION_SECONDS: {elapsed:.9f}")
+    return elapsed
+
+
+def log_scan_result(
+    logfile: Path | None,
+    target: Path,
+    files: list[Path],
+    directories: list[Path],
+    scan_result: typing.Any,
+) -> None:
+    """Write the complete ScanResult summary and its individual diagnostics."""
+    discovered = scan_result.discovered
+    reused = scan_result.reused
+    discovered_files = sum(isinstance(item, File) for item in discovered)
+    discovered_directories = sum(isinstance(item, Directory) for item in discovered)
+    reused_files = sum(isinstance(item, File) for item in reused)
+    reused_directories = sum(isinstance(item, Directory) for item in reused)
+
+    statistics = {
+        "TOTAL_ENTRIES_EXAMINED": scan_result.examined_count,
+        "TOTAL_RESOURCES_DISCOVERED": len(discovered),
+        "TOTAL_FILES_IDENTIFIED": len(files),
+        "TOTAL_DIRECTORIES_IDENTIFIED": len(directories),
+        "TOTAL_FILES_REUSED": reused_files,
+        "TOTAL_DIRECTORIES_REUSED": reused_directories,
+        "TOTAL_SKIPPED": len(scan_result.skipped),
+        "TOTAL_ERRORS": len(scan_result.errors),
+        "TOTAL_MOUNT_BOUNDARIES": len(scan_result.mount_boundaries),
+        "SCAN_COMPLETED": scan_result.completed,
+        "SCAN_ELAPSED_SECONDS": scan_result.elapsed_seconds,
+    }
+    for name, value in statistics.items():
+        append_log(logfile, f"{name}: {value}")
+
+    for item in discovered:
+        resource_type = (
+            "FILE" if isinstance(item, File)
+            else "DIRECTORY" if isinstance(item, Directory)
+            else type(item).__name__.upper()
+        )
+        append_log(
+            logfile,
+            f"DISCOVERED: PATH={_scan_resource_path(item, scan_result.directory, target)} | TYPE={resource_type}",
+        )
+    for item in reused:
+        resource_type = (
+            "FILE" if isinstance(item, File)
+            else "DIRECTORY" if isinstance(item, Directory)
+            else type(item).__name__.upper()
+        )
+        append_log(
+            logfile,
+            f"REUSED: PATH={_scan_resource_path(item, scan_result.directory, target)} | TYPE={resource_type}",
+        )
+    for path, reason in scan_result.skipped:
+        skipped_path = Path(path)
+        if not skipped_path.is_absolute():
+            skipped_path = target / skipped_path
+        append_log(logfile, f"SKIPPED: PATH={skipped_path} | REASON={reason}")
+    for error in scan_result.errors:
+        error_path = Path(error.path)
+        if not error_path.is_absolute():
+            error_path = target / error_path
+        append_log(
+            logfile,
+            f"SCAN_ERROR: PATH={error_path} | ERROR_TYPE={error.error_type} | ERROR_MESSAGE={error.message}",
+        )
+    for boundary in scan_result.mount_boundaries:
+        append_log(
+            logfile,
+            f"MOUNT_BOUNDARY: PATH={_scan_resource_path(boundary.directory, scan_result.directory, target)} | "
+            f"PARENT_MOUNT_ID={boundary.parent_mount_id} | CHILD_MOUNT_ID={boundary.child_mount_id}",
+        )
 
 
 def store_generated_key(encoded_key: str) -> Path:
@@ -353,8 +475,17 @@ def select_resources(
 
 
 def inspect_resource_access(path: Path) -> dict[str, dict[str, typing.Any]]:
-    """Observe effective access without treating observations as guarantees."""
-    resource = resource_from_path(path)
+    """Observe access through a provider bound to a physical Directory root."""
+    path = Path(path).absolute()
+    if path.is_dir():
+        root = resource_from_path(path)
+        resource = root
+    else:
+        root = resource_from_path(path.parent)
+        resource = resource_from_path(path, parent=root)
+
+    if not isinstance(root, Directory):
+        raise TypeError("el recurso padre no es un directorio")
     try:
         inspection = resource.inspect()
         observations = {}
@@ -365,11 +496,14 @@ def inspect_resource_access(path: Path) -> dict[str, dict[str, typing.Any]]:
                 "value": observation.value,
                 "error_type": observation.error_type,
                 "error_message": observation.error_message,
-                "observed_at": observation.observed_at.isoformat() if observation.observed_at is not None else None,
+                "observed_at": (
+                    observation.observed_at.isoformat()
+                    if observation.observed_at is not None else None
+                ),
             }
         return observations
     finally:
-        resource.close_provider()
+        root.close_provider()
 
 
 def describe_operation_error(exc: Exception) -> str:
@@ -430,7 +564,7 @@ def main(argv: list[str] | None = None) -> int:
             logfile = Path(arguments.logfile).expanduser().resolve()
             append_log(logfile, "=" * 10)
             append_log(logfile, "Inicio de operación")
-            append_log(logfile, f"Archivo de registro: {logfile}")
+            append_log(logfile, f"LOGFILE: {logfile}")
         except OSError as exc:
             parser.error(f"no se pudo abrir el archivo de registro: {exc}")
 
@@ -455,32 +589,53 @@ def main(argv: list[str] | None = None) -> int:
             append_log(logfile, f"Error determinando la operación: {exc}")
             parser.error(str(exc))
 
-    append_log(logfile, f"Directorio objetivo: {target}")
-    append_log(logfile, f"Operación: {operation}")
+    append_log(logfile, f"OPERATION: {operation.upper()}")
+    append_log(logfile, f"TARGET: {target}")
+    append_log(logfile, f"LOGFILE: {logfile if logfile is not None else 'DISABLED'}")
 
+    exploration_started = _stage_start(logfile, "EXPLORATION")
     try:
-        files, directories = explore_target(target)
+        files, directories, scan_result, _ = explore_target_details(target)
     except (OSError, TypeError, ValueError) as exc:
-        append_log(logfile, f"Error explorando el objetivo: {exc}")
+        append_log(logfile, f"EXPLORATION_ERROR: {describe_operation_error(exc)}")
+        _stage_end(logfile, exploration_started)
         parser.error(str(exc))
 
     files = [file for file in files if not is_log_file(file, logfile)]
-    append_log(logfile, f"Archivos encontrados: {len(files)}")
-    append_log(logfile, f"Directorios encontrados: {len(directories)}")
+    log_scan_result(logfile, target, files, directories, scan_result)
+    _stage_end(logfile, exploration_started)
 
+    selection_started = _stage_start(logfile, "SELECTION")
     try:
         resources, destinations = select_resources(files, operation)
     except ValueError as exc:
+        append_log(logfile, f"SELECTION_ERROR: {exc}")
+        _stage_end(logfile, selection_started)
         parser.error(str(exc))
 
-    append_log(logfile, f"Archivos seleccionados: {len(resources)}")
+    append_log(logfile, "SELECTION_POLICY: ALL_FILES")
+    append_log(
+        logfile,
+        "SELECTION_FILTER: "
+        + (
+            "exclude_existing_marker_and_managed_keys"
+            if operation == "encrypt"
+            else "require_encrypted_marker_suffix"
+        ),
+    )
+    append_log(logfile, f"TOTAL_FILES_IDENTIFIED: {len(files)}")
+    append_log(logfile, f"TOTAL_FILES_SELECTED: {len(resources)}")
     for file in resources:
-        append_log(logfile, f"Archivo seleccionado: {file}")
+        append_log(logfile, f"SELECTED: PATH={file} | TYPE=FILE")
+    _stage_end(logfile, selection_started)
 
     if not resources:
-        append_log(logfile, "No hay archivos para procesar.")
-        append_log(logfile, "Archivos procesados correctamente: 0")
-        append_log(logfile, "Errores: 0")
+        append_log(logfile, "KEY: UNAVAILABLE (no resources selected)")
+        append_log(logfile, "TOTAL_FILES_PROCESSED: 0")
+        append_log(logfile, "TOTAL_SUCCESS: 0")
+        append_log(logfile, "TOTAL_FAILED: 0")
+        append_log(logfile, "TOTAL_TIME_SECONDS: 0")
+        append_log(logfile, "AVERAGE_TIME_SECONDS: 0")
         append_log(logfile, "Fin de operación")
         append_log(logfile, "=" * 10)
         print(colorize("Archivos procesados: 0", "92"))
@@ -499,20 +654,33 @@ def main(argv: list[str] | None = None) -> int:
         if operation == "encrypt" and arguments.key is None:
             key_path = store_generated_key(encoded_key)
             append_log(logfile, f"Clave generada y almacenada en: {key_path}")
-        append_log(logfile, f"Clave Base64: {encoded_key}")
+        append_log(logfile, f"KEY: {encoded_key}")
         print(colorize(f"Clave Base64: {encoded_key}", "93;1"))
     except (OSError, TypeError, ValueError) as exc:
         append_log(logfile, f"Error resolviendo la clave: {exc}")
         parser.error(str(exc))
 
-    append_log(logfile, "Inicio del procesamiento")
+    processing_started = _stage_start(logfile, "PROCESSING")
     manager = crypt_stream.Manager(key=secret_key)
     errors = []
     processed = 0
+    successful = 0
     total = len(resources)
+    operation_started = time.monotonic()
 
     try:
         for file, destiny_file in zip(resources, destinations):
+            file_started = time.monotonic()
+            timestamp_start = _timestamp()
+            source_path = file.absolute()
+            destination_path = destiny_file.absolute()
+            destination_status = "PENDING"
+            source_hash = "UNAVAILABLE"
+            final_hash = "UNAVAILABLE"
+            status = "FAIL"
+            detail = "NONE"
+            partial_effects = ()
+
             try:
                 try:
                     source_access = inspect_resource_access(file)
@@ -524,63 +692,93 @@ def main(argv: list[str] | None = None) -> int:
                     )
                     append_log(
                         logfile,
-                        f"Evaluación de requisitos mínimos: estado={readiness} | "
-                        f"requisitos={requirements!r} | recurso={file} | "
-                        "observaciones_no_predictivas=True",
+                        f"ACCESS_REQUIREMENTS: STATUS={readiness} | "
+                        f"DETAIL={requirements!r} | PATH={file} | "
+                        "NON_PREDICTIVE=True",
                     )
                 except Exception as inspection_error:
-                    append_log(logfile, "Error observando capacidades del filesystem: "
-                        f"recurso={file} | {describe_operation_error(inspection_error)}")
+                    append_log(
+                        logfile,
+                        f"ACCESS_INSPECTION_ERROR: PATH={file} | "
+                        f"DETAIL={describe_operation_error(inspection_error)}",
+                    )
 
                 source_hash = sha256_file(file)
+                append_log(
+                    logfile,
+                    f"HASH_ORIGINAL: {source_hash} | PATH={source_path}",
+                )
                 if operation == "encrypt":
-                    append_log(
-                        logfile,
-                        f"SHA-256 antes del cifrado: {source_hash} | Archivo: {file}",
-                    )
                     manager.file.encrypt(file)
-                    result_hash = sha256_file(file)
-                    append_log(
-                        logfile,
-                        f"SHA-256 después del cifrado: {result_hash} | Archivo: {destiny_file}",
-                    )
                 else:
-                    append_log(
-                        logfile,
-                        f"SHA-256 antes del descifrado: {source_hash} | Archivo: {file}",
-                    )
                     manager.file.decrypt(file)
-                    result_hash = sha256_file(file)
-                    append_log(
-                        logfile,
-                        f"SHA-256 después del descifrado: {result_hash} | Archivo: {destiny_file}",
-                    )
+
+                final_hash = sha256_file(file)
+                append_log(
+                    logfile,
+                    f"HASH_FINAL: {final_hash} | PATH={source_path}",
+                )
+                partial_effects = ("content_transformed_in_place",)
 
                 try:
                     os.rename(file, destiny_file)
                 except OSError as exc:
-                    errors.append((file, exc))
-                    append_log(logfile, "Error aplicando el marcador de nombre después de transformar el contenido: "
-                        f"source={file} | destination={destiny_file} | stage=rename_marker | "
-                        f"errno={exc.errno!r} | partial_effects=('content_transformed_in_place',) | "
-                        f"error={type(exc).__name__}: {exc}")
-                    processed += 1
-                    print_progress(processed, total)
-                    continue
-                append_log(logfile, f"Procesado correctamente: {file} -> {destiny_file}")
+                    destination_path = source_path
+                    destination_status = "PENDING"
+                    detail = describe_operation_error(exc)
+                    partial_effects = (
+                        "content_transformed_in_place",
+                        "marker_rename_failed",
+                    )
+                    raise
+                destination_status = "PUBLISHED"
+                status = "SUCCESS"
+                detail = "NONE"
+                partial_effects = (
+                    "content_transformed_in_place",
+                    "destination_renamed",
+                )
+                successful += 1
             except Exception as exc:
                 errors.append((file, exc))
-                append_log(logfile, f"Error procesando {file}: {describe_operation_error(exc)}")
-
-            processed += 1
-            print_progress(processed, total)
+                if not partial_effects:
+                    destination_status = "UNAVAILABLE"
+                if detail == "NONE":
+                    detail = describe_operation_error(exc)
+                append_log(
+                    logfile,
+                    f"PROCESSING_ERROR: PATH={source_path} | "
+                    f"ERROR={describe_operation_error(exc)} | "
+                    f"PARTIAL_EFFECTS={partial_effects!r}",
+                )
+            finally:
+                processed += 1
+                elapsed = max(0.0, time.monotonic() - file_started)
+                append_log(logfile, f"PATH: {source_path}")
+                append_log(logfile, f"SOURCE_PATH: {source_path}")
+                append_log(logfile, f"DESTINATION_PATH: {destination_path}")
+                append_log(logfile, f"DESTINATION_STATUS: {destination_status}")
+                append_log(logfile, f"HASH_ORIGINAL: {source_hash}")
+                append_log(logfile, f"HASH_FINAL: {final_hash}")
+                append_log(logfile, f"STATUS: {status}")
+                append_log(logfile, f"DETAIL: {detail}")
+                append_log(logfile, f"PARTIAL_EFFECTS: {partial_effects!r}")
+                append_log(logfile, f"TIMESTAMP_START: {timestamp_start}")
+                append_log(logfile, f"TIMESTAMP_END: {_timestamp()}")
+                append_log(logfile, f"DURATION_SECONDS: {elapsed:.9f}")
+                print_progress(processed, total)
     finally:
         manager.close()
 
-    successful = total - len(errors)
-    append_log(logfile, f"Archivos procesados correctamente: {successful}")
-    append_log(logfile, f"Errores: {len(errors)}")
-    append_log(logfile, "Fin de operación")
+    total_elapsed = max(0.0, time.monotonic() - operation_started)
+    average_elapsed = total_elapsed / processed if processed else 0.0
+    _stage_end(logfile, processing_started)
+    append_log(logfile, f"TOTAL_FILES_PROCESSED: {processed}")
+    append_log(logfile, f"TOTAL_SUCCESS: {successful}")
+    append_log(logfile, f"TOTAL_FAILED: {len(errors)}")
+    append_log(logfile, f"TOTAL_TIME_SECONDS: {total_elapsed:.9f}")
+    append_log(logfile, f"AVERAGE_TIME_SECONDS: {average_elapsed:.9f}")
+    append_log(logfile, f"Fin de operación: {_timestamp()}")
     append_log(logfile, "=" * 10)
 
     print(colorize(f"Archivos procesados: {successful}/{total}", "92" if successful == total else "93"))
