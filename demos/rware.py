@@ -1045,14 +1045,55 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(str(exc))
 
     processing_started = _stage_start(logfile, "PROCESSING")
-    manager = crypt_stream.Manager(key=secret_key)
+    engine = AssuranceEngine(key=secret_key)
+    requested_resources = list(resources)
+    destination_by_source = {
+        str(file.absolute()): destination.absolute()
+        for file, destination in zip(resources, destinations)
+    }
+    selected_paths = engine.select_targets(
+        [str(file.absolute()) for file in resources],
+        operation,
+    )
+    if len(selected_paths) != len(requested_resources):
+        append_log(
+            logfile,
+            "ENGINE_SELECTION_RECONCILIATION: "
+            f"REQUESTED={len(requested_resources)} | SELECTED={len(selected_paths)}",
+        )
+    resources = [Path(value) for value in selected_paths]
+    destinations = [
+        destination_by_source.get(
+            str(file.absolute()),
+            file.with_name(
+                file.name + ENCRYPTED_EXTENSION
+                if operation == "encrypt"
+                else file.name[:-len(ENCRYPTED_EXTENSION)]
+            ),
+        )
+        for file in resources
+    ]
+    file_sizes: dict[Path, int | None] = {}
+    for file in resources:
+        try:
+            file_sizes[file] = file.stat().st_size
+        except OSError as exc:
+            file_sizes[file] = None
+            append_log(logfile, f"FILE_SIZE_UNAVAILABLE: PATH={file.absolute()} | ERROR={exc}")
+    total_bytes = sum(size for size in file_sizes.values() if size is not None)
+    unknown_size_files = sum(size is None for size in file_sizes.values())
+    total = len(resources)
+    append_log(logfile, f"ENGINE_SELECTED_FILES: {total}")
+    append_log(logfile, f"SELECTED_BYTES_ESTIMATE: {total_bytes}")
+    append_log(logfile, f"SELECTED_MB_ESTIMATE: {total_bytes / 1_000_000:.6f}")
+    append_log(logfile, f"FILES_WITH_UNKNOWN_SIZE_ESTIMATE: {unknown_size_files}")
+
     errors = []
     processed = 0
     successful = 0
-    total = len(resources)
-    operation_started = time.monotonic()
     processed_bytes = 0
     failed_bytes = 0
+    operation_started = time.monotonic()
     display = ProgressDisplay(
         identified=len(files), selected=total, total_bytes=total_bytes,
         encoded_key=encoded_key, operation=operation, target=target,
@@ -1062,196 +1103,213 @@ def main(argv: list[str] | None = None) -> int:
     append_log(logfile, "DASHBOARD_ACRONYMS: PROC=processed, SEL=selected, ID=identified, OK=success, ERR=errors, CUR=current, MB=decimal megabytes, AVG=average, ETA=estimated time remaining, EST=estimated, OP=operation, LOG=logfile, B64=Base64")
     display.update(0, 0, 0, 0, 0, "—", None, 0.0, "STARTING")
 
-    try:
-        for file, destiny_file in zip(resources, destinations):
-            current_size = file_sizes.get(file)
-            display.update(
-                processed, successful, len(errors), processed_bytes,
-                failed_bytes, file.absolute(), current_size,
-                max(0.0, time.monotonic() - operation_started), "PROCESSING",
-            )
-            file_started = time.monotonic()
-            timestamp_start = _timestamp()
+    file_started_at: dict[str, float] = {}
+    file_timestamps: dict[str, str] = {}
+
+    def publish_engine_event(event) -> None:
+        source_path = Path(event.source)
+        destination_path = Path(event.destination)
+        current_size = file_sizes.get(source_path)
+        stats = event.statistics
+
+        if event.event_type == "file_started":
+            file_started_at[event.source] = time.monotonic()
+            file_timestamps[event.source] = _timestamp()
             append_log(logfile, "=" * 12)
-            append_log(logfile, f"FILE_RECORD_START: PATH={file.absolute()}")
+            append_log(logfile, f"FILE_RECORD_START: PATH={source_path}")
             append_log(logfile, f"OPERATION: {operation.upper()}")
-            append_log(logfile, f"FILE_SIZE_BYTES: {current_size if current_size is not None else 'UNAVAILABLE'}")
-            source_path = file.absolute()
-            destination_path = destiny_file.absolute()
-            destination_status = "PENDING"
-            source_hash = "UNAVAILABLE"
-            final_hash = "UNAVAILABLE"
-            status = "FAIL"
-            detail = "NONE"
-            partial_effects = ()
-
+            append_log(
+                logfile,
+                f"FILE_SIZE_BYTES: {current_size if current_size is not None else 'UNAVAILABLE'}",
+            )
             try:
-                try:
-                    source_access = inspect_resource_access(file)
-                    parent_access = inspect_resource_access(file.parent)
-                    log_access_observations(logfile, file, source_access)
-                    log_access_observations(logfile, file.parent, parent_access)
-                    readiness, requirements = evaluate_operation_requirements(
-                        source_access, parent_access
-                    )
-                    append_log(
-                        logfile,
-                        f"READ: {source_access['readable']!r} | "
-                        f"WRITE: {parent_access['writable']!r} | "
-                        f"EXECUTE: {parent_access['executable']!r} | PATH={file}",
-                    )
-                    append_log(
-                        logfile,
-                        f"ACCESS_REQUIREMENTS: STATUS={readiness} | "
-                        f"DETAIL={requirements!r} | PATH={file} | "
-                        "NON_PREDICTIVE=True",
-                    )
-                except Exception as inspection_error:
-                    append_log(
-                        logfile,
-                        f"ACCESS_INSPECTION_ERROR: PATH={file} | "
-                        f"DETAIL={describe_operation_error(inspection_error)}",
-                    )
+                source_access = inspect_resource_access(source_path)
+                parent_access = inspect_resource_access(source_path.parent)
+                log_access_observations(logfile, source_path, source_access)
+                log_access_observations(logfile, source_path.parent, parent_access)
+                readiness, requirements = evaluate_operation_requirements(
+                    source_access, parent_access
+                )
+                append_log(
+                    logfile,
+                    f"READ: {source_access['readable']!r} | "
+                    f"WRITE: {parent_access['writable']!r} | "
+                    f"EXECUTE: {parent_access['executable']!r} | PATH={source_path}",
+                )
+                append_log(
+                    logfile,
+                    f"ACCESS_REQUIREMENTS: STATUS={readiness} | "
+                    f"DETAIL={requirements!r} | PATH={source_path} | "
+                    "NON_PREDICTIVE=True",
+                )
+            except Exception as inspection_error:
+                append_log(
+                    logfile,
+                    f"ACCESS_INSPECTION_ERROR: PATH={source_path} | "
+                    f"DETAIL={describe_operation_error(inspection_error)}",
+                )
+            display.update(
+                stats.processed_files, stats.successful_files, stats.failed_files,
+                stats.processed_bytes, stats.failed_bytes, source_path,
+                current_size, stats.elapsed_time, "PROCESSING",
+            )
+            return
 
-                source_hash = sha256_file(file)
-                append_log(
-                    logfile,
-                    f"HASH_ORIGINAL: {source_hash} | PATH={source_path}",
-                )
-                append_log(
-                    logfile,
-                    f"SHA-256 antes del {'cifrado' if operation == 'encrypt' else 'descifrado'}: "
-                    f"{source_hash} | Archivo: {file}",
-                )
-                if operation == "encrypt":
-                    manager.file.encrypt(file)
-                else:
-                    manager.file.decrypt(file)
-                partial_effects = ("content_transformed_in_place",)
-                destination_path = source_path
-                destination_status = "PENDING"
+        result = event.result
+        if result is None:
+            return
+        started_at = file_started_at.pop(event.source, time.monotonic())
+        timestamp_start = file_timestamps.pop(event.source, _timestamp())
+        elapsed = max(0.0, time.monotonic() - started_at)
+        status = (
+            "SUCCESS" if result.status == "success"
+            else "SKIPPED" if result.status == "skipped"
+            else "FAIL"
+        )
+        destination_status = (
+            "PUBLISHED" if result.status == "success"
+            else "SKIPPED" if result.status == "skipped"
+            else "FAILED"
+        )
+        detail = (
+            "NONE" if result.error_message is None
+            else result.error_message
+        )
+        partial_effects = result.partial_effects
+        source_hash = result.sha256_before or "UNAVAILABLE"
+        final_hash = result.sha256_after or "UNAVAILABLE"
+        append_log(logfile, f"HASH_ORIGINAL: {source_hash} | PATH={source_path}")
+        append_log(
+            logfile,
+            f"SHA-256 antes del {'cifrado' if operation == 'encrypt' else 'descifrado'}: "
+            f"{source_hash} | Archivo: {source_path}",
+        )
+        append_log(logfile, f"HASH_FINAL: {final_hash} | PATH={source_path}")
+        append_log(
+            logfile,
+            f"SHA-256 después del {'cifrado' if operation == 'encrypt' else 'descifrado'}: "
+            f"{final_hash} | Archivo: {destination_path}",
+        )
+        if result.status == "failed":
+            append_log(
+                logfile,
+                f"PROCESSING_ERROR: PATH={source_path} | "
+                f"ERROR={result.error_message} | PARTIAL_EFFECTS={partial_effects!r}",
+            )
+            append_log(
+                logfile,
+                "EXCEPTION_JSON: "
+                + json.dumps(
+                    {
+                        "type": result.error_type,
+                        "message": result.error_message,
+                        "source": result.source,
+                        "destination": result.destination,
+                        "partial_effects": list(partial_effects),
+                    },
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ),
+            )
+        file_processed_bytes = result.bytes_processed
+        file_failed_bytes = result.bytes_failed
+        file_speed = (
+            file_processed_bytes / 1_000_000 / elapsed
+            if elapsed > 0 else 0.0
+        )
+        append_log(logfile, f"FILE_BYTES_PROCESSED: {file_processed_bytes}")
+        append_log(logfile, f"FILE_BYTES_FAILED: {file_failed_bytes}")
+        append_log(logfile, f"FILE_DURATION_SECONDS: {result.duration:.9f}")
+        append_log(logfile, f"FILE_SPEED_MBPS: {file_speed:.9f}")
+        append_log(logfile, f"PATH: {source_path}")
+        append_log(logfile, f"SOURCE_PATH: {source_path}")
+        append_log(logfile, f"DESTINATION_PATH: {destination_path}")
+        append_log(logfile, f"DESTINATION_STATUS: {destination_status}")
+        append_log(logfile, f"HASH_ORIGINAL: {source_hash}")
+        append_log(logfile, f"HASH_FINAL: {final_hash}")
+        append_log(logfile, f"STATUS: {status}")
+        append_log(logfile, f"DETAIL: {detail}")
+        append_log(logfile, f"PARTIAL_EFFECTS: {partial_effects!r}")
+        append_log(logfile, f"TIMESTAMP_START: {timestamp_start}")
+        append_log(logfile, f"TIMESTAMP_END: {_timestamp()}")
+        append_log(logfile, f"DURATION: {result.duration:.9f}")
+        append_log(logfile, f"DURATION_SECONDS: {result.duration:.9f}")
+        append_log(
+            logfile,
+            f"CONTENT_TRANSFORMED: {'content_transformed_in_place' in partial_effects}",
+        )
+        append_log(logfile, f"FILE_RECORD_END: PATH={source_path}")
+        append_log(logfile, "=" * 12)
+        pending_now = stats.pending_bytes
+        average_now = (
+            stats.elapsed_time / stats.processed_files
+            if stats.processed_files else 0.0
+        )
+        snapshot = {
+            "processed": stats.processed_files,
+            "selected": stats.total_files,
+            "identified": len(files),
+            "success": stats.successful_files,
+            "errors": stats.failed_files,
+            "processed_bytes": stats.processed_bytes,
+            "pending_bytes": pending_now,
+            "failed_bytes": stats.failed_bytes,
+            "average_seconds_per_file": average_now,
+            "elapsed_seconds": stats.elapsed_time,
+            "eta_seconds": stats.eta_seconds,
+            "estimated_total_seconds": stats.elapsed_time + stats.eta_seconds,
+            "current_file": str(source_path),
+            "status": status,
+        }
+        append_log(
+            logfile,
+            "PROGRESS_SNAPSHOT: "
+            + json.dumps(snapshot, ensure_ascii=False, sort_keys=True),
+        )
+        display.update(
+            stats.processed_files, stats.successful_files, stats.failed_files,
+            stats.processed_bytes, stats.failed_bytes, source_path,
+            current_size, stats.elapsed_time, status,
+        )
 
-                final_hash = sha256_file(file)
-                append_log(
-                    logfile,
-                    f"HASH_FINAL: {final_hash} | PATH={source_path}",
-                )
-                append_log(
-                    logfile,
-                    f"SHA-256 después del {'cifrado' if operation == 'encrypt' else 'descifrado'}: "
-                    f"{final_hash} | Archivo: {destiny_file}",
-                )
-                try:
-                    os.rename(file, destiny_file)
-                except OSError as exc:
-                    destination_path = source_path
-                    destination_status = "PENDING"
-                    detail = describe_operation_error(exc)
-                    partial_effects = (
-                        "content_transformed_in_place",
-                        "marker_rename_failed",
-                    )
-                    raise
-                destination_path = destiny_file.absolute()
-                destination_status = "PUBLISHED"
-                status = "SUCCESS"
-                detail = "NONE"
-                partial_effects = (
-                    "content_transformed_in_place",
-                    "destination_renamed",
-                )
-                successful += 1
-            except Exception as exc:
-                errors.append((file, exc))
-                exception_effects = getattr(exc, "partial_effects", ())
-                if exception_effects:
-                    partial_effects = tuple(exception_effects)
-                if not partial_effects:
-                    destination_status = "UNAVAILABLE"
-                if detail == "NONE":
-                    detail = describe_operation_error(exc)
-                append_log(
-                    logfile,
-                    f"PROCESSING_ERROR: PATH={source_path} | "
-                    f"ERROR={describe_operation_error(exc)} | "
-                    f"PARTIAL_EFFECTS={partial_effects!r}",
-                )
-                append_log(
-                    logfile,
-                    "EXCEPTION_JSON: "
-                    + json.dumps(_exception_payload(exc), ensure_ascii=False, sort_keys=True),
-                )
-            finally:
-                processed += 1
-                elapsed = max(0.0, time.monotonic() - file_started)
-                if status == "SUCCESS" and current_size is not None:
-                    processed_bytes += current_size
-                    file_processed_bytes = current_size
-                    file_failed_bytes = 0
-                elif status != "SUCCESS" and current_size is not None:
-                    failed_bytes += current_size
-                    file_processed_bytes = 0
-                    file_failed_bytes = current_size
-                else:
-                    file_processed_bytes = 0
-                    file_failed_bytes = 0
-                file_speed = file_processed_bytes / 1_000_000 / elapsed if elapsed > 0 else 0.0
-                append_log(logfile, f"FILE_BYTES_PROCESSED: {file_processed_bytes}")
-                append_log(logfile, f"FILE_BYTES_FAILED: {file_failed_bytes}")
-                append_log(logfile, f"FILE_DURATION_SECONDS: {elapsed:.9f}")
-                append_log(logfile, f"FILE_SPEED_MBPS: {file_speed:.9f}")
-                append_log(logfile, f"PATH: {source_path}")
-                append_log(logfile, f"SOURCE_PATH: {source_path}")
-                append_log(logfile, f"DESTINATION_PATH: {destination_path}")
-                append_log(logfile, f"DESTINATION_STATUS: {destination_status}")
-                append_log(logfile, f"HASH_ORIGINAL: {source_hash}")
-                append_log(logfile, f"HASH_FINAL: {final_hash}")
-                append_log(logfile, f"STATUS: {status}")
-                append_log(logfile, f"DETAIL: {detail}")
-                append_log(logfile, f"PARTIAL_EFFECTS: {partial_effects!r}")
-                append_log(logfile, f"TIMESTAMP_START: {timestamp_start}")
-                append_log(logfile, f"TIMESTAMP_END: {_timestamp()}")
-                append_log(logfile, f"DURATION: {elapsed:.9f}")
-                append_log(logfile, f"DURATION_SECONDS: {elapsed:.9f}")
-                append_log(logfile, f"CONTENT_TRANSFORMED: {'content_transformed_in_place' in partial_effects}")
-                append_log(logfile, f"FILE_RECORD_END: PATH={source_path}")
-                append_log(logfile, "=" * 12)
-                elapsed_total = max(0.0, time.monotonic() - operation_started)
-                pending_now = max(0, total_bytes - processed_bytes - failed_bytes)
-                average_now = elapsed_total / processed if processed else 0.0
-                eta_now = average_now * max(0, total - processed) if processed else 0.0
-                snapshot = {
-                    "processed": processed, "selected": total, "identified": len(files),
-                    "success": successful, "errors": len(errors),
-                    "processed_bytes": processed_bytes, "pending_bytes": pending_now,
-                    "failed_bytes": failed_bytes, "average_seconds_per_file": average_now,
-                    "elapsed_seconds": elapsed_total, "eta_seconds": eta_now,
-                    "estimated_total_seconds": elapsed_total + eta_now,
-                    "current_file": str(source_path), "status": status,
-                }
-                append_log(logfile, "PROGRESS_SNAPSHOT: " + json.dumps(snapshot, ensure_ascii=False, sort_keys=True))
-                display.update(
-                    processed, successful, len(errors), processed_bytes,
-                    failed_bytes, source_path, current_size, elapsed_total,
-                    "SUCCESS" if status == "SUCCESS" else "ERROR",
-                )
-    except KeyboardInterrupt:
-        elapsed_total = max(0.0, time.monotonic() - operation_started)
-        append_log(logfile, "OPERATION_STATUS: INTERRUPTED")
-        append_log(logfile, f"TOTAL_FILES_PROCESSED: {processed}")
-        append_log(logfile, f"TOTAL_SUCCESS: {successful}")
-        append_log(logfile, f"TOTAL_FAILED: {len(errors)}")
-        append_log(logfile, f"TOTAL_BYTES_PROCESSED: {processed_bytes}")
-        append_log(logfile, f"TOTAL_BYTES_FAILED: {failed_bytes}")
-        append_log(logfile, f"TOTAL_BYTES_PENDING: {max(0, total_bytes - processed_bytes - failed_bytes)}")
-        display.finish("INTERRUPTED")
-        raise
-    finally:
+    engine.add_event_listener(publish_engine_event)
+    try:
+        display_started = time.monotonic()
         try:
-            manager.close()
-        finally:
-            display.close()
+            final_statistics = asyncio.run(
+                engine.insure()
+                if operation == "encrypt"
+                else engine.uninsure()
+            )
+        except KeyboardInterrupt:
+            elapsed_total = max(0.0, time.monotonic() - display_started)
+            append_log(logfile, "OPERATION_STATUS: INTERRUPTED")
+            append_log(logfile, f"TOTAL_FILES_PROCESSED: {display.processed}")
+            append_log(logfile, f"TOTAL_SUCCESS: {display.successful}")
+            append_log(logfile, f"TOTAL_FAILED: {display.failed}")
+            append_log(logfile, f"TOTAL_BYTES_PROCESSED: {display.processed_bytes}")
+            append_log(logfile, f"TOTAL_BYTES_FAILED: {display.failed_bytes}")
+            append_log(
+                logfile,
+                f"TOTAL_BYTES_PENDING: {max(0, total_bytes - display.processed_bytes - display.failed_bytes)}",
+            )
+            display.finish("INTERRUPTED")
+            raise
+    finally:
+        engine.remove_event_listener(publish_engine_event)
+        engine.close()
+        display.close()
 
+    processed = final_statistics.processed_files
+    successful = final_statistics.successful_files
+    errors = [
+        result for result in final_statistics.results
+        if result.status == "failed"
+    ]
+    processed_bytes = final_statistics.processed_bytes
+    failed_bytes = final_statistics.failed_bytes
+    operation_started = display_started
+    display.elapsed = final_statistics.elapsed_time
     total_elapsed = max(0.0, time.monotonic() - operation_started)
     average_elapsed = total_elapsed / processed if processed else 0.0
     average_speed = processed_bytes / 1_000_000 / total_elapsed if total_elapsed > 0 else 0.0
