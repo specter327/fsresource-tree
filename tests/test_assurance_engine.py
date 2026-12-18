@@ -86,6 +86,20 @@ def test_encrypt_selection_is_idempotent_and_independent_of_recognition(tmp_path
     engine.close()
 
 
+def test_decrypt_selection_skips_marker_only_filename(tmp_path):
+    marker_only = tmp_path / ".fscrypt"
+    marker_only.write_text("content", encoding="utf-8")
+    engine = make_engine()
+
+    selected = engine.select_targets(
+        [str(marker_only)],
+        engine.OPERATIONS.DECRYPT,
+    )
+
+    assert selected == []
+    engine.close()
+
+
 def test_decrypt_selection_requires_marker_and_free_destination(tmp_path):
     plain = tmp_path / "document.txt"
     encrypted = tmp_path / "document.txt.fscrypt"
