@@ -13,7 +13,10 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 import uvicorn
 
-from demos import rware
+try:
+    from demos import rware
+except ModuleNotFoundError:
+    import rware
 
 
 _STATE_LOCK = threading.Lock()
@@ -41,7 +44,7 @@ _WORKER: threading.Thread | None = None
 
 class StartRequest(BaseModel):
     target: str = Field(min_length=1, max_length=4096)
-    operation: str = Field(pattern="^(encrypt|decrypt)$")
+    operation: str = Field(min_length=1, max_length=16)
     logfile: str | None = Field(default=None, max_length=4096)
     key: str | None = Field(default=None, max_length=512)
 
@@ -179,6 +182,8 @@ async def start(request: StartRequest) -> dict[str, str]:
         resolved = rware.resolve_target(target)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if request.operation not in {"encrypt", "decrypt"}:
+        raise HTTPException(status_code=400, detail="Operation must be encrypt or decrypt")
     if request.operation == "decrypt" and not request.key:
         raise HTTPException(status_code=400, detail="A Base64 key is required for decryption")
     with _STATE_LOCK:
@@ -206,7 +211,7 @@ async def start(request: StartRequest) -> dict[str, str]:
         })
         _WORKER = threading.Thread(
             target=_run_operation,
-            args=(request.model_copy(update={"target": str(resolved)}),),
+            args=(StartRequest(target=str(resolved), operation=request.operation, logfile=request.logfile, key=request.key),),
             name="rware-web-operation",
             daemon=True,
         )
