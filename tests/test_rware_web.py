@@ -46,7 +46,7 @@ def _request(method, target, *, token=True, host="127.0.0.1", body=None):
                 "body": raw_body,
                 "more_body": False,
             }
-        return {"type": "http.disconnect"}
+        await asyncio.Event().wait()
 
     async def send(message):
         messages.append(message)
