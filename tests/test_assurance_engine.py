@@ -175,7 +175,10 @@ def test_engine_emits_file_lifecycle_events_with_results(
     assert started.statistics.current_status == "processing"
 
     result = completed.result
-    assert result is stats.results[0]
+    assert result == stats.results[0]
+    assert result is not stats.results[0]
+    result.status = "mutated_by_listener"
+    assert stats.results[0].status == "success"
     assert result.status == "success"
     assert result.source == str(source)
     assert result.destination == destination
