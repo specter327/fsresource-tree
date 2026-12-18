@@ -215,3 +215,39 @@ def test_cleanup_failure_does_not_mask_primary_error(tmp_path, monkeypatch):
     assert isinstance(captured.value.cleanup_error, OSError)
     assert captured.value.cleanup_error.errno == errno.EIO
     assert target.read_bytes() == b"original content"
+
+
+
+def test_lock_release_failure_reports_completed_replacement(
+    tmp_path,
+    monkeypatch,
+):
+    import crypt_stream.manager as manager_module
+
+    if manager_module._fcntl is None:
+        pytest.skip("POSIX flock is not available")
+
+    target = tmp_path / "source.bin"
+    target.write_bytes(b"original content")
+    manager = Manager(key.generate())
+    original_flock = manager_module._fcntl.flock
+    calls = 0
+
+    def fail_unlock(fd, operation):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return original_flock(fd, operation)
+        raise OSError(errno.EIO, "simulated unlock failure")
+
+    monkeypatch.setattr(manager_module._fcntl, "flock", fail_unlock)
+
+    try:
+        with pytest.raises(LockError) as captured:
+            manager.file.encrypt(target)
+    finally:
+        manager.close()
+
+    assert captured.value.stage == "release_lock"
+    assert "original_replaced" in captured.value.partial_effects
+    assert target.read_bytes().startswith(b"FSCR\x01")
