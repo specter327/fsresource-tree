@@ -913,6 +913,7 @@ def run_operation(
     *,
     event_callback: typing.Callable[[typing.Any], None] | None = None,
     key_callback: typing.Callable[[str], None] | None = None,
+    selection_callback: typing.Callable[[int, int], None] | None = None,
 ) -> int:
     parser = build_parser()
     arguments = parse_arguments(argv)
@@ -1004,6 +1005,11 @@ def run_operation(
         logfile, files, resources, destinations, operation, logfile
     )
     _stage_end(logfile, selection_started)
+    if selection_callback is not None:
+        try:
+            selection_callback(len(files), len(resources))
+        except Exception:
+            pass
 
     if not resources:
         append_log(logfile, "KEY: UNAVAILABLE (no resources selected)")
