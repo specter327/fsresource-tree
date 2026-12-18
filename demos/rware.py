@@ -232,10 +232,14 @@ def log_scan_result(
     """Write the complete ScanResult summary and its individual diagnostics."""
     discovered = scan_result.discovered
     reused = scan_result.reused
-    discovered_files = sum(isinstance(item, File) for item in discovered)
-    discovered_directories = sum(isinstance(item, Directory) for item in discovered)
     reused_files = sum(isinstance(item, File) for item in reused)
     reused_directories = sum(isinstance(item, Directory) for item in reused)
+    error_entries = {(error.path, error.message) for error in scan_result.errors}
+    normal_skipped = [
+        (path, reason)
+        for path, reason in scan_result.skipped
+        if (path, reason) not in error_entries
+    ]
 
     statistics = {
         "TOTAL_ENTRIES_EXAMINED": scan_result.examined_count,
@@ -244,7 +248,8 @@ def log_scan_result(
         "TOTAL_DIRECTORIES_IDENTIFIED": len(directories),
         "TOTAL_FILES_REUSED": reused_files,
         "TOTAL_DIRECTORIES_REUSED": reused_directories,
-        "TOTAL_SKIPPED": len(scan_result.skipped),
+        "TOTAL_SKIPPED": len(normal_skipped),
+        "TOTAL_SKIPPED_WITH_ERRORS": len(scan_result.skipped),
         "TOTAL_ERRORS": len(scan_result.errors),
         "TOTAL_MOUNT_BOUNDARIES": len(scan_result.mount_boundaries),
         "SCAN_COMPLETED": scan_result.completed,
@@ -273,7 +278,7 @@ def log_scan_result(
             logfile,
             f"REUSED: PATH={_scan_resource_path(item, scan_result.directory, target)} | TYPE={resource_type}",
         )
-    for path, reason in scan_result.skipped:
+    for path, reason in normal_skipped:
         skipped_path = Path(path)
         if not skipped_path.is_absolute():
             skipped_path = target / skipped_path
