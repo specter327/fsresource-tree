@@ -267,6 +267,7 @@ class SecretStreamBackend:
         source: Path,
         destination: Path,
         primary_error: BaseException | None,
+        destination_published: bool,
     ) -> None:
         cleanup_errors: list[Exception] = []
 
@@ -308,9 +309,13 @@ class SecretStreamBackend:
             source=source,
             destination=destination,
             cleanup_error=cleanup_error,
-            partial_effects=("destination_published",)
-            if not temp_path or not temp_path.exists()
-            else ("temporary_output_remaining",),
+            partial_effects=(
+                ("destination_published",) if destination_published else ()
+            ) + (
+                ("temporary_output_remaining",)
+                if temp_path is not None and temp_path.exists()
+                else ()
+            ),
         ) from cleanup_error
 
     def _transform_file(
@@ -326,6 +331,7 @@ class SecretStreamBackend:
         output = Path(output_path)
         temp_path: Path | None = None
         primary_error: BaseException | None = None
+        destination_published = False
         stage = "validate_paths"
 
         try:
@@ -447,6 +453,7 @@ class SecretStreamBackend:
                 operation=operation,
                 source=source,
             )
+            destination_published = True
 
         except OperationError as exc:
             if exc.operation is None:
@@ -493,6 +500,7 @@ class SecretStreamBackend:
                 source=source,
                 destination=output,
                 primary_error=primary_error,
+                destination_published=destination_published,
             )
 
     def encrypt_file(
