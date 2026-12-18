@@ -77,7 +77,7 @@ def test_tty_dashboard_redraws_in_place_and_restores_cursor(monkeypatch, tmp_pat
 
     output = stream.getvalue()
     assert "\x1b[?25l" in output
-    assert "\x1b[15A" in output
+    assert "\x1b[16A" in output
     assert "\x1b[?25h" in output
     assert output.count("\x1b[?25l") == 1
     assert "\x1b[33;1m" in first_render
