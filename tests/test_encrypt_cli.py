@@ -81,7 +81,7 @@ def test_resolve_target_resolves_symbolic_link(tmp_path):
 
 
 def test_resolve_target_rejects_missing_path(tmp_path):
-    with pytest.raises(ValueError, match="no se pudo resolver"):
+    with pytest.raises(ValueError, match="could not resolve target"):
         resolve_target(str(tmp_path / "missing"))
 
 
@@ -89,12 +89,12 @@ def test_resolve_target_rejects_regular_file(tmp_path):
     file_path = tmp_path / "resource.txt"
     file_path.write_text("data", encoding="utf-8")
 
-    with pytest.raises(ValueError, match="no es un directorio"):
+    with pytest.raises(ValueError, match="target is not a directory"):
         resolve_target(str(file_path))
 
 
 def test_resolve_target_rejects_empty_path():
-    with pytest.raises(ValueError, match="no puede estar vacía"):
+    with pytest.raises(ValueError, match="target directory cannot be empty"):
         resolve_target("   ")
 
 
@@ -199,7 +199,7 @@ def test_main_requests_target_and_operation_when_arguments_are_missing(
 
     assert main([]) == 0
     output = capsys.readouterr().out
-    assert output == "Archivos procesados: 0\nErrores: 0\n"
+    assert output == "RWARE COMPLETED: PROC 0/0 | OK 0 | ERR 0 | DATA 0.00 MB\n"
 
 
 def test_main_uses_target_and_operation_arguments_without_prompting(
@@ -239,7 +239,7 @@ def test_main_encrypts_and_decrypts_using_generated_base64_key(
     output = capsys.readouterr().out
     key_line = next(
         line for line in output.splitlines()
-        if line.startswith("Clave Base64: ")
+        if line.startswith("Base64 key: ")
     )
     encoded_key = key_line.split(": ", 1)[1]
 
@@ -300,7 +300,7 @@ def test_main_appends_log_and_excludes_it_from_encryption_and_decryption(
     encoded_key = next(
         line.split(": ", 1)[1]
         for line in output.splitlines()
-        if line.startswith("Clave Base64: ")
+        if line.startswith("Base64 key: ")
     )
 
     assert main([
