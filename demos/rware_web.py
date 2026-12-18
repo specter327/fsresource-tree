@@ -134,6 +134,15 @@ async def local_only(request: Request, call_next):
     return await call_next(request)
 
 
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=exc.headers,
+    )
+
+
 async def index(request: Request) -> HTMLResponse:
     return HTMLResponse(_PAGE.replace("__TOKEN__", _TOKEN))
 
