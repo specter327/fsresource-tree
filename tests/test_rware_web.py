@@ -8,7 +8,7 @@ import pytest
 pytest.importorskip("starlette")
 pytest.importorskip("uvicorn")
 
-from demos import rware_web as web
+from demos import rware as web
 
 
 def _request(method, target, *, token=True, host="127.0.0.1", body=None):
@@ -354,7 +354,7 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
 ):
     from types import SimpleNamespace
 
-    original_update = web.rware.ProgressDisplay.update
+    original_update = web.ProgressDisplay.update
     captured = {}
 
     def fake_main(argv, *, event_callback, key_callback, selection_callback):
@@ -400,6 +400,7 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
 
     state = web._snapshot()
     assert captured["argv"] == [
+        "--cli",
         "--target", str(tmp_path),
         "--operation", "encrypt",
         "--logfile", str(tmp_path / "rware.log"),
@@ -411,4 +412,22 @@ def test_web_worker_consumes_engine_events_without_patching_progress_display(
     assert state["successful"] == 1
     assert state["processed_bytes"] == 16
     assert state["key"] == "encoded-test-key"
-    assert web.rware.ProgressDisplay.update is original_update
+    assert web.ProgressDisplay.update is original_update
+
+
+def test_interface_defaults_to_cli_and_modes_are_mutually_exclusive():
+    assert web.parse_arguments([]).interface == "cli"
+    assert web.parse_arguments(["--cli"]).interface == "cli"
+    assert web.parse_arguments(["--web"]).interface == "web"
+
+    with pytest.raises(SystemExit):
+        web.parse_arguments(["--cli", "--web"])
+
+
+def test_main_dispatches_web_interface_without_running_cli(monkeypatch):
+    calls = []
+    monkeypatch.setattr(web, "run_web_server", lambda: calls.append("web") or 0)
+    monkeypatch.setattr(web, "run_operation", lambda argv: calls.append("cli") or 1)
+
+    assert web.main(["--web"]) == 0
+    assert calls == ["web"]
