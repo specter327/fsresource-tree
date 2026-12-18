@@ -289,7 +289,7 @@ def test_start_generates_default_logfile_in_selected_directory(monkeypatch, tmp_
     logfile = Path(payload["logfile"])
     assert logfile.parent == log_directory
     assert __import__("re").fullmatch(
-        r"rware-operacion-\\d{2}-\\d{2}-\\d{4}-[0-9a-f]{6}\\.txt",
+        r"rware-operacion-\d{2}-\d{2}-\d{4}-[0-9a-f]{6}\.txt",
         logfile.name,
     )
     assert web._WORKER.args[0].logfile == str(logfile)
