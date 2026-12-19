@@ -17,6 +17,10 @@ def _stub_build_tools(monkeypatch, captured):
     bdist_wheel_module = ModuleType("wheel.bdist_wheel")
 
     class StubBdistWheel:
+        def __init__(self, distribution=None):
+            self.distribution = distribution
+            self.root_is_pure = True
+
         def finalize_options(self):
             pass
 
