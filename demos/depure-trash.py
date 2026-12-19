@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Remove residual .lock files recursively from a directory.
 
-Run this utility only after stopping processes that may use crypt-stream.
+Run this utility only after stopping processes that may use fscryptography.
 Lock files must not be removed while another process is using them.
 """
 
@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Target: {target}")
     print(
         "Warning: run only after stopping processes that may use "
-        "crypt-stream lock files."
+        "fscryptography lock files."
     )
 
     removed, errors = remove_lock_files(target)
