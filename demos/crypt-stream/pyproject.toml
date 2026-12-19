@@ -5,18 +5,27 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "crypt-stream"
 version = "0.1.0.post1"
-description = "Streaming authenticated file encryption using PyNaCl"
+description = "Streaming authenticated file encryption using libsodium SecretStream"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-dependencies = [
-    "PyNaCl>=1.5.0",
-]
+dependencies = []
 
 [project.optional-dependencies]
+pynacl = ["PyNaCl>=1.5.0"]
 benchmark = ["psutil>=5.9"]
+pyinstaller = ["pyinstaller>=6.0"]
+
+[project.entry-points.pyinstaller40]
+hook-dirs = "crypt_stream._pyinstaller:get_hook_dirs"
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["crypt_stream", "crypt_stream.*"]
+
+[tool.setuptools.package-data]
+crypt_stream = [
+    "_native/lib/*",
+    "_native/lib/**/*",
+]
