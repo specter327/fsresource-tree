@@ -18,11 +18,26 @@ class NativeLibraryUnavailableError(RuntimeError):
 _RESOURCE_STACK = ExitStack()
 
 
+def _is_android() -> bool:
+    """Detect Android across CPython versions.
+
+    CPython 3.10-3.12 may report sys.platform == "linux" on Android.
+    Android builds expose sys.getandroidapilevel(), which is a more reliable
+    discriminator than sys.platform alone.
+    """
+
+    return (
+        sys.platform == "android"
+        or callable(getattr(sys, "getandroidapilevel", None))
+        or platform.system().lower() == "android"
+    )
+
+
 def _platform_library() -> tuple[str, str]:
     system = sys.platform
     machine = platform.machine().lower()
 
-    if system == "android":
+    if _is_android():
         if machine in {"aarch64", "arm64"} and struct.calcsize("P") == 8:
             return "android-aarch64", "libsodium.so"
         raise NativeLibraryUnavailableError(
