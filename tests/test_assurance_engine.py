@@ -30,7 +30,7 @@ class FakeManager:
 
 @pytest.fixture
 def fake_manager(monkeypatch):
-    monkeypatch.setattr(engine_module.crypt_stream, "Manager", FakeManager)
+    monkeypatch.setattr(engine_module.fscryptography, "Manager", FakeManager)
 
 
 def make_engine():
