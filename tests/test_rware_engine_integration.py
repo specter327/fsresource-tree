@@ -34,10 +34,10 @@ def test_rware_delegates_encrypt_and_decrypt_to_assurance_engine(
     original = b"document payload"
     source.write_bytes(original)
     logfile = tmp_path / "rware.log"
-    encoded_key = engine_module.crypt_stream.key.encode(b"k" * 32)
+    encoded_key = engine_module.fscryptography.key.encode(b"k" * 32)
 
     monkeypatch.setattr(
-        engine_module.crypt_stream,
+        engine_module.fscryptography,
         "Manager",
         FakeManager,
     )
