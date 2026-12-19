@@ -5,6 +5,8 @@ This module is intentionally isolated from the production crypt_stream API.
 
 from __future__ import annotations
 
+import ctypes
+import errno
 import importlib.util
 import os
 import sys
@@ -78,14 +80,73 @@ def _publish_no_overwrite(
                 partial_effects=("temporary_output_created",),
             ) from exc
 
-    raise UnsupportedOperationError(
-        "No existe una operación atómica disponible para publicar "
-        "el archivo sin sobrescribir.",
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        renameat2 = libc.renameat2
+    except (OSError, AttributeError) as exc:
+        raise UnsupportedOperationError(
+            "No existe una operación atómica disponible para publicar "
+            "el archivo sin sobrescribir.",
+            operation=operation,
+            stage="resolve_publish_primitive",
+            source=source,
+            destination=output,
+        ) from exc
+
+    renameat2.argtypes = [
+        ctypes.c_int, ctypes.c_char_p,
+        ctypes.c_int, ctypes.c_char_p,
+        ctypes.c_uint,
+    ]
+    renameat2.restype = ctypes.c_int
+
+    result = renameat2(
+        -100, os.fsencode(temp_path),
+        -100, os.fsencode(output),
+        1,
+    )
+    if result == 0:
+        return
+
+    error_number = ctypes.get_errno()
+    if error_number == errno.EEXIST:
+        raise DestinationExistsError(
+            f"El archivo de destino ya existe: {output}",
+            operation=operation,
+            stage="publish_destination",
+            source=source,
+            destination=output,
+            errno=error_number,
+            partial_effects=("temporary_output_created",),
+        )
+
+    unsupported_errors = {
+        getattr(errno, name)
+        for name in ("ENOSYS", "EINVAL", "EOPNOTSUPP", "ENOTSUP")
+        if hasattr(errno, name)
+    }
+    if error_number in unsupported_errors:
+        raise UnsupportedOperationError(
+            "El sistema de archivos o el kernel no soporta la publicación "
+            "atómica sin sobrescritura requerida.",
+            operation=operation,
+            stage="publish_destination",
+            source=source,
+            destination=output,
+            errno=error_number,
+            partial_effects=("temporary_output_created",),
+        )
+
+    cause = OSError(error_number, os.strerror(error_number), str(temp_path), str(output))
+    raise PublishError(
+        f"No se pudo publicar el resultado en {output}: {cause}",
         operation=operation,
-        stage="resolve_publish_primitive",
+        stage="publish_destination",
         source=source,
         destination=output,
-    )
+        errno=error_number,
+        partial_effects=("temporary_output_created",),
+    ) from cause
 
 
 class CtypesSecretStreamBackend:
