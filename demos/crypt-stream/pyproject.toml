@@ -10,10 +10,11 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-dependencies = []
+dependencies = [
+    "PyNaCl>=1.5.0; platform_system != 'Android'",
+]
 
 [project.optional-dependencies]
-pynacl = ["PyNaCl>=1.5.0"]
 benchmark = ["psutil>=5.9"]
 pyinstaller = ["pyinstaller>=6.0"]
 
