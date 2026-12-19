@@ -2,8 +2,7 @@ import runpy
 import platform
 import sys
 from pathlib import Path
-
-import setuptools
+from types import SimpleNamespace
 
 
 SETUP_PY = Path(__file__).resolve().parents[1] / "setup.py"
@@ -11,7 +10,11 @@ SETUP_PY = Path(__file__).resolve().parents[1] / "setup.py"
 
 def test_setup_does_not_install_pynacl_on_legacy_android(monkeypatch):
     captured = {}
-    monkeypatch.setattr(setuptools, "setup", lambda **kwargs: captured.update(kwargs))
+    monkeypatch.setitem(
+        sys.modules,
+        "setuptools",
+        SimpleNamespace(setup=lambda **kwargs: captured.update(kwargs)),
+    )
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(sys, "getandroidapilevel", lambda: 35, raising=False)
     monkeypatch.setattr(platform, "system", lambda: "Linux")
