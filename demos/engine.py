@@ -1,4 +1,4 @@
-"""Reusable assurance engine built on fsresource-tree and crypt-stream."""
+"""Reusable assurance engine built on fsresource-tree and fscryptography."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Callable
 
-import crypt_stream
+import fscryptography
 from fsresourcetree import Directory, File, resource_from_path
 
 
@@ -38,7 +38,7 @@ class AssuranceEngine:
     ) -> None:
         if isinstance(key, str):
             try:
-                key_bytes = crypt_stream.key.decode(key)
+                key_bytes = fscryptography.key.decode(key)
             except (TypeError, ValueError) as exc:
                 raise ValueError("key is not valid Base64") from exc
         elif isinstance(key, bytes):
@@ -92,7 +92,7 @@ class AssuranceEngine:
     def encoded_key(self) -> str:
         """Return the engine key encoded as Base64."""
         self._ensure_open()
-        return crypt_stream.key.encode(bytes(self._key))
+        return fscryptography.key.encode(bytes(self._key))
 
     async def recognize(self, target: str) -> tuple[list[str], list[str]]:
         """Recursively recognize regular files and directories under target."""
@@ -262,7 +262,7 @@ class AssuranceEngine:
 
         manager = None
         try:
-            manager = crypt_stream.Manager(key=bytes(self._key))
+            manager = fscryptography.Manager(key=bytes(self._key))
             semaphore = asyncio.Semaphore(self.max_concurrency)
 
             async def process(source: str) -> None:
