@@ -5,12 +5,17 @@ from __future__ import annotations
 import platform
 import struct
 import sys
-from importlib.resources import files
+from contextlib import ExitStack
+from functools import lru_cache
+from importlib.resources import as_file, files
 from pathlib import Path
 
 
 class NativeLibraryUnavailableError(RuntimeError):
     """Raised when this installation has no bundled library for this platform."""
+
+
+_RESOURCE_STACK = ExitStack()
 
 
 def _platform_library() -> tuple[str, str]:
@@ -56,8 +61,15 @@ def _platform_library() -> tuple[str, str]:
     )
 
 
+@lru_cache(maxsize=1)
 def get_library_path() -> Path:
-    """Return the packaged libsodium path for the current platform."""
+    """Return a filesystem path to the packaged libsodium binary.
+
+    The resource context is kept alive for the process lifetime. This matters
+    when the package is imported from a ZIP archive: as_file extracts the
+    native library to a temporary file that must remain present while ctypes
+    loads it.
+    """
 
     platform_dir, filename = _platform_library()
     resource = (
@@ -66,10 +78,11 @@ def get_library_path() -> Path:
     )
 
     try:
-        path = Path(str(resource))
-    except TypeError as exc:
+        path = Path(_RESOURCE_STACK.enter_context(as_file(resource)))
+    except (FileNotFoundError, OSError, TypeError) as exc:
         raise NativeLibraryUnavailableError(
-            "The bundled libsodium resource has no filesystem path"
+            f"The crypt-stream distribution does not contain "
+            f"{platform_dir}/{filename}"
         ) from exc
 
     if not path.is_file():
