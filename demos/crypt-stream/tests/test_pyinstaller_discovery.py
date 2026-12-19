@@ -40,7 +40,9 @@ def test_pyinstaller_hook_collects_backends_and_preserves_native_layout(
     monkeypatch.setattr(
         importlib.util,
         "find_spec",
-        lambda name: object() if pynacl_available and name == "nacl" else None,
+        lambda name: object()
+        if pynacl_available and name in {"nacl", "_cffi_backend"}
+        else None,
     )
 
     hook_path = Path(get_hook_dirs()[0]) / "hook-crypt_stream.py"
@@ -57,6 +59,7 @@ def test_pyinstaller_hook_collects_backends_and_preserves_native_layout(
     }
     assert expected_hiddenimports.issubset(set(namespace["hiddenimports"]))
     assert ("crypt_stream.backend" in namespace["hiddenimports"]) is pynacl_available
+    assert ("_cffi_backend" in namespace["hiddenimports"]) is pynacl_available
 
     assert namespace["binaries"] == [
         (
