@@ -1,4 +1,5 @@
 import runpy
+import platform
 import sys
 from pathlib import Path
 
@@ -13,6 +14,19 @@ def test_setup_does_not_install_pynacl_on_legacy_android(monkeypatch):
     monkeypatch.setattr(setuptools, "setup", lambda **kwargs: captured.update(kwargs))
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(sys, "getandroidapilevel", lambda: 35, raising=False)
+    monkeypatch.setattr(platform, "system", lambda: "Linux")
+
+    runpy.run_path(str(SETUP_PY), run_name="__main__")
+
+    assert captured["install_requires"] == []
+
+
+def test_setup_detects_android_platform_system(monkeypatch):
+    captured = {}
+    monkeypatch.setattr(setuptools, "setup", lambda **kwargs: captured.update(kwargs))
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.delattr(sys, "getandroidapilevel", raising=False)
+    monkeypatch.setattr(platform, "system", lambda: "Android")
 
     runpy.run_path(str(SETUP_PY), run_name="__main__")
 
@@ -24,6 +38,7 @@ def test_setup_keeps_pynacl_dependency_on_desktop_linux(monkeypatch):
     monkeypatch.setattr(setuptools, "setup", lambda **kwargs: captured.update(kwargs))
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.delattr(sys, "getandroidapilevel", raising=False)
+    monkeypatch.setattr(platform, "system", lambda: "Linux")
 
     runpy.run_path(str(SETUP_PY), run_name="__main__")
 
