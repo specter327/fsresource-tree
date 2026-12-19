@@ -34,7 +34,7 @@ if not sysconfig.get_platform().replace("-", "_").startswith("android_"):
 print(f"Building Android ARM64 wheel with platform {sysconfig.get_platform()}")
 PY
 
-python -m pip wheel --no-deps --no-build-isolation --wheel-dir "$BUILD_DIR" .
+python -m pip wheel --no-deps --wheel-dir "$BUILD_DIR" .
 
 python - "$BUILD_DIR" "$OUTPUT_DIR" <<'PY'
 import sys
