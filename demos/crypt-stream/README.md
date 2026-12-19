@@ -58,7 +58,7 @@ verified, supply their paths. The script independently verifies the Minisign
 signature and the pinned SHA-256 before extracting anything:
 
 ```bash
-LIBSODIUM_SOURCE_ARCHIVE="$PREFIX/tmp/libsodium-download/libsodium-1.0.22.tar.gz" \\\
+LIBSODIUM_SOURCE_ARCHIVE="$PREFIX/tmp/libsodium-download/libsodium-1.0.22.tar.gz" \
 bash demos/crypt-stream/tools/build_libsodium_android.sh
 ```
 
