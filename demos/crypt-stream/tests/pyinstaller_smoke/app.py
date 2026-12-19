@@ -1,6 +1,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+# Import the desktop backend directly so a PyInstaller packaging defect cannot
+# be hidden by the runtime selector's intentional ctypes fallback.
+from crypt_stream import backend as pynacl_backend  # noqa: F401
 from crypt_stream import Manager
 
 
@@ -16,7 +19,6 @@ def main() -> None:
         target.write_bytes(payload)
 
         with Manager(key) as manager:
-            manager.file.encrypt(target)
             backend = manager.backend_name
             if backend != "pynacl":
                 raise RuntimeError(
@@ -24,6 +26,7 @@ def main() -> None:
                     f"packaging test, got {backend!r}"
                 )
 
+            manager.file.encrypt(target)
             manager.file.decrypt(target)
 
         restored = target.read_bytes()
