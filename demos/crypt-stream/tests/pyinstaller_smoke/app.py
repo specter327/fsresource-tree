@@ -19,14 +19,13 @@ def main() -> None:
         target.write_bytes(payload)
 
         with Manager(key) as manager:
+            manager.file.encrypt(target)
             backend = manager.backend_name
             if backend != "pynacl":
                 raise RuntimeError(
                     f"Expected the PyNaCl backend in this cross-platform "
                     f"packaging test, got {backend!r}"
                 )
-
-            manager.file.encrypt(target)
             manager.file.decrypt(target)
 
         restored = target.read_bytes()
