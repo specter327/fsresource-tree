@@ -24,10 +24,13 @@ No backend selection or native-library path configuration is required:
 
 - Linux, Windows and macOS install PyNaCl automatically as a runtime
   dependency. The selector uses PyNaCl when it is importable.
-- Android/Termux does not install PyNaCl as a dependency. It uses the bundled
+- Android/Termux wheels are built on Android ARM64 and carry an Android
+  platform tag. They do not install PyNaCl as a dependency and use the bundled
   libsodium binary through the ctypes backend.
-- PyNaCl remains optional on Android; the bundled backend is the fallback
-  when PyNaCl is unavailable.
+- Desktop wheels retain PyNaCl as an automatic runtime dependency. Android
+  wheels are not interchangeable with desktop wheels; build them on the target
+  Android environment using `tools/build_wheel_android.sh`.
+- A wheel built on a desktop host must never be published as an Android wheel.
 
 Basic use:
 
