@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 VERSION="1.0.22"
@@ -51,7 +51,6 @@ make -j"$(nproc)"
 
 printf '[6/7] Running upstream test suite...\n'
 make check
-
 make install
 
 LIBRARY_PATH="$(find "${BUILD_DIR}/install/lib" -maxdepth 1 -type f -name 'libsodium.so*' -print -quit)"
