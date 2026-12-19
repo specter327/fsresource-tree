@@ -74,7 +74,7 @@ def test_decrypt_rejects_invalid_stream_without_publishing(
     mutations = {
         "wrong-key": valid,
         "invalid-magic": b"X" + valid[1:],
-        "invalid-version": valid[:4] + b"\\x02" + valid[5:],
+        "invalid-version": valid[:4] + b"\x02" + valid[5:],
         "truncated-prefix": valid[:3],
         "truncated-header": valid[:prefix_size + 8],
         "tampered-header": (
@@ -91,7 +91,7 @@ def test_decrypt_rejects_invalid_stream_without_publishing(
         "missing-final-segment": (
             valid[:prefix_size + header_size + chunk_size + tag_size]
         ),
-        "data-after-final": valid + b"\\x00",
+        "data-after-final": valid + b"\x00",
     }
 
     encrypted.write_bytes(mutations[case])
