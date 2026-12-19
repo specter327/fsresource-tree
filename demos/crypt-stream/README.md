@@ -32,6 +32,39 @@ Optional benchmarking dependency:
 python -m pip install "./demos/crypt-stream[benchmark]"
 ```
 
+## Building bundled libsodium for Android ARM64
+
+The experimental branch includes a reproducible build script for Termux.
+It downloads the immutable upstream libsodium 1.0.22 source archive, verifies
+its Minisign signature using the upstream public key, builds the shared
+library, runs the upstream test suite, and copies the resulting library into
+the package's Android ARM64 resource directory.
+
+Install the build tools in Termux:
+
+```bash
+pkg install clang make curl minisign
+```
+
+Run from the repository root:
+
+```bash
+bash demos/crypt-stream/tools/build_libsodium_android.sh
+```
+
+The script creates:
+
+```text
+demos/crypt-stream/crypt_stream/_native/lib/android-aarch64/
+├── libsodium.so
+└── BUILD-INFO.txt
+```
+
+The metadata records the source archive SHA-256 and compiler version.
+The native binary is a build artifact and must be reviewed and tested before
+it is committed or distributed. Do not replace signature verification with
+an unauthenticated download or a system-installed libsodium dependency.
+
 ## PyInstaller
 
 crypt-stream registers its PyInstaller hook directory through the
