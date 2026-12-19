@@ -30,7 +30,7 @@ def test_get_library_path_keeps_extracted_resource_alive(
     monkeypatch.setattr(loader, "_platform_library", lambda: (
         "android-aarch64", "libsodium.so"
     ))
-    monkeypatch.setattr(loader, "files", lambda package: object())
+    monkeypatch.setattr(loader, "files", lambda package: tmp_path)
     monkeypatch.setattr(loader, "as_file", fake_as_file)
 
     path = loader.get_library_path()
@@ -44,7 +44,7 @@ def test_get_library_path_keeps_extracted_resource_alive(
 
 
 def test_get_library_path_rejects_missing_resource(
-    monkeypatch, isolated_resource_stack
+    tmp_path, monkeypatch, isolated_resource_stack
 ):
     @contextmanager
     def fake_as_file(resource):
