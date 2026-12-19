@@ -5,11 +5,20 @@ import sys
 
 import pytest
 
-from crypt_stream._native.loader import get_library_path
+from crypt_stream._native.loader import (
+    NativeLibraryUnavailableError,
+    get_library_path,
+)
+
+
+try:
+    _NATIVE_LIBRARY_AVAILABLE = get_library_path().is_file()
+except NativeLibraryUnavailableError:
+    _NATIVE_LIBRARY_AVAILABLE = False
 
 
 pytestmark = pytest.mark.skipif(
-    not get_library_path().is_file(),
+    not _NATIVE_LIBRARY_AVAILABLE,
     reason="Bundled libsodium binary has not been built for this platform",
 )
 
