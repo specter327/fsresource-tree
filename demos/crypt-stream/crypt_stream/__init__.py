@@ -1,28 +1,8 @@
 """Biblioteca para cifrar y descifrar archivos mediante streaming."""
 
-from . import key
-from .backend import SecretStreamBackend
-from .manager import Manager
+from importlib import import_module
 
-from .exceptions import (
-    CryptStreamError,
-    InvalidKeyError,
-    InvalidFileError,
-    UnsupportedFileVersionError,
-    TruncatedFileError,
-    AuthenticationError,
-    OperationError,
-    SourceAccessError,
-    TemporaryResourceError,
-    TransformationIOError,
-    PublishError,
-    UnsupportedOperationError,
-    LockError,
-    VerificationError,
-    ReplaceError,
-    CleanupError,
-    DestinationExistsError,
-)
+from . import key
 
 __all__ = [
     "key",
@@ -47,4 +27,46 @@ __all__ = [
     "DestinationExistsError",
 ]
 
+_EXCEPTION_EXPORTS = {
+    "CryptStreamError",
+    "InvalidKeyError",
+    "InvalidFileError",
+    "UnsupportedFileVersionError",
+    "TruncatedFileError",
+    "AuthenticationError",
+    "OperationError",
+    "SourceAccessError",
+    "TemporaryResourceError",
+    "TransformationIOError",
+    "PublishError",
+    "UnsupportedOperationError",
+    "LockError",
+    "VerificationError",
+    "ReplaceError",
+    "CleanupError",
+    "DestinationExistsError",
+}
+
 __version__ = "0.1.0.post1"
+
+
+def __getattr__(name: str):
+    """Carga las implementaciones criptográficas solo cuando se solicitan."""
+
+    if name == "SecretStreamBackend":
+        value = import_module(".backend", __name__).SecretStreamBackend
+    elif name == "Manager":
+        value = import_module(".manager", __name__).Manager
+    elif name in _EXCEPTION_EXPORTS:
+        value = getattr(import_module(".exceptions", __name__), name)
+    else:
+        raise AttributeError(
+            f"module {__name__!r} has no attribute {name!r}"
+        )
+
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(set(globals()) | set(__all__))
