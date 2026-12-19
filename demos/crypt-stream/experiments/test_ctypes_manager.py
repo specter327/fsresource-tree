@@ -84,7 +84,7 @@ def test_manager_encrypts_and_decrypts_in_place_with_ctypes(tmp_path):
         assert manager.file.encrypt(source) == source
         encrypted = source.read_bytes()
         assert encrypted != original
-        assert encrypted.startswith(b"FSCR\\x01")
+        assert encrypted.startswith(b"FSCR\x01")
 
         assert manager.file.decrypt(source) == source
         assert source.read_bytes() == original
