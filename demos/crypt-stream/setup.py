@@ -1,9 +1,7 @@
-"""Setuptools configuration with Android-aware runtime dependencies."""
+"""Setuptools configuration with Android-specific wheel metadata."""
 
 import platform
 import sys
-
-from setuptools import setup
 
 
 def _is_android() -> bool:
@@ -16,6 +14,35 @@ def _is_android() -> bool:
     )
 
 
+cmdclass = {}
+install_requires = ["PyNaCl>=1.5.0"]
+
+if _is_android():
+    from wheel.bdist_wheel import bdist_wheel
+
+    class AndroidBdistWheel(bdist_wheel):
+        """Build a platform-specific, Python-ABI-independent Android wheel."""
+
+        def finalize_options(self):
+            super().finalize_options()
+            self.root_is_pure = False
+
+        def get_tag(self):
+            _, _, platform_tag = super().get_tag()
+            if platform_tag == "any" or not platform_tag.startswith("android_"):
+                raise RuntimeError(
+                    "Android wheels require an Android platform tag; "
+                    f"got {platform_tag!r}. Check sysconfig.get_platform()."
+                )
+            return "py3", "none", platform_tag
+
+    cmdclass["bdist_wheel"] = AndroidBdistWheel
+    install_requires = []
+
+
+from setuptools import setup
+
 setup(
-    install_requires=[] if _is_android() else ["PyNaCl>=1.5.0"],
+    install_requires=install_requires,
+    cmdclass=cmdclass,
 )
