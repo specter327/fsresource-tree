@@ -97,7 +97,7 @@ def test_decrypt_rejects_invalid_stream_without_publishing(
     encrypted.write_bytes(mutations[case])
 
     with pytest.raises(Exception):
-        backend_factory().decrypt_file(encrypted, output, key)
+        backend.decrypt_file(encrypted, output, key)
 
     assert not output.exists()
     assert list(output_dir.iterdir()) == []
