@@ -29,4 +29,5 @@ crypt_stream = [
     "_native/lib/*",
     "_native/lib/**/*",
     "_native/lib/*/*",
+    "_native/lib/android-aarch64/libsodium.so",
 ]
