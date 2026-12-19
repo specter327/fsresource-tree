@@ -14,17 +14,35 @@ From the root of the fsresource-tree repository:
 python -m pip install ./demos/crypt-stream
 ```
 
-The default backend is selected automatically:
-
-1. PyNaCl is preferred when installed and importable.
-2. Otherwise, crypt-stream uses its ctypes backend and the libsodium binary
-   bundled for the current platform.
-
-PyNaCl is optional:
+When the package is published, the normal installation command will be:
 
 ```bash
-python -m pip install "./demos/crypt-stream[pynacl]"
+python -m pip install crypt-stream
 ```
+
+No backend selection or native-library path configuration is required:
+
+- Linux, Windows and macOS install PyNaCl automatically as a runtime
+  dependency. The selector uses PyNaCl when it is importable.
+- Android/Termux does not install PyNaCl as a dependency. It uses the bundled
+  libsodium binary through the ctypes backend.
+- PyNaCl remains optional on Android; the bundled backend is the fallback
+  when PyNaCl is unavailable.
+
+Basic use:
+
+```python
+from crypt_stream import Manager, key
+
+secret = key.generate()
+
+with Manager(secret) as manager:
+    manager.file.encrypt("document.txt")
+    manager.file.decrypt("document.txt")
+```
+
+The operation is in-place: encryption replaces the original file with the
+authenticated encrypted representation, and decryption restores its content.
 
 Optional benchmarking dependency:
 
