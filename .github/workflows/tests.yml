@@ -42,8 +42,6 @@ jobs:
           python -m pip install build pytest
           python -m pip install ../resourcetree
           python -m pip install --no-deps .
-          python -m pip install "starlette>=0.37" "uvicorn>=0.30"
-          python -m pip install ./demos/crypt-stream
 
       - name: Build generic core wheel
         working-directory: resourcetree
