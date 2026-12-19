@@ -12,6 +12,7 @@ from crypt_stream.exceptions import (
     AuthenticationError,
     DestinationExistsError,
     InvalidFileError,
+    InvalidKeyError,
     TruncatedFileError,
 )
 
@@ -31,6 +32,7 @@ CHUNK_SIZE = SecretStreamBackend.CHUNK_SIZE
 @pytest.fixture(scope="module")
 def backend_available():
     try:
+        CtypesSecretStreamBackend()
         return CtypesSecretStreamBackend
     except ctypes_backend_module._bindings.SodiumUnavailableError as exc:
         pytest.skip(f"libsodium is not available: {exc}")
@@ -166,8 +168,7 @@ def test_rejects_invalid_key(tmp_path, backend_available):
     destination = tmp_path / "encrypted.fscr"
     source.write_bytes(b"payload")
 
-    with pytest.raises(Exception) as error:
+    with pytest.raises(InvalidKeyError):
         backend_available().encrypt_file(source, destination, b"short")
 
-    assert isinstance(error.value, ValueError)
     assert not destination.exists()
