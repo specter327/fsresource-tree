@@ -22,7 +22,6 @@ from .exceptions import (
     TransformationIOError,
     VerificationError,
 )
-from .backend import SecretStreamBackend
 from . import key as key_utils
 
 
@@ -258,7 +257,12 @@ class FileManager:
 class Manager:
     """Gestiona las operaciones criptográficas."""
 
-    def __init__(self, key: bytes | str):
+    def __init__(
+        self,
+        key: bytes | str,
+        *,
+        backend_factory=None,
+    ):
         if isinstance(key, str):
             try:
                 key_bytes = key_utils.decode(key)
@@ -276,7 +280,11 @@ class Manager:
                 "La clave debe tener exactamente 32 bytes"
             )
 
+        if backend_factory is not None and not callable(backend_factory):
+            raise TypeError("backend_factory debe ser invocable")
+
         self._key = bytearray(key_bytes)
+        self._backend_factory = backend_factory
         self.file = FileManager(self)
         self._closed = False
 
@@ -452,7 +460,14 @@ class Manager:
                     ) from exc
 
                 transformed_path = temp_dir / "transformed.tmp"
-                backend = SecretStreamBackend()
+                if self._backend_factory is None:
+                    from .backend import SecretStreamBackend
+
+                    backend_factory = SecretStreamBackend
+                else:
+                    backend_factory = self._backend_factory
+
+                backend = backend_factory()
                 secret = bytes(self._key)
 
                 if encrypt:
