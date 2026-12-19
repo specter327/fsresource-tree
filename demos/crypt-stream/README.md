@@ -46,11 +46,24 @@ Install the build tools in Termux:
 pkg install clang make curl minisign
 ```
 
-Run from the repository root:
+Run from the repository root. The script downloads the official GitHub release
+asset and its signature when no local archive is supplied:
 
 ```bash
 bash demos/crypt-stream/tools/build_libsodium_android.sh
 ```
+
+To build from an archive and signature that have already been downloaded and
+verified, supply their paths. The script independently verifies the Minisign
+signature and the pinned SHA-256 before extracting anything:
+
+```bash
+LIBSODIUM_SOURCE_ARCHIVE="$PREFIX/tmp/libsodium-download/libsodium-1.0.22.tar.gz" \\\
+bash demos/crypt-stream/tools/build_libsodium_android.sh
+```
+
+By default, the matching signature is expected at
+`<archive-path>.minisig`. Set `LIBSODIUM_SIGNATURE` to override that path.
 
 The script creates:
 
