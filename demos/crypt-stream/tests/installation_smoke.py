@@ -16,7 +16,7 @@ secret = key.generate()
 assert isinstance(secret, bytes)
 assert len(secret) == 32
 
-original = b"crypt-stream clean-install smoke test\\x00\\xff" * 4096
+original = b"crypt-stream clean-install smoke test\x00\xff" * 4096
 
 with tempfile.TemporaryDirectory(prefix="crypt-stream-install-") as directory:
     target = Path(directory) / "payload.bin"
