@@ -68,6 +68,32 @@ with zipfile.ZipFile(wheel) as archive:
             f"ERROR: bundled Android native library is empty: {native_entries[0]}"
         )
 
+    # Validate the ELF header, not just the filename or file size. Android
+    # ARM64 binaries must be ELF64 with e_machine == EM_AARCH64 (183).
+    with archive.open(native_entries[0]) as native_file:
+        elf_header = native_file.read(20)
+    if len(elf_header) < 20 or elf_header[:4] != b"\\x7fELF":
+        raise SystemExit("ERROR: bundled libsodium is not a valid ELF binary.")
+    elf_class = elf_header[4]
+    elf_data = elf_header[5]
+    if elf_class != 2:
+        raise SystemExit(
+            f"ERROR: expected ELF64 libsodium, found ELF class {elf_class}."
+        )
+    if elf_data == 1:
+        elf_machine = int.from_bytes(elf_header[18:20], "little")
+    elif elf_data == 2:
+        elf_machine = int.from_bytes(elf_header[18:20], "big")
+    else:
+        raise SystemExit(
+            f"ERROR: bundled libsodium has invalid ELF byte order {elf_data}."
+        )
+    if elf_machine != 183:
+        raise SystemExit(
+            "ERROR: bundled libsodium is not AArch64 "
+            f"(ELF e_machine={elf_machine}, expected 183/EM_AARCH64)."
+        )
+
     metadata_path = next(
         name for name in names if name.endswith(".dist-info/METADATA")
     )
