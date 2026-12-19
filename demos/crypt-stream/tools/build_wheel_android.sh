@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PACKAGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUTPUT_DIR="${OUTPUT_DIR:-"$PACKAGE_DIR/dist/android"}"
+BUILD_DIR="$(mktemp -d)"
+trap 'rm -rf "$BUILD_DIR"' EXIT
+
+cd "$PACKAGE_DIR"
+
+python - <<'PY'
+import platform
+import struct
+import sys
+import sysconfig
+
+is_android = (
+    sys.platform == "android"
+    or callable(getattr(sys, "getandroidapilevel", None))
+    or platform.system().lower() == "android"
+)
+machine = platform.machine().lower()
+
+if not is_android:
+    raise SystemExit("ERROR: this wheel must be built on Android/Termux.")
+if machine not in {"aarch64", "arm64"} or struct.calcsize("P") != 8:
+    raise SystemExit(f"ERROR: Android ARM64 is required; detected {machine!r}.")
+if not sysconfig.get_platform().replace("-", "_").startswith("android_"):
+    raise SystemExit(
+        "ERROR: Python does not expose an Android wheel platform tag: "
+        f"{sysconfig.get_platform()!r}. Refusing to create a mis-tagged wheel."
+    )
+
+print(f"Building Android ARM64 wheel with platform {sysconfig.get_platform()}")
+PY
+
+python -m pip wheel --no-deps --no-build-isolation --wheel-dir "$BUILD_DIR" .
+
+python - "$BUILD_DIR" "$OUTPUT_DIR" <<'PY'
+import sys
+import zipfile
+from pathlib import Path
+
+build_dir = Path(sys.argv[1])
+output_dir = Path(sys.argv[2])
+wheels = list(build_dir.glob("crypt_stream-*.whl"))
+if len(wheels) != 1:
+    raise SystemExit(f"ERROR: expected exactly one wheel, found {len(wheels)}")
+
+wheel = wheels[0]
+with zipfile.ZipFile(wheel) as archive:
+    names = set(archive.namelist())
+    native = "crypt_stream/_native/lib/android-aarch64/libsodium.so"
+    if native not in names:
+        raise SystemExit(f"ERROR: Android native library missing: {native}")
+
+    metadata_path = next(
+        name for name in names if name.endswith(".dist-info/METADATA")
+    )
+    metadata = archive.read(metadata_path).decode("utf-8")
+    if any(line.lower().startswith("requires-dist: pynacl") for line in metadata.splitlines()):
+        raise SystemExit("ERROR: Android wheel unexpectedly requires PyNaCl.")
+
+    wheel_metadata_path = next(
+        name for name in names if name.endswith(".dist-info/WHEEL")
+    )
+    wheel_metadata = archive.read(wheel_metadata_path).decode("utf-8")
+    tags = [
+        line.split(":", 1)[1].strip()
+        for line in wheel_metadata.splitlines()
+        if line.startswith("Tag:")
+    ]
+    if not tags or not all(
+        tag.startswith("py3-none-android_") for tag in tags
+    ):
+        raise SystemExit(f"ERROR: wheel has invalid Android tags: {tags!r}")
+
+output_dir.mkdir(parents=True, exist_ok=True)
+destination = output_dir / wheel.name
+destination.write_bytes(wheel.read_bytes())
+print(f"Android wheel validated: {destination}")
+print(f"Wheel tags: {', '.join(tags)}")
+print("Bundled libsodium: present")
+print("PyNaCl runtime dependency: absent")
+PY
