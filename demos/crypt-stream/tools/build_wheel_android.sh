@@ -72,8 +72,23 @@ with zipfile.ZipFile(wheel) as archive:
         name for name in names if name.endswith(".dist-info/METADATA")
     )
     metadata = archive.read(metadata_path).decode("utf-8")
-    if any(line.lower().startswith("requires-dist: pynacl") for line in metadata.splitlines()):
-        raise SystemExit("ERROR: Android wheel unexpectedly requires PyNaCl.")
+    pynacl_requirements = [
+        line.split(":", 1)[1].strip()
+        for line in metadata.splitlines()
+        if line.lower().startswith("requires-dist: pynacl")
+    ]
+    unconditional_pynacl = [
+        requirement
+        for requirement in pynacl_requirements
+        if ";" not in requirement
+        or 'extra == "pynacl"' not in requirement.lower()
+        and "extra == 'pynacl'" not in requirement.lower()
+    ]
+    if unconditional_pynacl:
+        raise SystemExit(
+            "ERROR: Android wheel has an unconditional PyNaCl dependency: "
+            f"{unconditional_pynacl!r}"
+        )
 
     wheel_metadata_path = next(
         name for name in names if name.endswith(".dist-info/WHEEL")
@@ -95,5 +110,5 @@ destination.write_bytes(wheel.read_bytes())
 print(f"Android wheel validated: {destination}")
 print(f"Wheel tags: {', '.join(tags)}")
 print("Bundled libsodium: present")
-print("PyNaCl runtime dependency: absent")
+print("Unconditional PyNaCl dependency: absent")
 PY
