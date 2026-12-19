@@ -1,6 +1,6 @@
 # crypt-stream
 
-Local patched integration of `crypt-stream` for `fsresource-tree`.
+Local integration of `crypt-stream` for `fsresource-tree`.
 
 Distribution name: `crypt-stream`
 Python import: `crypt_stream`
@@ -11,24 +11,69 @@ Version: `0.1.0.post1`
 From the root of the fsresource-tree repository:
 
 ```bash
-python -m pip install -e ./demos/crypt-stream
+python -m pip install ./demos/crypt-stream
 ```
 
-## Dependencies
+The default backend is selected automatically:
 
-- Python >= 3.10
-- PyNaCl >= 1.5.0
+1. PyNaCl is preferred when installed and importable.
+2. Otherwise, crypt-stream uses its ctypes backend and the libsodium binary
+   bundled for the current platform.
+
+PyNaCl is optional:
+
+```bash
+python -m pip install "./demos/crypt-stream[pynacl]"
+```
 
 Optional benchmarking dependency:
 
 ```bash
-python -m pip install -e "./demos/crypt-stream[benchmark]"
+python -m pip install "./demos/crypt-stream[benchmark]"
 ```
+
+## PyInstaller
+
+crypt-stream registers its PyInstaller hook directory through the
+`pyinstaller40` entry-point mechanism. When PyInstaller is installed in the
+build environment, the hook is discovered automatically.
+
+Install and freeze an application:
+
+```bash
+python -m pip install "./demos/crypt-stream[pyinstaller]"
+pyinstaller --onefile main.py
+```
+
+For a directory-based bundle:
+
+```bash
+pyinstaller --onedir main.py
+```
+
+The hook collects crypt-stream's Python backend modules and any packaged
+libsodium shared library. Build the executable separately on each target
+operating system and architecture; PyInstaller does not produce universal
+cross-platform executables.
+
+A platform is supported only when its crypt-stream wheel contains the
+corresponding bundled libsodium binary and the resulting frozen application
+has passed clean-machine tests. The native wheel build and validation matrix
+are still being completed on this experimental branch.
+
+## Native library
+
+Production ctypes loading resolves libsodium only from
+`crypt_stream/_native/lib/<platform>/`. It does not search system library
+paths or download binaries at runtime.
+
+The bundled libsodium version, upstream provenance, checksums, and license
+notices must be maintained with the native build artifacts.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
 
 Original copyright notices are retained.
-This integration includes local modifications for lock-file
-placement and stable file-change verification.
+This integration includes local modifications for lock-file placement and
+stable file-change verification.
