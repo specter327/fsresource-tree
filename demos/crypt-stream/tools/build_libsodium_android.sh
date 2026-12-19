@@ -79,7 +79,9 @@ tar -xzf "${BUILD_DIR}/${ARCHIVE}" -C "${BUILD_DIR}/source" --strip-components=1
 cd "${BUILD_DIR}/source"
 
 printf '[4/7] Configuring Android ARM64 shared library...\n'
-CC=clang ./configure \
+# Android bionic does not expose memset_explicit for this target. Force the
+# portable secure-zeroing fallback instead of trusting Autoconf detection.
+ac_cv_func_memset_explicit=no CC=clang ./configure \
     --prefix="${BUILD_DIR}/install" \
     --enable-shared \
     --disable-static
@@ -127,7 +129,7 @@ PY
     printf 'Source SHA-256: %s\n' "${SOURCE_SHA256}"
     printf 'Signature: verified with upstream Ed25519 Minisign public key\n'
     printf 'Compiler: %s\n' "$(clang --version | head -n 1)"
-    printf 'Configure: --enable-shared --disable-static\n'
+    printf 'Configure: ac_cv_func_memset_explicit=no --enable-shared --disable-static\n'
 } > "${TARGET_DIR}/BUILD-INFO.txt"
 
 printf '\nBuild complete. Bundled library: %s\n' "${TARGET_DIR}/libsodium.so"
