@@ -49,20 +49,20 @@ if [ -n "${SOURCE_ARCHIVE}" ]; then
     SOURCE_URL="Local verified source archive"
 else
     printf '[1/7] Downloading libsodium %s source from GitHub...\n' "${VERSION}"
-    curl --fail --location --retry 3 --retry-all-errors \\
-        --connect-timeout 20 --max-time 300 \\
-        -H "Accept: application/octet-stream" \\
-        -H "X-GitHub-Api-Version: 2022-11-28" \\
+    curl --fail --location --retry 3 --retry-all-errors \
+        --connect-timeout 20 --max-time 300 \
+        -H "Accept: application/octet-stream" \
+        -H "X-GitHub-Api-Version: 2022-11-28" \
         --output "${BUILD_DIR}/${ARCHIVE}" "${ASSET_API_URL}"
-    curl --fail --location --retry 3 --retry-all-errors \\
-        --connect-timeout 20 --max-time 120 \\
+    curl --fail --location --retry 3 --retry-all-errors \
+        --connect-timeout 20 --max-time 120 \
         --output "${BUILD_DIR}/${ARCHIVE}.minisig" "${SIGNATURE_URL}"
     SOURCE_URL="${ASSET_API_URL}"
 fi
 
 printf '[2/7] Verifying upstream Minisign signature...\n'
-minisign -Vm "${BUILD_DIR}/${ARCHIVE}" \\
-    -x "${BUILD_DIR}/${ARCHIVE}.minisig" \\
+minisign -Vm "${BUILD_DIR}/${ARCHIVE}" \
+    -x "${BUILD_DIR}/${ARCHIVE}.minisig" \
     -P "${MINISIGN_PUBLIC_KEY}"
 
 SOURCE_SHA256="$(sha256sum "${BUILD_DIR}/${ARCHIVE}" | awk '{print $1}')"
@@ -79,9 +79,9 @@ tar -xzf "${BUILD_DIR}/${ARCHIVE}" -C "${BUILD_DIR}/source" --strip-components=1
 cd "${BUILD_DIR}/source"
 
 printf '[4/7] Configuring Android ARM64 shared library...\n'
-CC=clang ./configure \\
-    --prefix="${BUILD_DIR}/install" \\
-    --enable-shared \\
+CC=clang ./configure \
+    --prefix="${BUILD_DIR}/install" \
+    --enable-shared \
     --disable-static
 
 printf '[5/7] Building libsodium...\n'
