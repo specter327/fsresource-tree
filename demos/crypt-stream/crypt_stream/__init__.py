@@ -54,7 +54,9 @@ def __getattr__(name: str):
     """Carga las implementaciones criptográficas solo cuando se solicitan."""
 
     if name == "SecretStreamBackend":
-        value = import_module(".backend", __name__).SecretStreamBackend
+        from .backends.selector import select_backend
+
+        value = select_backend()[0]
     elif name == "Manager":
         value = import_module(".manager", __name__).Manager
     elif name in _EXCEPTION_EXPORTS:
