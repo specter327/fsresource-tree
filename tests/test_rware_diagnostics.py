@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 from fsresourcetree import resource_from_path
 
-import crypt_stream
+import fscryptography
 
 from demos import rware
 
@@ -12,7 +12,7 @@ def test_describe_operation_error_includes_structured_context(tmp_path):
     source = tmp_path / "source.bin"
     destination = tmp_path / "destination.bin"
     cause = PermissionError(13, "permission denied", str(source))
-    error = crypt_stream.OperationError(
+    error = fscryptography.OperationError(
         "transformation failed",
         operation="encrypt",
         stage="read_source",
@@ -209,7 +209,7 @@ def test_exception_payload_preserves_structured_context_and_cause(tmp_path):
     source = tmp_path / "source.bin"
     destination = tmp_path / "destination.bin"
     cause = PermissionError(13, "permission denied", str(source))
-    error = crypt_stream.OperationError(
+    error = fscryptography.OperationError(
         "transformation failed",
         operation="encrypt",
         stage="read_source",
