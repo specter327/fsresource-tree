@@ -53,7 +53,7 @@ def test_get_library_path_rejects_missing_resource(
     monkeypatch.setattr(loader, "_platform_library", lambda: (
         "android-aarch64", "libsodium.so"
     ))
-    monkeypatch.setattr(loader, "files", lambda package: object())
+    monkeypatch.setattr(loader, "files", lambda package: tmp_path)
     monkeypatch.setattr(loader, "as_file", fake_as_file)
 
     with pytest.raises(loader.NativeLibraryUnavailableError):
