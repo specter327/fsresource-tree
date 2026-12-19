@@ -5,19 +5,31 @@ This module is intentionally isolated from the production crypt_stream API.
 
 from __future__ import annotations
 
-import ctypes
-import errno
+import importlib.util
 import os
+import sys
 import tempfile
 from pathlib import Path
 
-from .ctypes_bindings import (
-    TAG_FINAL,
-    TAG_MESSAGE,
-    SodiumOperationError,
-    get_libsodium,
-)
-from ..crypt_stream.exceptions import (
+_BINDINGS_NAME = "_crypt_stream_ctypes_bindings_experiment"
+_bindings = sys.modules.get(_BINDINGS_NAME)
+if _bindings is None:
+    _spec = importlib.util.spec_from_file_location(
+        _BINDINGS_NAME,
+        Path(__file__).with_name("ctypes_bindings.py"),
+    )
+    if _spec is None or _spec.loader is None:
+        raise ImportError("No se pudieron cargar los bindings ctypes")
+    _bindings = importlib.util.module_from_spec(_spec)
+    sys.modules[_BINDINGS_NAME] = _bindings
+    _spec.loader.exec_module(_bindings)
+
+TAG_FINAL = _bindings.TAG_FINAL
+TAG_MESSAGE = _bindings.TAG_MESSAGE
+SodiumOperationError = _bindings.SodiumOperationError
+get_libsodium = _bindings.get_libsodium
+
+from crypt_stream.exceptions import (
     AuthenticationError,
     CleanupError,
     DestinationExistsError,
