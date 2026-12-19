@@ -5,4 +5,4 @@ Source: Local verified source archive
 Source SHA-256: adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349
 Signature: verified with upstream Ed25519 Minisign public key
 Compiler: clang version 21.1.8
-Configure: --enable-shared --disable-static
+Configure: ac_cv_func_memset_explicit=no --enable-shared --disable-static
