@@ -38,11 +38,13 @@ def guarded_import(name, *args, **kwargs):
 
 builtins.__import__ = guarded_import
 
+module_path = Path(sys.argv[1])
+sys.path.insert(0, str(module_path.parents[1]))
+
 import crypt_stream
 from crypt_stream.exceptions import InvalidKeyError
 from crypt_stream.manager import Manager
 
-module_path = Path(sys.argv[1])
 spec = importlib.util.spec_from_file_location(
     "ctypes_backend_without_pynacl",
     module_path,
