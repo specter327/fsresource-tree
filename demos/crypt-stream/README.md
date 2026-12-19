@@ -4,7 +4,7 @@ Local integration of `crypt-stream` for `fsresource-tree`.
 
 Distribution name: `crypt-stream`
 Python import: `crypt_stream`
-Version: `0.1.0.post1`
+Version: `0.1.0.post2`
 
 ## Installation
 
