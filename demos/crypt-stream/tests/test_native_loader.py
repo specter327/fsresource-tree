@@ -22,14 +22,27 @@ from crypt_stream._native.loader import (
     ],
 )
 def test_platform_library_mapping(monkeypatch, system, machine, expected):
+    monkeypatch.delattr(sys, "getandroidapilevel", raising=False)
     monkeypatch.setattr(sys, "platform", system)
+    monkeypatch.setattr(platform, "system", lambda: system.capitalize())
     monkeypatch.setattr(platform, "machine", lambda: machine)
 
     assert _platform_library() == expected
 
 
+def test_android_is_detected_when_sys_platform_reports_linux(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(sys, "getandroidapilevel", lambda: 35, raising=False)
+    monkeypatch.setattr(platform, "system", lambda: "Linux")
+    monkeypatch.setattr(platform, "machine", lambda: "aarch64")
+
+    assert _platform_library() == ("android-aarch64", "libsodium.so")
+
+
 def test_unsupported_platform_is_rejected(monkeypatch):
+    monkeypatch.delattr(sys, "getandroidapilevel", raising=False)
     monkeypatch.setattr(sys, "platform", "freebsd")
+    monkeypatch.setattr(platform, "system", lambda: "FreeBSD")
     monkeypatch.setattr(platform, "machine", lambda: "x86_64")
 
     with pytest.raises(NativeLibraryUnavailableError):
