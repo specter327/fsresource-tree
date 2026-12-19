@@ -1,6 +1,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+# Import the desktop backend directly so a PyInstaller packaging defect cannot
+# be hidden by the runtime selector's intentional ctypes fallback.
+from crypt_stream import backend as pynacl_backend  # noqa: F401
 from crypt_stream import Manager
 
 
@@ -23,7 +26,6 @@ def main() -> None:
                     f"Expected the PyNaCl backend in this cross-platform "
                     f"packaging test, got {backend!r}"
                 )
-
             manager.file.decrypt(target)
 
         restored = target.read_bytes()

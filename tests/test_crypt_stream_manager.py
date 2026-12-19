@@ -94,8 +94,6 @@ def test_original_change_during_transform_prevents_replacement(
 
     target = tmp_path / "source.bin"
     target.write_bytes(b"original content")
-    manager = Manager(key.generate())
-
     class MutatingBackend:
         def encrypt_file(self, source, destination, secret):
             destination.write_bytes(b"transformed content")
@@ -104,11 +102,7 @@ def test_original_change_during_transform_prevents_replacement(
         def decrypt_file(self, source, destination, secret):
             raise AssertionError("Unexpected decrypt operation")
 
-    monkeypatch.setattr(
-        manager_module,
-        "SecretStreamBackend",
-        MutatingBackend,
-    )
+    manager = Manager(key.generate(), backend_factory=MutatingBackend)
 
     try:
         with pytest.raises(VerificationError) as captured:
@@ -185,8 +179,6 @@ def test_cleanup_failure_does_not_mask_primary_error(tmp_path, monkeypatch):
 
     target = tmp_path / "source.bin"
     target.write_bytes(b"original content")
-    manager = Manager(key.generate())
-
     class FailingBackend:
         def encrypt_file(self, source, destination, secret):
             destination.write_bytes(b"temporary result")
@@ -204,11 +196,7 @@ def test_cleanup_failure_does_not_mask_primary_error(tmp_path, monkeypatch):
     def fail_cleanup(*args, **kwargs):
         raise OSError(errno.EIO, "simulated cleanup failure")
 
-    monkeypatch.setattr(
-        manager_module,
-        "SecretStreamBackend",
-        FailingBackend,
-    )
+    manager = Manager(key.generate(), backend_factory=FailingBackend)
     monkeypatch.setattr(manager_module.shutil, "rmtree", fail_cleanup)
 
     try:

@@ -15,10 +15,12 @@ hiddenimports = [
     "crypt_stream._native.loader",
 ]
 
-# PyNaCl is optional. Include its backend only when it is installed in the
-# environment used to build the frozen application.
+# PyNaCl is optional. Include its backend and CFFI's native extension only
+# when they are installed in the environment used to build the frozen app.
 if importlib.util.find_spec("nacl") is not None:
     hiddenimports.append("crypt_stream.backend")
+    if importlib.util.find_spec("_cffi_backend") is not None:
+        hiddenimports.append("_cffi_backend")
 
 # Preserve the relative package path. The native loader resolves binaries at
 # crypt_stream/_native/lib/<platform>/, so flattening them into crypt_stream/

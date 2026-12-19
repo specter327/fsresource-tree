@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from crypt_stream import Manager
 
 
@@ -75,6 +77,11 @@ assert not any(name == "nacl" or name.startswith("nacl.")
 
 
 def test_manager_encrypts_and_decrypts_in_place_with_ctypes(tmp_path):
+    try:
+        ctypes_backend_module.get_libsodium()
+    except RuntimeError as exc:
+        pytest.skip(f"Experimental system libsodium is unavailable: {exc}")
+
     source = tmp_path / "document.bin"
     original = bytes(index % 251 for index in range(150_000))
     source.write_bytes(original)
