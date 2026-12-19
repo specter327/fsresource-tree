@@ -43,7 +43,7 @@ jobs:
           python -m pip install ../resourcetree
           python -m pip install --no-deps .
           python -m pip install "starlette>=0.37" "uvicorn>=0.30"
-          python -m pip install "git+https://github.com/specter327/fscryptography.git@migration/crypt-stream-to-fscryptography-clean"
+          python -m pip install "git+https://github.com/specter327/fscryptography.git@464a63fbe422bac3f8034ae0c475107721955af3"
 
       - name: Build generic core wheel
         working-directory: resourcetree
