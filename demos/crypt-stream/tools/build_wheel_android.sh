@@ -51,8 +51,22 @@ wheel = wheels[0]
 with zipfile.ZipFile(wheel) as archive:
     names = set(archive.namelist())
     native = "crypt_stream/_native/lib/android-aarch64/libsodium.so"
-    if native not in names:
-        raise SystemExit(f"ERROR: Android native library missing: {native}")
+    native_entries = [
+        name
+        for name in names
+        if name == native or name.endswith(".data/purelib/" + native)
+    ]
+    if len(native_entries) != 1:
+        raise SystemExit(
+            "ERROR: expected exactly one bundled Android native library "
+            f"at {native!r} (including the wheel .data/purelib layout); "
+            f"found {native_entries!r}"
+        )
+    native_info = archive.getinfo(native_entries[0])
+    if native_info.file_size <= 0:
+        raise SystemExit(
+            f"ERROR: bundled Android native library is empty: {native_entries[0]}"
+        )
 
     metadata_path = next(
         name for name in names if name.endswith(".dist-info/METADATA")
