@@ -28,4 +28,5 @@ include = ["crypt_stream", "crypt_stream.*"]
 crypt_stream = [
     "_native/lib/*",
     "_native/lib/**/*",
+    "_native/lib/*/*",
 ]
