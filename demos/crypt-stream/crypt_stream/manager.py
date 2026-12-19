@@ -285,8 +285,15 @@ class Manager:
 
         self._key = bytearray(key_bytes)
         self._backend_factory = backend_factory
+        self._backend_name = "custom" if backend_factory is not None else None
         self.file = FileManager(self)
         self._closed = False
+
+    @property
+    def backend_name(self) -> str | None:
+        """Nombre del backend seleccionado; None antes de la primera operación."""
+
+        return self._backend_name
 
     # ========================================================
     # TRANSFORMACIÓN IN-PLACE
@@ -461,11 +468,13 @@ class Manager:
 
                 transformed_path = temp_dir / "transformed.tmp"
                 if self._backend_factory is None:
-                    from .backend import SecretStreamBackend
+                    from .backends.selector import select_backend
 
-                    backend_factory = SecretStreamBackend
+                    backend_factory, backend_name = select_backend()
+                    self._backend_name = backend_name
                 else:
                     backend_factory = self._backend_factory
+                    self._backend_name = "custom"
 
                 backend = backend_factory()
                 secret = bytes(self._key)
