@@ -72,7 +72,7 @@ with zipfile.ZipFile(wheel) as archive:
     # ARM64 binaries must be ELF64 with e_machine == EM_AARCH64 (183).
     with archive.open(native_entries[0]) as native_file:
         elf_header = native_file.read(20)
-    if len(elf_header) < 20 or elf_header[:4] != b"\\x7fELF":
+    if len(elf_header) < 20 or elf_header[:4] != b"\x7fELF":
         raise SystemExit("ERROR: bundled libsodium is not a valid ELF binary.")
     elf_class = elf_header[4]
     elf_data = elf_header[5]
