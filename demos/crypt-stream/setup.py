@@ -1,5 +1,6 @@
 """Setuptools configuration with Android-aware runtime dependencies."""
 
+import platform
 import sys
 
 from setuptools import setup
@@ -11,6 +12,7 @@ def _is_android() -> bool:
     return (
         sys.platform == "android"
         or callable(getattr(sys, "getandroidapilevel", None))
+        or platform.system().lower() == "android"
     )
 
 
