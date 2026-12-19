@@ -71,7 +71,7 @@ except ImportError:
     uvicorn = None
 
 from fsresourcetree import Directory, File, resource_from_path
-import crypt_stream
+import fscryptography
 
 try:
     from demos.engine import AssuranceEngine
@@ -394,13 +394,13 @@ def resolve_key(operation: str, value: str | None) -> bytes:
             raise ValueError("no key was provided") from exc
 
     if value is None:
-        return crypt_stream.key.generate()
+        return fscryptography.key.generate()
 
     if not value:
         raise ValueError("key cannot be empty")
 
     try:
-        return crypt_stream.key.decode(value)
+        return fscryptography.key.decode(value)
     except (TypeError, ValueError) as exc:
         raise ValueError("key is not valid Base64") from exc
 
@@ -894,7 +894,7 @@ def inspect_resource_access(path: Path) -> dict[str, dict[str, typing.Any]]:
 
 
 def describe_operation_error(exc: Exception) -> str:
-    """Serialize crypt-stream diagnostics without depending on exception text."""
+    """Serialize fscryptography diagnostics without depending on exception text."""
     fields = [f"type={type(exc).__name__}", f"message={exc}"]
     for name in ("operation", "stage", "path", "source", "destination", "errno", "partial_effects", "cleanup_error"):
         value = getattr(exc, name, None)
@@ -1060,7 +1060,7 @@ def run_operation(
 
     try:
         secret_key = resolve_key(operation, arguments.key)
-        encoded_key = crypt_stream.key.encode(secret_key)
+        encoded_key = fscryptography.key.encode(secret_key)
         if operation == "encrypt" and arguments.key is None:
             key_path = store_generated_key(encoded_key)
             append_log(logfile, f"Clave generada y almacenada en: {key_path}")
